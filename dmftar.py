@@ -48,7 +48,7 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '
                    '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
 
 # Note: This must be a GNU tar command
-TAR_BINARY = 'gtar'
+TAR_BINARY = 'tar'
 VOLUME_CHANGER = 'dmftar-volume-changer.py'
 
 # constants for bytesize functions
