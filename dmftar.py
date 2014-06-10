@@ -32,6 +32,8 @@ import glob
 import re
 
 # constants
+# TODO EXTENSION = '.tarred' # '.archived'
+# TODO EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
 CMD_FIND = '/usr/bin/find $SRCDIR -print0'
 DMGET_BINARY = '/usr/bin/dmget'
