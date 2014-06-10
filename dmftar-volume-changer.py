@@ -23,6 +23,8 @@ import subprocess
 import zlib
 
 # constants
+EXTENSION = '.archived'
+EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
 DMGET_BINARY = '/usr/bin/dmget'
 CMD_DMGET_BATCH = '/usr/bin/xargs -0 %s -n -q' % DMGET_BINARY
@@ -256,12 +258,12 @@ def make_names():
     if TAR_SUBCOMMAND in ('-t', '-x'):
         SRCDIR = DSTDIR
 #        debug('SRCDIR ' + SRCDIR)
-        if SRCDIR[-7:] != '.tarred':
-            error("TAR_ARCHIVE directory does not end with '.tarred'")
+        if SRCDIR[-EXTENSION_LEN:] != EXTENSION:
+            error("TAR_ARCHIVE directory does not end with '%s'" % EXTENSION)
             error('volume-changer is confused')
             sys.exit(-1)
 
-        DSTDIR = SRCDIR[:-7]
+        DSTDIR = SRCDIR[:-EXTENSION_LEN]
     # else SRCDIR is None
 
 #    debug('DSTDIR ' + DSTDIR)

@@ -32,8 +32,8 @@ import glob
 import re
 
 # constants
-# TODO EXTENSION = '.tarred' # '.archived'
-# TODO EXTENSION_LEN = len(EXTENSION)
+EXTENSION = '.archived'
+EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
 CMD_FIND = '/usr/bin/find $SRCDIR -print0'
 DMGET_BINARY = '/usr/bin/dmget'
@@ -48,7 +48,7 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '
                    '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
 
 # Note: This must be a GNU tar command
-TAR_BINARY = 'tar'
+TAR_BINARY = 'gtar'
 VOLUME_CHANGER = 'dmftar-volume-changer.py'
 
 # constants for bytesize functions
@@ -1011,16 +1011,16 @@ def get_options():
     # make source and destination paths, tmpdir path
     if TAR_SUBCOMMAND == '-c':
         SRCDIR = arg
-        DSTDIR = SRCDIR + '.tarred'
+        DSTDIR = SRCDIR + EXTENSION
         TMPDIR = os.path.join(DSTDIR, 'tmp')
     elif TAR_SUBCOMMAND in ('-t', '-x'):
         # for --list and --extract, src and dst are reverse
         SRCDIR = arg
-        if arg[-7:] != '.tarred':
-            error("directory argument should end with '.tarred'")
+        if arg[-EXTENSION_LEN:] != EXTENSION:
+            error("directory argument should end with '%s'" % EXTENSION)
             sys.exit(1)
 
-        DSTDIR = arg[:-7]
+        DSTDIR = arg[:-EXTENSION_LEN]
         if not DSTDIR:
             error('invalid directory argument given')
             sys.exit(1)
