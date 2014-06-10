@@ -1,0 +1,6 @@
+TODO
+* make branch, break code into pieces
+* dmftar shell script launches dmftar main program
+* try incorporate scp somehow for remote runs
+  (turning/merging dmftar into 'archive' t00L)
+
