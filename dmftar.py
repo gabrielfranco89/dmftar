@@ -970,6 +970,8 @@ def get_options():
         sys.exit(1)
 
     # check out the given arguments
+# TODO check for remote address
+# TODO put DMFTAR_REMOTE in environment
     arg = args[0]
     if not arg:
         error('invalid directory argument given')
