@@ -4,3 +4,7 @@ TODO
 * try incorporate scp somehow for remote runs
   (turning/merging dmftar into 'archive' t00L)
 
+* interface like:
+      dmftar -c walter@archive.surfsara.nl:proj
+	  dmftar -x [[walter@]archive.surfsara.nl:]proj
+
