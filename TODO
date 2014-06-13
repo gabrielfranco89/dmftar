@@ -1,10 +1,45 @@
 TODO
 * make branch, break code into pieces
 * dmftar shell script launches dmftar main program
+* def error: flush stdout, write to stderr, flush stderr
 * try incorporate scp somehow for remote runs
   (turning/merging dmftar into 'archive' t00L)
 
 * interface like:
-      dmftar -c walter@archive.surfsara.nl:proj
+      dmftar -c proj [[walter@]archive.surfsara.nl:]
 	  dmftar -x [[walter@]archive.surfsara.nl:]proj
+
+==============
+$ dmftar -c proj/ [walter@archive.surfsara.nl:dir/]
+
+  destdir = proj.archived
+
+  if remote:
+      remote_mkdir user@remote dir
+
+  if remote:
+      store_remote_copy TAR_ARCHIVE user@remote/dir/TAR_ARCHIVE
+
+  cleanup local cache:
+    if remote and success: rm TAR_ARCHIVE
+
+  final store + cleanup
+
+
+=============
+$ dmftar -x [walter@archive.surfsara.nl:dir/]proj[.archived]
+
+  proj is last path component
+  if endswith '.archived': strip '.archived'
+
+  if remote:
+      cleanup previously cached: TAR_VOLUME-1
+
+      mkdir -p `dirname volume`
+      stage_remote_copy user@remote:dir/volume volume
+
+  ... extract it ...
+
+  final cleanup local cache:
+    if remote: rm volume ; rmdir dirs
 
