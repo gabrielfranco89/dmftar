@@ -47,6 +47,10 @@ CMD_TAR_LIST = ('$TAR_BINARY -t $VERBOSE -f $ARCHIVE '
 CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '
                    '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
 
+REMOTE = None
+CMD_RSH = '/usr/bin/ssh -c arcfour -o ConnectTimeout=10 -q --'
+CMD_REMOTE_MKDIR = '$RSH $REMOTE /bin/mkdir -m 0750 -p $DESTDIR'
+
 # Note: This must be a GNU tar command
 TAR_BINARY = 'tar'
 VOLUME_CHANGER = 'dmftar-volume-changer.py'
@@ -285,6 +289,7 @@ def prepare_work():
     Returns True on success, False on error
     '''
 
+    stdout('analyzing fileset ...')
     # exec find -print0
     cmd_arr = make_cmd_arr(CMD_FIND, {'$SRCDIR': SRCDIR})
     debug('running ' + ' '.join(cmd_arr))
@@ -323,15 +328,23 @@ def run_tar_create():
     Returns exit code
     '''
 
-    stdout('tarring %s to %s' % (SRCDIR, DSTDIR))
+    if REMOTE is None:
+        stdout('tarring %s to %s' % (SRCDIR, DSTDIR))
+    else:
+        stdout('tarring %s to %s:%s' % (SRCDIR, REMOTE, DSTDIR))
 
     # make dest dir for first volume
     dstdir = os.path.join(DSTDIR, '0000')
     try:
         os.mkdir(dstdir, 0750)
-    except OSError:
-        # tar will fail with error code
-        pass
+    except OSError as err:
+        error('failed to create directory %s: %s' % (dstdir, err.strerror))
+        return -1
+
+    # make remote dir for first volume
+    if not remote_mkdir(dstdir):
+        # error message should have been printed by now ...
+        return -1
 
     # make name of the archive
     archive = os.path.join(dstdir, SRCDIR + '.tar')
@@ -435,6 +448,32 @@ def write_statusfile(archive):
         f.write('TAR_SUBCOMMAND %s\x00'
                 'TAR_ARCHIVE %s\x00'
                 'TAR_VOLUME 0\x00' % (TAR_SUBCOMMAND, archive))
+
+    return True
+
+
+def remote_mkdir(dirname):
+    '''make directory on remote server
+    Return True on success, False on failure
+    '''
+
+    if REMOTE is None:
+        # there is no remote involved;
+        # it's OK
+        return True
+
+    # remote mkdir -p
+    # because the destination dir has to exist
+    cmd_arr = make_cmd_arr(CMD_REMOTE_MKDIR, {'$RSH': CMD_RSH,
+                                              '$REMOTE': REMOTE,
+                                              '$DESTDIR': dirname
+                                             })
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    ret = subprocess.call(cmd_arr, shell=False)
+    if ret != 0:
+        # ssh will have printed a message about this
+        return False
 
     return True
 
@@ -845,7 +884,8 @@ def require_gnu_tar():
 def usage():
     '''display usage information'''
 
-    print ('''usage: %s [options] DIR
+    print ('''usage: %s -c [options] DIR/ [[USER@]REMOTE:]
+or:    %s -t|-x [options]   [[USER@]REMOTE:]DIR%s/
   -h, --help              Display this information
   -c, --create            Create a new archive
   -t, --list              List archive contents
@@ -857,6 +897,8 @@ def usage():
   -q, --quiet             Suppress informational messages
       --debug             Show debug output''' %
            (os.path.basename(sys.argv[0]),
+            os.path.basename(sys.argv[0]),
+            EXTENSION,
             sprint_bytesize(VOLUME_SIZE),
             TAR_BINARY))
 
@@ -868,6 +910,7 @@ def get_options():
     global OPT_DEBUG
     global TAR_OPTIONS, TAR_SUBCOMMAND, VOLUME_SIZE
     global SRCDIR, DSTDIR, TMPDIR, VOLUME_CHANGER, TAR_BINARY
+    global REMOTE
 
     if len(sys.argv) <= 1:
         usage()
@@ -965,13 +1008,37 @@ def get_options():
                os.path.basename(sys.argv[0]))
         sys.exit(1)
 
-    if len(args) > 1:
+    if OPT_CREATE:
+        if len(args) > 2:
+            error('too many command-line arguments given')
+            sys.exit(1)
+
+        if len(args) == 2:
+            # get remote address
+            REMOTE = args[1]
+            if not REMOTE:
+                error('invalid remote address given')
+                sys.exit(1)
+
+            while REMOTE[-1] == ':':
+                # strip ending colon ':'
+                REMOTE = REMOTE[:-1]
+                if not REMOTE:
+                    error('invalid remote address given')
+                    sys.exit(1)
+
+            # REMOTE can be USER@REMOTE, but no need to break that up
+            # any further
+            debug('REMOTE = ' + REMOTE)
+
+            # put REMOTE into environment
+            os.environ['DMFTAR_REMOTE'] = REMOTE
+
+    elif len(args) > 1:
         error('too many command-line arguments given')
         sys.exit(1)
 
     # check out the given arguments
-# TODO check for remote address
-# TODO put DMFTAR_REMOTE in environment
     arg = args[0]
     if not arg:
         error('invalid directory argument given')
