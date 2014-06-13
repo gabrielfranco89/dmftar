@@ -4,6 +4,8 @@ TODO
 * def error: flush stdout, write to stderr, flush stderr
 * try incorporate scp somehow for remote runs
   (turning/merging dmftar into 'archive' t00L)
+  => remote dmput seems to work
+  => TODO: remote dmget for extract
 
 * interface like:
       dmftar -c proj [[walter@]archive.surfsara.nl:]
