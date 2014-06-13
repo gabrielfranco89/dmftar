@@ -563,6 +563,9 @@ def remote_copy_store_files(volume):
     # ignore return value of dmput
     subprocess.call(cmd_arr, shell=False)
 
+    # on success, cleanup local cache
+    cleanup_cache(volume)
+
     return True
 
 
@@ -627,6 +630,25 @@ def remote_copy_stage_bynumber(volnum):
         return False
 
     return True
+
+
+def cleanup_cache(filename):
+    '''delete local cache of file'''
+
+    # TODO there should be an option for this
+
+    try:
+        os.unlink(filename)
+    except OSError:
+        # silently ignore any errors
+        pass
+    else:
+        # try cleanup directory
+        try:
+            os.rmdir(os.path.dirname(filename))
+        except OSError:
+            # silently ignore if dir can't be removed now
+            pass
 
 
 def volume_number(filename):
