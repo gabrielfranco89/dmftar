@@ -49,7 +49,7 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '
 
 REMOTE = None
 CMD_RSH = '/usr/bin/ssh -c arcfour -o ConnectTimeout=10 -q --'
-CMD_REMOTE_MKDIR = '$RSH $REMOTE /bin/mkdir -m 0750 -p $DESTDIR'
+CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
 
 # Note: This must be a GNU tar command
 TAR_BINARY = 'tar'
@@ -289,7 +289,7 @@ def prepare_work():
     Returns True on success, False on error
     '''
 
-    stdout('analyzing fileset ...')
+    stdout('analyzing fileset')
     # exec find -print0
     cmd_arr = make_cmd_arr(CMD_FIND, {'$SRCDIR': SRCDIR})
     debug('running ' + ' '.join(cmd_arr))
@@ -464,8 +464,7 @@ def remote_mkdir(dirname):
 
     # remote mkdir -p
     # because the destination dir has to exist
-    cmd_arr = make_cmd_arr(CMD_REMOTE_MKDIR, {'$RSH': CMD_RSH,
-                                              '$REMOTE': REMOTE,
+    cmd_arr = make_cmd_arr(CMD_REMOTE_MKDIR, {'$REMOTE': REMOTE,
                                               '$DESTDIR': dirname
                                              })
     debug('running ' + ' '.join(cmd_arr))
@@ -961,7 +960,7 @@ def get_options():
         if opt == '--tar':
             TAR_BINARY = search_path(optarg)
             if TAR_BINARY is None:
-                error('invalid tar binary: %s' % TAR_BINARY)
+                error('invalid tar binary: %s' % optarg)
                 sys.exit(1)
 
             # pass it on to volume-changer via environment variable

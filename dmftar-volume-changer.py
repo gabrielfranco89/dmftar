@@ -38,9 +38,9 @@ CMD_DMPUT_VOLUME = '%s -n $VOLUME $VOLUME.idx' % DMPUT_BINARY
 REMOTE = None
 CMD_RCP = '/usr/bin/scp -c arcfour -o ConnectTimeout=10 -p --'
 CMD_RSH = '/usr/bin/ssh -c arcfour -o ConnectTimeout=10 -q --'
-CMD_REMOTE_MKDIR = '$RSH $REMOTE /bin/mkdir -m 0750 -p $DESTDIR'
-CMD_REMOTE_DMPUT = '$RSH $REMOTE /usr/bin/dmput -n'
-CMD_REMOTE_DMGET = '$RSH $REMOTE /usr/bin/dmget -n'
+CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
+CMD_REMOTE_DMPUT = '%s $REMOTE dmput -n' % CMD_RSH
+CMD_REMOTE_DMGET = '%s $REMOTE dmget -n' % CMD_RSH
 
 # Note: This must be a GNU tar command
 TAR_BINARY = 'tar'
@@ -554,9 +554,7 @@ def remote_copy_store_files(volume):
         return False
 
     # run remote dmput
-    cmd_arr = make_cmd_arr(CMD_REMOTE_DMPUT, {'$RSH': CMD_RSH,
-                                              '$REMOTE': REMOTE
-                                             })
+    cmd_arr = make_cmd_arr(CMD_REMOTE_DMPUT, {'$REMOTE': REMOTE})
     cmd_arr.extend(filelist)
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
@@ -587,9 +585,7 @@ def remote_dmget_volume_bynumber(volnum):
     # should have already been dmget for later volumes ...
     # but issue it anyway
     # run remote dmput
-    cmd_arr = make_cmd_arr(CMD_REMOTE_DMGET, {'$RSH': CMD_RSH,
-                                              '$REMOTE': REMOTE
-                                             })
+    cmd_arr = make_cmd_arr(CMD_REMOTE_DMGET, {'$REMOTE': REMOTE})
     cmd_arr.extend(filelist)
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
