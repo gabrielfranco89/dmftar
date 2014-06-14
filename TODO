@@ -3,5 +3,4 @@ TODO
 * dmftar shell script launches dmftar main program
 * -t should only stage and list index files
 * --download option
-* test ssh connection before starting: remote shell has to be clean
 * try determine # of MB/s
