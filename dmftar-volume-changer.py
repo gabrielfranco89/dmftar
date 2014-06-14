@@ -36,6 +36,7 @@ CMD_DMPUT_VOLUME = '%s -n $VOLUME $VOLUME.idx' % DMPUT_BINARY
 
 # remote copy: stage / store
 REMOTE = None
+# TODO pass option -q to scp
 CMD_RCP = '/usr/bin/scp -c arcfour -o ConnectTimeout=10 -p --'
 CMD_RSH = '/usr/bin/ssh -c arcfour -o ConnectTimeout=10 -q --'
 CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
@@ -606,18 +607,27 @@ def remote_copy_stage_bynumber(volnum):
         # it's OK; do not do remote copy
         return True
 
-    if volnum < 2:
-        # dmget should already have been run for later volumes ...
-        remote_dmget_volume_bynumber(volnum)
+    if volnum <= 0:
+        # main program is still getting head start by dmgetting files
+        return True
 
     volume = volume_bynumber(volnum)
     filelist = [volume, volume + '.idx', volume + '.chksum']
+
+    # stage files into dstdir directory
+    dstdir = os.path.dirname(volume)
+    if not os.path.exists(dstdir):
+        try:
+            os.makedirs(dstdir, 0750)
+        except OSError as err:
+            error('failed to create dir %s: %s' % (dstdir, err.strerror))
+            return False
 
     # run remote copy
     cmd_arr = CMD_RCP.split()
     for filename in filelist:
         cmd_arr.append(REMOTE + ':' + filename)
-    cmd_arr.append('.')     # FIXME copy where to?
+    cmd_arr.append(dstdir)      # copy files to dstdir
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     ret = subprocess.call(cmd_arr, shell=False)
@@ -633,6 +643,7 @@ def cleanup_cache(filename):
 
     # TODO there should be an option for this
 
+    debug('cleanup cache: deleting %s' % filename)
     try:
         os.unlink(filename)
     except OSError:
@@ -729,7 +740,8 @@ if __name__ == '__main__':
         run_dmput_volume(TAR_ARCHIVE)
 
         # store files on remote server
-        remote_copy_store_files(TAR_ARCHIVE)
+        if not remote_copy_store_files(TAR_ARCHIVE):
+            sys.exit(-1)
 
     elif TAR_SUBCOMMAND in ('-t', '-x'):
         # dmget the next volume
@@ -738,7 +750,13 @@ if __name__ == '__main__':
 
         # pull in remote files
         remote_dmget_volume_bynumber(TAR_VOLUME + 1)
-        remote_copy_stage_bynumber(TAR_VOLUME)
+        if not remote_copy_stage_bynumber(TAR_VOLUME):
+            sys.exit(-1)
+
+        # on success, cleanup local cache
+        if TAR_VOLUME >= 2:
+            cleanup_cache(volume_bynumber(TAR_VOLUME - 1))
+
 
     # tell 'tar' name of next volume
     if not next_volume():
