@@ -93,14 +93,11 @@ GB = 1000 * MB
 VOLUME_SIZE = 10 * GB
 
 # command-line options
-OPT_CREATE = False
-OPT_LIST = False
-OPT_EXTRACT = False
+TAR_SUBCOMMAND = None
 OPT_VERBOSE = False
 OPT_QUIET = False
 OPT_DEBUG = False
 TAR_OPTIONS = ''
-TAR_SUBCOMMAND = None
 
 SRCDIR = None
 DSTDIR = None
@@ -905,9 +902,8 @@ or:    %s -t|-x [options]   [[USER@]REMOTE:]DIR%s/
 def get_options():
     '''parse command-line options'''
 
-    global OPT_CREATE, OPT_LIST, OPT_EXTRACT, OPT_VERBOSE, OPT_QUIET
-    global OPT_DEBUG
-    global TAR_OPTIONS, TAR_SUBCOMMAND, VOLUME_SIZE
+    global TAR_SUBCOMMAND, OPT_VERBOSE, OPT_QUIET, OPT_DEBUG
+    global TAR_OPTIONS, VOLUME_SIZE
     global SRCDIR, DSTDIR, TMPDIR, VOLUME_CHANGER, TAR_BINARY
     global REMOTE
 
@@ -924,24 +920,41 @@ def get_options():
         print '%s: %s' % (os.path.basename(sys.argv[0]), reason)
         sys.exit(1)
 
+    TAR_SUBCOMMAND = None
+
     for opt, optarg in opts:
         if opt in ('-h', '--help'):
             usage()
             sys.exit(1)
 
         if opt in ('-c', '--create'):
-            OPT_CREATE = True
-            TAR_SUBCOMMAND = '-c'
+            if TAR_SUBCOMMAND is None:
+                TAR_SUBCOMMAND = '-c'
+            elif TAR_SUBCOMMAND != '-c':
+                print ('%s: options --create, --list, and --extract '
+                       'can not be combined' % os.path.basename(sys.argv[0]))
+                sys.exit(1)
+
             continue
 
         if opt in ('-t', '--list'):
-            OPT_LIST = True
-            TAR_SUBCOMMAND = '-t'
+            if TAR_SUBCOMMAND is None:
+                TAR_SUBCOMMAND = '-t'
+            elif TAR_SUBCOMMAND != '-t':
+                print ('%s: options --create, --list, and --extract '
+                       'can not be combined' % os.path.basename(sys.argv[0]))
+                sys.exit(1)
+
             continue
 
         if opt in ('-x', '--extract'):
-            OPT_EXTRACT = True
-            TAR_SUBCOMMAND = '-x'
+            if TAR_SUBCOMMAND is None:
+                TAR_SUBCOMMAND = '-x'
+            elif TAR_SUBCOMMAND != '-x':
+                print ('%s: options --create, --list, and --extract '
+                       'can not be combined' % os.path.basename(sys.argv[0]))
+                sys.exit(1)
+
             continue
 
         if opt in ('-o', '--options'):
@@ -983,31 +996,20 @@ def get_options():
             os.environ['DMFTAR_DEBUG'] = '1'
             continue
 
-    # check that exactly one action was given
-    actions = 0
-    if OPT_CREATE:
-        actions += 1
-    if OPT_LIST:
-        actions += 1
-    if OPT_EXTRACT:
-        actions += 1
-
-    if actions > 1:
-        print ('%s: options --create, --list, and --extract '
-               'can not be combined' % os.path.basename(sys.argv[0]))
-        sys.exit(1)
-
-    if actions <= 0:
+    # check that an action was given
+    if TAR_SUBCOMMAND is None:
         print ('%s: you must select --create, --list, or --extract' %
                os.path.basename(sys.argv[0]))
         sys.exit(1)
 
     if not args:
-        print ('usage: %s [-c|-t|-x] [options] DIR' %
-               os.path.basename(sys.argv[0]))
+        print ('''usage: %s -c [options] DIR/ [[USER@]REMOTE:]
+or:    %s -t|-x [options]   [[USER@]REMOTE:]DIR%s/
+''' % (os.path.basename(sys.argv[0]),
+       os.path.basename(sys.argv[0]), EXTENSION))
         sys.exit(1)
 
-    if OPT_CREATE:
+    if TAR_SUBCOMMAND == '-c':
         if len(args) > 2:
             error('too many command-line arguments given')
             sys.exit(1)
@@ -1112,11 +1114,11 @@ if __name__ == '__main__':
         if not make_dirs():
             sys.exit(-1)
 
-        if OPT_CREATE:
+        if TAR_SUBCOMMAND == '-c':
             do_create()
-        elif OPT_LIST:
+        elif TAR_SUBCOMMAND == '-t':
             do_list()
-        elif OPT_EXTRACT:
+        elif TAR_SUBCOMMAND == '-x':
             do_extract()
     except KeyboardInterrupt:   # user hit Ctrl-C
         cleanup()
