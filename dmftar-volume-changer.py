@@ -115,7 +115,7 @@ def get_vars():
         return False
 
     TAR_SUBCOMMAND = os.environ['TAR_SUBCOMMAND']
-    if not TAR_SUBCOMMAND in ('-c', '-t', '-x'):
+    if not TAR_SUBCOMMAND in ('-c', '-t', '-x', '-d'):
         error("unknown TAR_SUBCOMMAND '%s'" % TAR_SUBCOMMAND)
         return False
 
@@ -184,7 +184,7 @@ def next_volume():
     # I do it like this because os.write() may return a short write count
     # (which never goes wrong really, but hey)
     try:
-        f = os.fdopen(TAR_FD, 'w')
+        f = os.fdopen(TAR_FD, 'wb')
     except OSError as err:
         error('failed to open TAR_FD %d: %s' % (TAR_FD, err.strerror))
         return False
@@ -231,7 +231,7 @@ def next_volume_name():
             error('not a directory: %s' % dirname)
             sys.exit(-1)
     else:
-        # TAR_SUBCOMMAND in ('-t', '-x')
+        # TAR_SUBCOMMAND in ('-t', '-x', '-d')
         dirname = os.path.join(SRCDIR, '%04d' % dirnum)
 
     # make complete path with volume number
@@ -274,7 +274,7 @@ def make_names():
     TMPDIR = os.path.join(DSTDIR, 'tmp')
     STATUS_FILE = os.path.join(TMPDIR, 'status')
 
-    if TAR_SUBCOMMAND in ('-t', '-x'):
+    if TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         SRCDIR = DSTDIR
 #        debug('SRCDIR ' + SRCDIR)
         if SRCDIR[-EXTENSION_LEN:] != EXTENSION:
@@ -660,13 +660,17 @@ def remote_copy_stage_bynumber(volnum):
         debug('remote-copy error code: %d' % ret)
         return False
 
+    # TODO verify checksum
+
     return True
 
 
 def cleanup_cache(filename):
     '''delete local cache of file'''
 
-    # TODO there should be an option for this
+    if TAR_SUBCOMMAND == '-d':
+        # download files; keep cache
+        return
 
     debug('cleanup cache: deleting %s' % filename)
     try:
@@ -702,6 +706,7 @@ def volume_number(filename):
         sys.exit(-1)
 
     if num < 2:
+        raise RuntimeError('invalid seq number %d encountered' % num)
         error('%s: invalid seq number on volume filename' % filename)
         sys.exit(-1)
 
@@ -768,7 +773,7 @@ if __name__ == '__main__':
         if not remote_copy_store_files(TAR_ARCHIVE):
             sys.exit(-1)
 
-    elif TAR_SUBCOMMAND in ('-t', '-x'):
+    elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         # dmget the next volume
         # it's running ahead of tar
         run_dmget_volume_bynumber(TAR_VOLUME + 1)

@@ -1,5 +1,6 @@
 TODO
 * code cleanup: make branch, break code into modules
 * dmftar shell script launches dmftar main program
-* --download option
+* staging should verify the checksum, when possible
+* see FIXME
 * try determine # of MB/s
