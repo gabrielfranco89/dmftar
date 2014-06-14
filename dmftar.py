@@ -48,8 +48,11 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '
                    '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
 
 REMOTE = None
-CMD_RSH = '/usr/bin/ssh -c arcfour -o ConnectTimeout=10 -q --'
+CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
+           '-o BatchMode=yes -q --')
 CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
+CMD_REMOTE_FIND = ('%s $REMOTE /usr/bin/find $DIR '
+                   '-type f -name $NAME -print0' % CMD_RSH)
 RSH_TEST_MSG = 'remote shell test'
 CMD_RSH_TEST = 'echo ' + RSH_TEST_MSG
 
@@ -657,7 +660,6 @@ def do_create():
         create_final_volume()
 
     cleanup()
-
     sys.exit(ret)
 
 
@@ -670,13 +672,98 @@ def do_list():
         run_dmget_volume(filename)
         # Note: volume + '-1' does not exist; file .tar-1 never exists
         run_dmget_volume(filename + '-2')
-    else:
-        # run volume-changer-script to stage volumes
-        if not stage_first_volumes():
+        ret = run_tar_list()
+        cleanup_final_volume()
+        cleanup()
+        sys.exit(ret)
+
+    # remote run: stage index files, and show those
+
+    # first find out how many volumes or index files there are
+    try:
+        f_devnull = open(os.devnull, 'wb')
+    except IOError:
+        f_devnull = None
+
+    cmd_arr = make_cmd_arr(CMD_REMOTE_FIND, {'$REMOTE': REMOTE,
+                                             '$DIR': SRCDIR,
+                                             '$NAME': '*.idx'})
+    debug('running %s' % ' '.join(cmd_arr))
+    sys.stdout.flush()
+    try:
+        proc = subprocess.Popen(cmd_arr, shell=False, stdout=subprocess.PIPE,
+                                stderr=f_devnull)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        sys.exit(-1)
+
+    num_volumes = 0
+    for line in read_nul_strings(proc.stdout):
+        if not line:
+            continue
+
+        num_volumes += 1
+
+    proc.wait()
+
+    if f_devnull != None:
+        f_devnull.close()
+
+    if proc.returncode != 0:
+        error('%s: no such directory' % SRCDIR)
+        sys.exit(-1)
+
+    if num_volumes <= 0:
+        error('no index files found')
+        sys.exit(-1)
+
+    debug('num_volumes = %d' % num_volumes)
+
+    # first run volume-changer-script to stage index files
+    if not stage_first_volumes():
+        sys.exit(-1)
+
+    ret = 0
+    volnum = 1
+    while volnum <= num_volumes:
+        if volnum <= 1:
+            volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+        else:
+            volume = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
+                                  DSTDIR + '.tar-%d' % volnum)
+        os.environ['TAR_ARCHIVE'] = volume
+        os.environ['TAR_VOLUME'] = '%d' % volnum
+        os.environ['TAR_SUBCOMMAND'] = '-t'
+        os.environ['TAR_FD'] = '-1'
+
+        # run volume-changer to stage index file
+        debug('running volume-changer to stage index file #%d' % volnum)
+        sys.stdout.flush()
+        ret = subprocess.call([VOLUME_CHANGER,], shell=False)
+        if ret != 0:
+            break
+
+        # display index
+        filename = volume + '.idx'
+        debug('display index %s' % filename)
+        try:
+            f = open(filename, 'rb')
+        except IOError as err:
+            error('failed to read %s: %s' % (filename, err.strerror))
             sys.exit(-1)
 
-    ret = run_tar_list()
-    cleanup_final_volume()
+        with f:
+            while True:
+                data = f.read(4096)
+                if not data:
+                    break
+
+                sys.stdout.write(data)
+
+        sys.stdout.flush()
+
+        volnum += 1
+
     cleanup()
     sys.exit(ret)
 
@@ -968,6 +1055,8 @@ def require_gnu_tar():
     Exit on error
     '''
 
+    debug('running %s --version' % TAR_BINARY)
+    sys.stdout.flush()
     try:
         f = subprocess.Popen([TAR_BINARY, '--version'], shell=False,
                               bufsize=4096, stdout=subprocess.PIPE,
@@ -995,6 +1084,7 @@ def test_rsh():
     cmd = CMD_RSH + ' ' + REMOTE + ' ' + CMD_RSH_TEST
     cmd_arr = cmd.split()
     debug('running %s' % ' '.join(cmd_arr))
+    sys.stdout.flush()
     try:
         proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
                                 stdout=subprocess.PIPE,

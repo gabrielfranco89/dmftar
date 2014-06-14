@@ -37,8 +37,10 @@ CMD_DMPUT_VOLUME = '%s -n $VOLUME $VOLUME.idx' % DMPUT_BINARY
 # remote copy: stage / store
 REMOTE = None
 # TODO pass option -q to scp
-CMD_RCP = '/usr/bin/scp -c arcfour -o ConnectTimeout=10 -p $QUIET --'
-CMD_RSH = '/usr/bin/ssh -c arcfour -o ConnectTimeout=10 -q --'
+CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
+           '-o BatchMode=yes -p $QUIET --')
+CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
+           '-o BatchMode=yes -q --')
 CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
 CMD_REMOTE_DMPUT = '%s $REMOTE dmput -n' % CMD_RSH
 CMD_REMOTE_DMGET = '%s $REMOTE dmget -n' % CMD_RSH
@@ -587,7 +589,12 @@ def remote_dmget_volume_bynumber(volnum):
         return True
 
     volume = volume_bynumber(volnum)
-    filelist = [volume, volume + '.idx', volume + '.chksum']
+
+    if TAR_SUBCOMMAND == '-t':
+        # list command only stages the index file
+        filelist = [volume + '.idx',]
+    else:
+        filelist = [volume, volume + '.idx', volume + '.chksum']
 
     # dmget filelist
     # should have already been dmget for later volumes ...
@@ -619,7 +626,12 @@ def remote_copy_stage_bynumber(volnum):
         return True
 
     volume = volume_bynumber(volnum)
-    filelist = [volume, volume + '.idx', volume + '.chksum']
+
+    if TAR_SUBCOMMAND == '-t':
+        # list command only stages the index file
+        filelist = [volume + '.idx',]
+    else:
+        filelist = [volume, volume + '.idx', volume + '.chksum']
 
     # stage files into dstdir directory
     dstdir = os.path.dirname(volume)
@@ -645,6 +657,7 @@ def remote_copy_stage_bynumber(volnum):
     ret = subprocess.call(cmd_arr, shell=False)
     if ret != 0:
         # scp will have printed a message about this
+        debug('remote-copy error code: %d' % ret)
         return False
 
     return True
@@ -768,7 +781,6 @@ if __name__ == '__main__':
         # on success, cleanup local cache
         if TAR_VOLUME >= 2:
             cleanup_cache(volume_bynumber(TAR_VOLUME - 1))
-
 
     # tell 'tar' name of next volume
     if not next_volume():
