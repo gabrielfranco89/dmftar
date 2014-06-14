@@ -37,7 +37,7 @@ CMD_DMPUT_VOLUME = '%s -n $VOLUME $VOLUME.idx' % DMPUT_BINARY
 # remote copy: stage / store
 REMOTE = None
 # TODO pass option -q to scp
-CMD_RCP = '/usr/bin/scp -c arcfour -o ConnectTimeout=10 -p --'
+CMD_RCP = '/usr/bin/scp -c arcfour -o ConnectTimeout=10 -p $QUIET --'
 CMD_RSH = '/usr/bin/ssh -c arcfour -o ConnectTimeout=10 -q --'
 CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
 CMD_REMOTE_DMPUT = '%s $REMOTE dmput -n' % CMD_RSH
@@ -544,7 +544,12 @@ def remote_copy_store_files(volume):
         return False
 
     # run remote copy
-    cmd_arr = CMD_RCP.split()
+    if OPT_QUIET:
+        opt_q = '-q'
+    else:
+        opt_q = ''
+
+    cmd_arr = CMD_RCP.replace('$QUIET', opt_q).split()
     cmd_arr.extend(filelist)
     cmd_arr.append(REMOTE + ':' + destdir)
     debug('running ' + ' '.join(cmd_arr))
@@ -624,7 +629,12 @@ def remote_copy_stage_bynumber(volnum):
             return False
 
     # run remote copy
-    cmd_arr = CMD_RCP.split()
+    if OPT_QUIET:
+        opt_q = '-q'
+    else:
+        opt_q = ''
+
+    cmd_arr = CMD_RCP.replace('$QUIET', opt_q).split()
     for filename in filelist:
         cmd_arr.append(REMOTE + ':' + filename)
     cmd_arr.append(dstdir)      # copy files to dstdir

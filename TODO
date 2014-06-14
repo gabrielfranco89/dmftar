@@ -5,5 +5,4 @@ TODO
 * -t should only stage and list index files
 * --download option
 * test ssh connection before starting: remote shell has to be clean
-* pass option -q on to scp (no progress meter)
 * try determine # of MB/s
