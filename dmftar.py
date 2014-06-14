@@ -252,7 +252,7 @@ def make_dirs():
     Returns True on success, False on error
     '''
 
-    if not os.path.isdir(SRCDIR):
+    if REMOTE is None and not os.path.isdir(SRCDIR):
         error('%s: no such directory' % SRCDIR)
         return False
 
@@ -661,12 +661,18 @@ def do_list():
     '''list archive contents'''
 
     # get a head start by bringing 2 volumes online
-    filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    run_dmget_volume(filename)
-    # Note: volume + '-1' does not exist; file .tar-1 never exists
-    run_dmget_volume(filename + '-2')
+    if REMOTE is None:
+        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+        run_dmget_volume(filename)
+        # Note: volume + '-1' does not exist; file .tar-1 never exists
+        run_dmget_volume(filename + '-2')
+    else:
+        # run volume-changer-script to stage volumes
+        if not stage_first_volumes():
+            sys.exit(-1)
 
     ret = run_tar_list()
+    cleanup_final_volume()
     cleanup()
     sys.exit(ret)
 
@@ -675,12 +681,18 @@ def do_extract():
     '''extract archive'''
 
     # get a head start by bringing 2 volumes online
-    filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    run_dmget_volume(filename)
-    # Note: volume + '-1' does not exist; file .tar-1 never exists
-    run_dmget_volume(filename + '-2')
+    if REMOTE is None:
+        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+        run_dmget_volume(filename)
+        # Note: volume + '-1' does not exist; file .tar-1 never exists
+        run_dmget_volume(filename + '-2')
+    else:
+        # run volume-changer-script to stage volumes
+        if not stage_first_volumes():
+            sys.exit(-1)
 
     ret = run_tar_extract()
+    cleanup_final_volume()
     cleanup()
     sys.exit(ret)
 
@@ -696,34 +708,8 @@ def create_final_volume():
         os.environ['TAR_ARCHIVE'] = os.path.join(DSTDIR, SRCDIR + '.tar')
         os.environ['TAR_VOLUME'] = '0'
     else:
-        # read in the status file
-        try:
-            f = open(status_file, 'rb')
-        except IOError:
-            error('failed to open status file')
+        if not read_status_file():
             return False
-
-        with f:
-            for line in read_nul_strings(f):
-                if not line:
-                    continue
-
-                debug('status line [%s]' % line)
-                arr = line.split(' ', 1)
-                if len(arr) != 2:
-                    # invalid input
-                    error('invalid data in status file')
-                    return False
-
-                var = arr[0]
-                val = arr[1]
-
-                if var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME'):
-                    # put it in the environment
-                    os.environ[var] = val
-                else:
-                    error('invalid variable in status file')
-                    return False
 
     # put TAR_FD = -1 for volume-changer
     os.environ['TAR_FD'] = '-1'
@@ -732,14 +718,132 @@ def create_final_volume():
     sys.stdout.flush()
     subprocess.call([VOLUME_CHANGER,], shell=False)
 
-    # cleanup environment
+    cleanup_environment()
+
+    return True
+
+
+def stage_first_volumes():
+    '''call volume-changer-script to stage first 2 volumes
+    Returns True on success, False on error
+    '''
+
+    os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
+    os.environ['TAR_ARCHIVE'] = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+    os.environ['TAR_VOLUME'] = '0'
+    os.environ['TAR_FD'] = '-1'
+
+    debug('running volume-changer to dmget first files')
+    sys.stdout.flush()
+    ret = subprocess.call([VOLUME_CHANGER,], shell=False)
+    if ret == -1:
+        return False
+
+    os.environ['TAR_VOLUME'] = '1'
+    debug('running volume-changer to stage files')
+    sys.stdout.flush()
+    ret = subprocess.call([VOLUME_CHANGER,], shell=False)
+    if ret == -1:
+        return False
+
+    # cleanup environment so that tar doesn't get confused about this
+    cleanup_environment()
+
+    return True
+
+
+def cleanup_final_volume():
+    '''delete final volume from local cache'''
+
+    debug('cleanup cache of final volume')
+
+    if read_status_file():
+        try:
+            volnum = int(os.environ['TAR_VOLUME'])
+        except KeyError:
+            volnum = 0
+        except ValueError:
+            error("invalid value for TAR_VOLUME: '%s'" %
+                  os.environ['TAR_VOLUME'])
+            return False
+
+    if volnum <= 1:
+        volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+    else:
+        volume = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
+                              DSTDIR + '.tar-%d' % volnum)
+
+    # clean it up
+    cleanup_cache(volume)
+    return True
+
+
+def cleanup_cache(filename):
+    '''delete local cache of file'''
+
+    # TODO there should be an option to keep the cache
+
+    debug('cleanup cache: deleting %s' % filename)
+    try:
+        os.unlink(filename)
+    except OSError:
+        # silently ignore any errors
+        pass
+    else:
+        # try cleanup directory
+        try:
+            os.rmdir(os.path.dirname(filename))
+        except OSError:
+            # silently ignore if dir can't be removed now
+            pass
+
+
+def read_status_file():
+    '''read TAR_xxx variables from status file
+    and put them in the environment
+    Returns True on success, and False on error
+    '''
+
+    status_file = os.path.join(TMPDIR, 'status')
+    try:
+        f = open(status_file, 'rb')
+    except IOError:
+        error('failed to open status file')
+        return False
+
+    with f:
+        for line in read_nul_strings(f):
+            if not line:
+                continue
+
+            debug('status line [%s]' % line)
+            arr = line.split(' ', 1)
+            if len(arr) != 2:
+                # invalid input
+                error('invalid data in status file')
+                return False
+
+            var = arr[0]
+            val = arr[1]
+
+            if var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME'):
+                # put it in the environment
+                os.environ[var] = val
+            else:
+                error('invalid variable in status file')
+                return False
+
+    return True
+
+
+def cleanup_environment():
+    '''unset TAR_xxx environment variables'''
+
     for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
         try:
             del os.environ[var]
         except KeyError:
             pass
-
-    return True
 
 
 def parse_bytesize(size):
