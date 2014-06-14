@@ -114,7 +114,9 @@ def stdout(msg):
 def error(msg):
     '''print error message'''
 
-    print 'error:', msg
+    sys.stdout.flush()
+    sys.stderr.write('error: ' + msg + '\n')
+    sys.stderr.flush()
 
 
 def debug(msg):

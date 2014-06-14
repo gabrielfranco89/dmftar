@@ -1,7 +1,6 @@
 TODO
 * code cleanup: make branch, break code into modules
 * dmftar shell script launches dmftar main program
-* def error: flush stdout, write to stderr, flush stderr
 * -t should only stage and list index files
 * --download option
 * test ssh connection before starting: remote shell has to be clean
