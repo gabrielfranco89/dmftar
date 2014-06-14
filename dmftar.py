@@ -877,6 +877,34 @@ def require_gnu_tar():
     sys.exit(-1)
 
 
+def set_remote(addr):
+    '''sets the REMOTE global var
+    and sets the DMFTAR_REMOTE environment var
+    '''
+
+    global REMOTE
+
+    # get remote address
+    if not addr:
+        error('invalid remote address given')
+        sys.exit(1)
+
+    REMOTE = addr
+
+    # strip ending colon(s)
+    REMOTE = REMOTE.rstrip(':')
+    if not REMOTE:
+        error('invalid remote address given')
+        sys.exit(1)
+
+    # REMOTE can be USER@REMOTE, but no need to break that up
+    # any further
+    debug('REMOTE = ' + REMOTE)
+
+    # put REMOTE into environment
+    os.environ['DMFTAR_REMOTE'] = REMOTE
+
+
 def usage():
     '''display usage information'''
 
@@ -905,7 +933,6 @@ def get_options():
     global TAR_SUBCOMMAND, OPT_VERBOSE, OPT_QUIET, OPT_DEBUG
     global TAR_OPTIONS, VOLUME_SIZE
     global SRCDIR, DSTDIR, TMPDIR, VOLUME_CHANGER, TAR_BINARY
-    global REMOTE
 
     if len(sys.argv) <= 1:
         usage()
@@ -919,8 +946,6 @@ def get_options():
     except getopt.GetoptError as reason:
         print '%s: %s' % (os.path.basename(sys.argv[0]), reason)
         sys.exit(1)
-
-    TAR_SUBCOMMAND = None
 
     for opt, optarg in opts:
         if opt in ('-h', '--help'):
@@ -1014,68 +1039,72 @@ or:    %s -t|-x [options]   [[USER@]REMOTE:]DIR%s/
             error('too many command-line arguments given')
             sys.exit(1)
 
+        # when creating, second argument is remote address
+        # and it can not have a remote path (sorry)
         if len(args) == 2:
-            # get remote address
-            REMOTE = args[1]
-            if not REMOTE:
-                error('invalid remote address given')
-                sys.exit(1)
-
-            while REMOTE[-1] == ':':
-                # strip ending colon ':'
-                REMOTE = REMOTE[:-1]
-                if not REMOTE:
-                    error('invalid remote address given')
+            if ':' in args[1]:
+                remote_addr, remote_path = args[1].split(':', 1)
+                if remote_path != '':
+                    error('remote address should be given as '
+                          '[USER@]REMOTE[:]')
                     sys.exit(1)
-
-            # REMOTE can be USER@REMOTE, but no need to break that up
-            # any further
-            debug('REMOTE = ' + REMOTE)
-
-            # put REMOTE into environment
-            os.environ['DMFTAR_REMOTE'] = REMOTE
+            else:
+                remote_addr = args[1]
+            set_remote(remote_addr)
 
     elif len(args) > 1:
         error('too many command-line arguments given')
         sys.exit(1)
 
-    # check out the given arguments
+    # check out the given DIR argument
     arg = args[0]
     if not arg:
         error('invalid directory argument given')
         sys.exit(1)
 
-    if arg[-1] == os.sep:
-        arg = arg[:-1]
+    # remove trailing slashes
+    arg = arg.rstrip(os.sep)
 
-    if arg == '.' or arg == '..' or not arg:
+    if arg == '.' or '..' in arg or not arg:
         error('invalid directory argument given')
-        sys.exit(1)
-
-    if os.sep in arg:
-        error('directory argument should be a top-level dir,')
-        error('without any subdirectories given')
-        sys.exit(1)
-
-    if not os.path.exists(arg):
-        error('%s: no such directory' % arg)
-        sys.exit(1)
-
-    if not os.path.isdir(arg):
-        error('%s: not a directory' % arg)
         sys.exit(1)
 
     # starting the archive filename with '-' is evil and thus illegal
     # as it's bound to give problems when passing to external commands
-    if arg == '-':
+    if arg[0] == '-':
         error("path can not start with a hyphen '-' character")
         sys.exit(1)
 
-    # consider "::" illegal
-    # because GNU tar interprets it as remote archive
-    # ie. it gives problems
-    if '::' in arg:
-        error('invalid characters "::" in path')
+    if ':' in arg and TAR_SUBCOMMAND in ('-t', '-x'):
+        # remote path given
+        remote_addr, path = arg.split(':', 1)
+        set_remote(remote_addr)
+        arg = path
+
+        # check it _again_
+        if not arg:
+            error('no remote directory given')
+            sys.exit(1)
+
+        # remove trailing slashes
+        arg = arg.rstrip(os.sep)
+
+        if arg == '.' or '..' in arg or not arg:
+            error('invalid remote directory given')
+            sys.exit(1)
+
+        # starting the archive filename with '-' is evil and thus illegal
+        # as it's bound to give problems when passing to external commands
+        if arg[0] == '-':
+            error("path can not start with a hyphen '-' character")
+            sys.exit(1)
+
+    if ':' in arg:
+        # consider ":" illegal
+        # because GNU tar interprets it as remote archive
+        # BSD tar treats it as a drive letter (?!)
+        # ie. it gives problems
+        error('invalid colon character ":" in path')
         sys.exit(1)
 
     # make source and destination paths, tmpdir path
@@ -1096,6 +1125,18 @@ or:    %s -t|-x [options]   [[USER@]REMOTE:]DIR%s/
             sys.exit(1)
 
         TMPDIR = os.path.join(SRCDIR, 'tmp')
+    else:
+        raise RuntimeError("unknown TAR_SUBCOMMAND: '%s'" % TAR_SUBCOMMAND)
+
+    if REMOTE is None:
+        # check locally that directory exists
+        if not os.path.exists(SRCDIR):
+            error('%s: no such directory' % SRCDIR)
+            sys.exit(1)
+
+        if not os.path.isdir(SRCDIR):
+            error('%s: not a directory' % SRCDIR)
+            sys.exit(1)
 
     # volume-changer should be found in same dir as dmftar.py
     VOLUME_CHANGER = os.path.join(os.path.dirname(sys.argv[0]),
@@ -1103,6 +1144,10 @@ or:    %s -t|-x [options]   [[USER@]REMOTE:]DIR%s/
     if not os.path.exists(VOLUME_CHANGER):
         error('volume-changer script %s not found' % VOLUME_CHANGER)
         sys.exit(-1)
+
+    debug('SRCDIR = %s' % SRCDIR)
+    debug('DSTDIR = %s' % DSTDIR)
+    debug('TMPDIR = %s' % TMPDIR)
 
 
 
