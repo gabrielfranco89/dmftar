@@ -127,6 +127,8 @@ def init_cmd_table():
         'chksum volume      Display volume checksum file')
     CMD_TABLE['count'] = ServerCommand('count', cmd_count,
         'count archive      Get volume count of archive')
+    CMD_TABLE['mkdir'] = ServerCommand('mkdir', cmd_mkdir,
+        'mkdir archive      Make archive directory')
 
     # TODO add more commands
 
@@ -303,6 +305,30 @@ def cmd_count(archive):
 
     # volume count equals the highest volume number
     print highest
+
+    return True
+
+
+def cmd_mkdir(archive):
+    '''make archive directory'''
+
+    if not sane_path(archive):
+        return False
+
+    if os.path.exists(archive):
+        # already exists
+        if not os.path.isdir(archive):
+            error('%s: not a directory' % archive)
+            return False
+
+        return True
+
+    debug('making directory %s' % archive)
+    try:
+        os.makedirs(archive, 0750)
+    except OSError as err:
+        error('failed to create directory %s: %s' % (archive, err.strerror))
+        return False
 
     return True
 
