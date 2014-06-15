@@ -1275,7 +1275,7 @@ def require_gnu_tar():
             if 'GNU ' in line:
                 return
 
-    error('%s requires GNU tar' % os.path.basename(sys.argv[0]))
+    error('%s requires GNU tar' % PROG)
     sys.exit(-1)
 
 
@@ -1361,8 +1361,8 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
   -v, --verbose           Show verbose output
   -q, --quiet             Suppress informational messages
       --debug             Show debug output''' %
-           (os.path.basename(sys.argv[0]),
-            os.path.basename(sys.argv[0]),
+           (PROG,
+            PROG,
             EXTENSION,
             sprint_bytesize(DEFAULT_VOLUME_SIZE),
             DEFAULT_TAR_BINARY))
@@ -1385,7 +1385,7 @@ def get_options():
                                     'download', 'options=', 'tape-length=',
                                     'tar=', 'verbose', 'quiet', 'debug'])
     except getopt.GetoptError as reason:
-        print '%s: %s' % (os.path.basename(sys.argv[0]), reason)
+        print '%s: %s' % (PROG, reason)
         sys.exit(1)
 
     for opt, optarg in opts:
@@ -1398,7 +1398,7 @@ def get_options():
                 TAR_SUBCOMMAND = '-c'
             elif TAR_SUBCOMMAND != '-c':
                 print ("%s: options '%s' and '%s' can not be combined" %
-                       os.path.basename(sys.argv[0]), opt, TAR_SUBCOMMAND)
+                       PROG, opt, TAR_SUBCOMMAND)
                 sys.exit(1)
 
             continue
@@ -1408,7 +1408,7 @@ def get_options():
                 TAR_SUBCOMMAND = '-t'
             elif TAR_SUBCOMMAND != '-t':
                 print ("%s: options '%s' and '%s' can not be combined" %
-                       os.path.basename(sys.argv[0]), opt, TAR_SUBCOMMAND)
+                       PROG, opt, TAR_SUBCOMMAND)
                 sys.exit(1)
 
             continue
@@ -1418,7 +1418,7 @@ def get_options():
                 TAR_SUBCOMMAND = '-x'
             elif TAR_SUBCOMMAND != '-x':
                 print ("%s: options '%s' and '%s' can not be combined" %
-                       os.path.basename(sys.argv[0]), opt, TAR_SUBCOMMAND)
+                       PROG, opt, TAR_SUBCOMMAND)
                 sys.exit(1)
 
             continue
@@ -1428,7 +1428,7 @@ def get_options():
                 TAR_SUBCOMMAND = '-d'
             elif TAR_SUBCOMMAND != '-d':
                 print ("%s: options '%s' and '%s' can not be combined" %
-                       os.path.basename(sys.argv[0]), opt, TAR_SUBCOMMAND)
+                       PROG, opt, TAR_SUBCOMMAND)
                 sys.exit(1)
 
             continue
@@ -1475,14 +1475,14 @@ def get_options():
     # check that an action was given
     if TAR_SUBCOMMAND is None:
         print ('%s: you must select --create, --list, or --extract' %
-               os.path.basename(sys.argv[0]))
+               PROG)
         sys.exit(1)
 
     if not args:
         print ('''usage: %s -c [options] DIR/ [[USER@]REMOTE:]
 or:    %s -t|-x [options]   [[USER@]REMOTE:]DIR%s/
-''' % (os.path.basename(sys.argv[0]),
-       os.path.basename(sys.argv[0]), EXTENSION))
+''' % (PROG,
+       PROG, EXTENSION))
         sys.exit(1)
 
     if TAR_SUBCOMMAND == '-c':
