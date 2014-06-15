@@ -63,10 +63,6 @@ TAR_ARCHIVE = None
 TAR_VOLUME = -1
 TAR_FD = -1
 
-# VOLNAME becomes the filename part of TAR_ARCHIVE
-VOLNAME = None
-SRCDIR = None
-DSTDIR = None
 TMPDIR = None
 # status file contains name of "last" processed volume
 STATUS_FILE = None
@@ -170,7 +166,7 @@ def get_vars():
     return True
 
 
-def next_volume():
+def switch_next_volume():
     '''switch to next volume
     Returns True on success, False on error
     '''
@@ -202,29 +198,17 @@ def next_volume():
 
 
 def next_volume_name():
-    '''Returns the name of the next volume
-    Prereq: make_names() must have been called first
-    '''
+    '''Returns the name of the next volume'''
 
-    # get the base filename and extension
-    name, ext = os.path.splitext(VOLNAME)
+    volnum = volume_number(TAR_ARCHIVE)
+    next_volume = volume_bynumber(volnum + 1)
 
-    # strip off sequence number (if any), taking the bare file extension
-    # note that we throw away the sequence number;
-    # TAR_VOLUME holds the next volume number
-    if '-' in ext:
-        m = re.match(r'(.+)-\d+$', ext)
-        if m != None:
-            ext = m.groups()[0]
-
-    # TAR_VOLUME holds the number for the next volume
-    # make numbered subdirectory where the volume will be stored
-    dirnum = TAR_VOLUME / 1000
+    debug('next_volume = ' + next_volume)
 
     # only actually _create_ the subdir if we are creating new .tar files
     # the 'list' and 'extract' options do not create new subdirs here
     if TAR_SUBCOMMAND == '-c':
-        dirname = os.path.join(DSTDIR, '%04d' % dirnum)
+        dirname = os.path.dirname(next_volume)
         if not os.path.exists(dirname):
             debug('mkdir ' + dirname)
             try:
@@ -236,38 +220,35 @@ def next_volume_name():
         elif not os.path.isdir(dirname):
             error('not a directory: %s' % dirname)
             sys.exit(-1)
-    else:
-        # TAR_SUBCOMMAND in ('-t', '-x', '-d')
-        dirname = os.path.join(SRCDIR, '%04d' % dirnum)
 
-    # make complete path with volume number
-    newname = os.path.join(dirname, '%s%s-%d' % (name, ext, TAR_VOLUME))
+        # remote mkdir
+        _, ret = remote_cmd('mkdir ' + dirname)
+        if not ret:
+            # error message already printed
+            sys.exit(-1)
 
-    # write newname to status file
-    update_status(newname)
+    # write next_volume to status file
+    update_status(next_volume)
 
-    return newname
+    return next_volume
 
 
 def make_names():
-    '''make dir and volume names from vars'''
+    '''make name of tmpdir and statusfile from TAR_ARCHIVE'''
 
-    global VOLNAME, SRCDIR, DSTDIR, TMPDIR, STATUS_FILE
+    global TMPDIR, STATUS_FILE
 
-    # TAR_ARCHIVE should be something like:
-    # DSTDIR/number/VOLNAME
-    # <leading path>/<numbered dir>/<archive name>.tar-<seq>
-
-    splitted = TAR_ARCHIVE.split(os.sep)
-    if not splitted:
+    arr = TAR_ARCHIVE.split(os.sep)
+    if not arr:
         error("TAR_ARCHIVE has invalid name '%s'" % TAR_ARCHIVE)
         sys.exit(-1)
 
-    VOLNAME = splitted.pop()
+    # take off volume name
+    _ = arr.pop()
 
     # we don't need to have the numbered dir
     # but do check that it's there
-    numbered_dir = splitted.pop()
+    numbered_dir = arr.pop()
     try:
         _ = int(numbered_dir)
     except ValueError:
@@ -276,24 +257,11 @@ def make_names():
               TAR_ARCHIVE)
         sys.exit(-1)
 
-    DSTDIR = os.sep.join(splitted)
-    TMPDIR = os.path.join(DSTDIR, 'tmp')
+    TMPDIR = os.path.join(os.sep.join(arr), 'tmp')
     STATUS_FILE = os.path.join(TMPDIR, 'status')
 
-    if TAR_SUBCOMMAND in ('-t', '-x', '-d'):
-        SRCDIR = DSTDIR
-#        debug('SRCDIR ' + SRCDIR)
-        if SRCDIR[-EXTENSION_LEN:] != EXTENSION:
-            error("TAR_ARCHIVE directory does not end with '%s'" % EXTENSION)
-            error('volume-changer is confused')
-            sys.exit(-1)
-
-        DSTDIR = SRCDIR[:-EXTENSION_LEN]
-    # else SRCDIR is None
-
-#    debug('DSTDIR ' + DSTDIR)
-#    debug('VOLNAME ' + VOLNAME)
-#    debug('STATUS_FILE ' + STATUS_FILE)
+    debug('TMPDIR = ' + TMPDIR)
+    debug('STATUS_FILE = ' + STATUS_FILE)
 
 
 def update_status(filename):
@@ -703,14 +671,38 @@ def volume_number(volume):
 
 
 def volume_bynumber(volnum):
-    '''Return volume filename, when given only a number'''
+    '''Return volume name with seq number #volnum'''
 
-    if volnum < 2:
-        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    else:
-        filename = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                                DSTDIR + '.tar-%d' % volnum)
-    return filename
+    arr = TAR_ARCHIVE.split(os.sep)
+    if len(arr) < 3:
+        error('invalid volume path: %s' % TAR_ARCHIVE)
+        sys.exit(-1)
+
+    name = arr.pop()
+
+    # we don't need to have the numbered dir
+    # but do check that it's there
+    numbered_dir = arr.pop()
+    try:
+        _ = int(numbered_dir)
+    except ValueError:
+        # it's not a number
+        error("TAR_ARCHIVE has invalid name '%s' (no numbered dir found)" %
+              TAR_ARCHIVE)
+        sys.exit(-1)
+
+    arr.append('%04d' % (volnum / 1000))
+
+    # note: volume must end with .tar or .tar-#
+    try:
+        archive, _ = name.rsplit('.tar')
+    except ValueError:
+        error('invalid volume name: %s' % TAR_ARCHIVE)
+        sys.exit(-1)
+
+    arr.append(archive + '.tar-%d' % volnum)
+
+    return os.sep.join(arr)
 
 
 def make_cmd_arr(cmd, symbols):
@@ -843,7 +835,7 @@ if __name__ == '__main__':
             cleanup_cache(volume_bynumber(TAR_VOLUME - 1))
 
     # tell 'tar' name of next volume
-    if not next_volume():
+    if not switch_next_volume():
         sys.exit(-1)
 
     # exit code 0
