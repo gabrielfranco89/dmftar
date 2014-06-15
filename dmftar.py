@@ -819,34 +819,38 @@ def do_list():
         # error message already printed
         sys.exit(-1)
 
-    # get a head start by bringing 2 volumes online
+    # cat index files
+
     if REMOTE is None:
-        # FIXME this brings the entire archive online;
-        # FIXME only need to cat index files
-        volume = volume_bynumber(1)
-        run_dmget_volume(volume)
-        volume = volume_bynumber(2)
-        run_dmget_volume(volume)
-        ret = run_tar_list()
-        cleanup_final_volume()
-        cleanup()
-        sys.exit(ret)
+        # dmget first volume.idx
+        do_dmget_idx(volume_bynumber(1))
 
-    # remote run: stage index files, and show those
-
-    # cat remote index files
     volnum = 1
+    ret = 0
     while volnum <= num_volumes:
         # cat the index
         stdout('volume #%d' % volnum)
         volume = volume_bynumber(volnum)
-        output, ret = remote_cmd('index ' + volume)
-        if not ret:
-            # error message already printed
-            sys.exit(-1)
 
-        sys.stdout.write(output)
-        sys.stdout.flush()
+        if REMOTE is None:
+            if volnum + 1 <= num_volumes:
+                # dmget the next volume.idx
+                do_dmget_idx(volume_bynumber(volnum + 1))
+
+            if not cat_file(volume + '.idx'):
+                ret = -1
+                break
+
+        else:
+            # list remote index
+            output, ret = remote_cmd('index ' + volume)
+            if not ret:
+                # error message already printed
+                ret = -1
+                break
+
+            sys.stdout.write(output)
+            sys.stdout.flush()
 
         volnum += 1
 
@@ -1071,6 +1075,64 @@ def cleanup_environment():
             del os.environ[var]
         except KeyError:
             pass
+
+
+def do_dmget_idx(volume):
+    '''run dmget for volume index
+    This is used by do_list() to prefetch next index file
+    '''
+
+    volume_idx = volume + '.idx'
+
+    if not os.path.isfile(volume_idx):
+        error('no such file: %s' % volume_idx)
+        return False
+
+    cmd_arr = CMD_DMGET.split()
+    cmd_arr.append(volume_idx)
+
+    if not os.access(cmd_arr[0], os.X_OK):
+        # dmget/dmput command not found
+        # pretend it's OK
+        debug('%s: command not found' % cmd_arr[0])
+        return True
+
+    debug('running %s' % ' '.join(cmd_arr))
+    try:
+        # return code of dmget/dmput is ignored
+        subprocess.call(cmd_arr, shell=False)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return False
+
+    return True
+
+
+def cat_file(filename):
+    '''display file contents
+    Returns True on success, False on error
+    '''
+
+    if not os.path.isfile(filename):
+        error('%s: no such file' % filename)
+        return False
+
+    try:
+        f = open(filename, 'rb')
+    except IOError as err:
+        error('failed to open %s: %s' % (filename, err.strerror))
+        return False
+
+    with f:
+        while True:
+            data = f.read(4096)
+            if not data:
+                break
+
+            sys.stdout.write(data)
+
+    sys.stdout.flush()
+    return True
 
 
 def parse_bytesize(size):
