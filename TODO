@@ -1,9 +1,8 @@
 TODO
 * code cleanup: make branch, break code into modules
 * dmftar shell script launches dmftar main program
-* staging should verify the checksum, when possible
-* see FIXMEs
 * try determine # of MB/s
 * add option to regenerate index files
 * add option to regenerate chksum files
-* add option to verify chksum
+* add option to only verify chksum, and nothing else
+* add option to skip chksum verification

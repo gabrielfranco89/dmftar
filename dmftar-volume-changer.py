@@ -593,9 +593,6 @@ def remote_copy_stage_bynumber(volnum):
         debug('remote-copy error code: %d' % ret)
         return False
 
-    if not verify_chksum(volume):
-        return False
-
     return True
 
 
@@ -914,6 +911,10 @@ if __name__ == '__main__':
         run_dmget_volume_bynumber(TAR_VOLUME + 1)
 
         if not remote_copy_stage_bynumber(TAR_VOLUME):
+            sys.exit(-1)
+
+        # verify checksum
+        if not verify_chksum(volume_bynumber(TAR_VOLUME)):
             sys.exit(-1)
 
         # on success, cleanup local cache
