@@ -20,6 +20,7 @@ import os
 import sys
 import re
 import subprocess
+import urllib
 import zlib
 
 # constants
@@ -41,7 +42,8 @@ CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -p $QUIET --')
 CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -q --')
-CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
+CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
+SERVER_IDENT = 'dmftar-server'
 CMD_REMOTE_DMPUT = '%s $REMOTE dmput -n' % CMD_RSH
 CMD_REMOTE_DMGET = '%s $REMOTE dmget -n' % CMD_RSH
 
@@ -536,15 +538,8 @@ def remote_copy_store_files(volume):
 
     # remote mkdir -p
     # because the destination dir has to exist
-    cmd_arr = make_cmd_arr(CMD_REMOTE_MKDIR, {'$RSH': CMD_RSH,
-                                              '$REMOTE': REMOTE,
-                                              '$DESTDIR': destdir
-                                             })
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    ret = subprocess.call(cmd_arr, shell=False)
-    if ret != 0:
-        # ssh will have printed a message about this
+    if not remote_mkdir(destdir):
+        # error message already printed
         return False
 
     # run remote copy
@@ -749,6 +744,74 @@ def make_cmd_arr(cmd, symbols):
         cmd_arr.append(part)
 
     return cmd_arr
+
+
+def remote_mkdir(dirname):
+    '''make directory on remote server
+    Return True on success, False on failure
+    '''
+
+    _, ret = remote_cmd('mkdir ' + dirname)
+    return ret
+
+
+def remote_cmd(cmd):
+    '''issue a remote command
+    The command is handled by dmftar-server
+
+    Returns pair: output, ok_boolean
+    '''
+
+    if REMOTE is None:
+        # there is no remote involved;
+        # it's OK
+        return '', True
+
+    cmd_arr = CMD_RSH.split()
+    cmd_arr.append(REMOTE)
+    cmd_arr.append(CMD_REMOTE_SERVER)
+    if OPT_DEBUG:
+        cmd_arr.append('--debug')
+
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    try:
+        proc = subprocess.Popen(cmd_arr, shell=False, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return None, False
+
+    # URI encode the command argument (if any)
+    arr = cmd.split(' ', 1)
+    if len(arr) > 1:
+        input_str = arr[0] + ' ' + urllib.quote(arr[1])
+    else:
+        input_str = arr[0]
+
+    debug('remote cmd = ' + input_str)
+    output, _ = proc.communicate(input_str)
+
+    # server greeted us with a line; strip it
+    arr = output.split('\n', 1)
+    if len(arr) == 1:
+        greeting = arr[0]
+        output = ''
+    else:
+        greeting = arr[0]
+        output = arr[1]
+
+    # greeting must be "dmftar-server <version>"
+    arr = greeting.split(' ', 1)
+    if arr[0] != SERVER_IDENT:
+        error('invalid server response')
+        return None, False
+
+    if proc.returncode != 0:
+        # error message will have been printed
+        return output, False
+
+    return output, True
 
 
 
