@@ -9,8 +9,8 @@
 list filemask|dir
 mkdir dir
 dmget volume
-index volume.idx
-chksum volume.chksum
+index volume
+chksum volume
 version
 help
 
@@ -111,15 +111,15 @@ def init_cmd_table():
 
     CMD_TABLE = {}
     CMD_TABLE['version'] = ServerCommand('version', cmd_version,
-        'version                Display version number')
+        'version            Display version number')
     CMD_TABLE['help'] = ServerCommand('help', cmd_help,
-        'help                   Display this information')
+        'help               Display this information')
     CMD_TABLE['dmget'] = ServerCommand('dmget', cmd_dmget,
-        'dmget volume.tar       Request volume from tape')
-#    CMD_INDEX['index'] = ServerCommand('index', cmd_index,
-#        'index volume.idx       Display volume index')
-#    CMD_CHKSUM['chksum'] = ServerCommand('chksum', cmd_chksum,
-#        'chksum volume.chksum   Display volume checksum')
+        'dmget volume.tar   Request volume from tape')
+    CMD_TABLE['index'] = ServerCommand('index', cmd_index,
+        'index volume       Display volume index file')
+    CMD_TABLE['chksum'] = ServerCommand('chksum', cmd_chksum,
+        'chksum volume      Display volume checksum file')
 
     # TODO add more commands
 
@@ -214,6 +214,51 @@ def cmd_dmget(volume):
         return False
 
     # return code of dmget is ignored
+    return True
+
+
+def cmd_index(volume):
+    '''display index file'''
+
+    if not sane_path(volume):
+        return False
+
+    return cat_file(volume + '.idx')
+
+
+def cmd_chksum(volume):
+    '''display chksum file'''
+
+    if not sane_path(volume):
+        return False
+
+    return cat_file(volume + '.chksum')
+
+
+def cat_file(filename):
+    '''display file contents
+    Returns True on success, False on error
+    '''
+
+    if not os.path.isfile(filename):
+        error('%s: no such file' % filename)
+        return False
+
+    try:
+        f = open(filename, 'rb')
+    except IOError as err:
+        error('failed to open %s: %s' % (filename, err.strerror))
+        return False
+
+    with f:
+        while True:
+            data = f.read(4096)
+            if not data:
+                break
+
+            sys.stdout.write(data)
+
+    sys.stdout.flush()
     return True
 
 
