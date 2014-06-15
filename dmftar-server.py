@@ -334,14 +334,14 @@ def do_dmgetput(cmd_getput, volume):
         error('%s: no such file' % volume)
         return False
 
-    if not os.access(cmd_getput, os.X_OK):
-        # dmget/dmput command not found
-        # pretend it's OK
-        debug('%s: command not found' % cmd_getput)
-        return True
-
     cmd_arr = cmd_getput.split()
     cmd_arr.append(volume)
+
+    if not os.access(cmd_arr[0], os.X_OK):
+        # dmget/dmput command not found
+        # pretend it's OK
+        debug('%s: command not found' % cmd_arr[0])
+        return True
 
     # the index file too
     volume_idx = volume + '.idx'
@@ -359,11 +359,53 @@ def do_dmgetput(cmd_getput, volume):
     return True
 
 
+def do_dmget_idx(volume):
+    '''run either dmget for volume index
+    This is used by the 'index' command to prefetch next index file
+    '''
+
+    if not sane_path(volume):
+        return False
+
+    volume_idx = volume + '.idx'
+
+    if not os.path.isfile(volume_idx):
+        # fail silently
+        debug('no such file: %s' % volume_idx)
+        return True
+
+    cmd_arr = CMD_DMGET.split()
+    cmd_arr.append(volume_idx)
+
+    if not os.access(cmd_arr[0], os.X_OK):
+        # dmget/dmput command not found
+        # pretend it's OK
+        debug('%s: command not found' % cmd_arr[0])
+        return True
+
+    debug('running %s' % ' '.join(cmd_arr))
+    try:
+        # return code of dmget/dmput is ignored
+        subprocess.call(cmd_arr, shell=False)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return False
+
+    return True
+
+
 def cmd_index(volume):
     '''display index file'''
 
     if not sane_path(volume):
         return False
+
+    # issue dmget for next volume.idx file
+    volnum = volume_number(volume)
+    next_volume = volume_bynumber(volume, volnum + 1)
+    if os.path.isfile(next_volume):
+        debug('dmget next volume index: %s.idx' % next_volume)
+        do_dmget_idx(next_volume)
 
     return cat_file(volume + '.idx')
 
@@ -522,6 +564,52 @@ def sane_path(path):
         return False
 
     return True
+
+
+def volume_bynumber(volume, volnum):
+    '''Return volume name with seq number #volnum'''
+
+    arr = volume.split(os.sep)
+    if len(arr) < 3:
+        error('invalid volume path: %s' % volume)
+        sys.exit(-1)
+
+    name = arr.pop()
+    numbered_subdir = arr.pop()
+    arr.append('%04d' % (volnum / 1000))
+
+    # note: volume must end with .tar or .tar-#
+    try:
+        archive, ext = name.rsplit('.tar')
+    except ValueError:
+        error('invalid volume name: %s' % volume)
+        sys.exit(-1)
+
+    arr.append(archive + '.tar-%d' % volnum)
+
+    return os.sep.join(arr)
+
+
+def volume_number(volume):
+    '''Return number of volume'''
+
+    m = re.search(REGEX_VOLUME, volume)
+    if not m:
+        error('invalid volume name: %s' % volume)
+        sys.exit(-1)
+
+    num_str = m.groups()[1]
+    if num_str is None:
+        return 1
+
+    try:
+        volnum = int(num_str)
+    except ValueError:
+        # shouldn't happen, regex has pattern \d+
+        error('invalid volume number: %s' % volume)
+        sys.exit(-1)
+
+    return volnum
 
 
 def usage():

@@ -729,23 +729,9 @@ def do_list():
         error('invalid number of volumes: %d' % num_volumes)
         sys.exit(-1)
 
-    # stage first few files
-    filename = volume_bynumber(1)
-    _, ret = remote_cmd('dmget ' + filename)
-    if not ret:
-        # error message already printed
-        sys.exit(-1)
-
     # cat remote index files
     volnum = 1
     while volnum <= num_volumes:
-        # issue the next dmget
-        if volnum + 1 < num_volumes:
-            remote_cmd('dmget ' + volume_bynumber(volnum + 1))
-            if not ret:
-                # error message already printed
-                sys.exit(-1)
-
         # cat the index
         stdout('volume #%d' % volnum)
         volume = volume_bynumber(volnum)
