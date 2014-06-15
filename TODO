@@ -1,10 +1,7 @@
 TODO
-* make branch, break code into pieces
+* code cleanup: make branch, break code into modules
 * dmftar shell script launches dmftar main program
-* try incorporate scp somehow for remote runs
-  (turning/merging dmftar into 'archive' t00L)
-
-* interface like:
-      dmftar -c walter@archive.surfsara.nl:proj
-	  dmftar -x [[walter@]archive.surfsara.nl:]proj
-
+* staging should verify the checksum, when possible
+* see FIXME
+* try determine # of MB/s
+* add serverside command server

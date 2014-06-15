@@ -34,6 +34,17 @@ CMD_DMGET_VOLUME = '%s -n -q $VOLUME' % DMGET_BINARY
 DMPUT_BINARY = '/usr/bin/dmput'
 CMD_DMPUT_VOLUME = '%s -n $VOLUME $VOLUME.idx' % DMPUT_BINARY
 
+# remote copy: stage / store
+REMOTE = None
+# TODO pass option -q to scp
+CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
+           '-o BatchMode=yes -p $QUIET --')
+CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
+           '-o BatchMode=yes -q --')
+CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
+CMD_REMOTE_DMPUT = '%s $REMOTE dmput -n' % CMD_RSH
+CMD_REMOTE_DMGET = '%s $REMOTE dmget -n' % CMD_RSH
+
 # Note: This must be a GNU tar command
 TAR_BINARY = 'tar'
 
@@ -71,7 +82,9 @@ def stdout(msg):
 def error(msg):
     '''print error message'''
 
-    print 'error:', msg
+    sys.stdout.flush()
+    sys.stderr.write('error: ' + msg + '\n')
+    sys.stderr.flush()
 
 
 def debug(msg):
@@ -87,7 +100,7 @@ def get_vars():
     '''
 
     global TAR_SUBCOMMAND, TAR_ARCHIVE, TAR_VOLUME, TAR_FD
-    global TAR_BINARY, OPT_DEBUG, OPT_QUIET
+    global TAR_BINARY, OPT_DEBUG, OPT_QUIET, REMOTE
 
     errs = 0
     for var in VARS:
@@ -102,7 +115,7 @@ def get_vars():
         return False
 
     TAR_SUBCOMMAND = os.environ['TAR_SUBCOMMAND']
-    if not TAR_SUBCOMMAND in ('-c', '-t', '-x'):
+    if not TAR_SUBCOMMAND in ('-c', '-t', '-x', '-d'):
         error("unknown TAR_SUBCOMMAND '%s'" % TAR_SUBCOMMAND)
         return False
 
@@ -142,6 +155,12 @@ def get_vars():
     except KeyError:
         pass
 
+    # set address of remote server
+    if 'DMFTAR_REMOTE' in os.environ:
+        REMOTE = os.environ['DMFTAR_REMOTE']
+    else:
+        REMOTE = None
+
     return True
 
 
@@ -165,7 +184,7 @@ def next_volume():
     # I do it like this because os.write() may return a short write count
     # (which never goes wrong really, but hey)
     try:
-        f = os.fdopen(TAR_FD, 'w')
+        f = os.fdopen(TAR_FD, 'wb')
     except OSError as err:
         error('failed to open TAR_FD %d: %s' % (TAR_FD, err.strerror))
         return False
@@ -212,7 +231,7 @@ def next_volume_name():
             error('not a directory: %s' % dirname)
             sys.exit(-1)
     else:
-        # TAR_SUBCOMMAND in ('-t', '-x')
+        # TAR_SUBCOMMAND in ('-t', '-x', '-d')
         dirname = os.path.join(SRCDIR, '%04d' % dirnum)
 
     # make complete path with volume number
@@ -255,7 +274,7 @@ def make_names():
     TMPDIR = os.path.join(DSTDIR, 'tmp')
     STATUS_FILE = os.path.join(TMPDIR, 'status')
 
-    if TAR_SUBCOMMAND in ('-t', '-x'):
+    if TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         SRCDIR = DSTDIR
 #        debug('SRCDIR ' + SRCDIR)
         if SRCDIR[-EXTENSION_LEN:] != EXTENSION:
@@ -352,11 +371,7 @@ def run_dmget_volume_bynumber(volnum):
     Returns exit code
     '''
 
-    if volnum < 2:
-        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    else:
-        filename = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                                DSTDIR + '.tar-%d' % volnum)
+    filename = volume_bynumber(volnum)
     return run_dmget_volume(filename)
 
 
@@ -493,6 +508,185 @@ def checksum(filename):
     return '%08x' % val
 
 
+def remote_copy_store_files(volume):
+    '''store created volume + idx, checksum on server
+    Returns True on success, False on error
+    '''
+
+    if REMOTE is None:
+        # running locally on server
+        # it's OK; do not do remote copy
+        return True
+
+    filelist = []
+    if os.path.isfile(volume):
+        filelist.append(volume)
+
+    if os.path.isfile(volume + '.idx'):
+        filelist.append(volume + '.idx')
+
+    if os.path.isfile(volume + '.chksum'):
+        filelist.append(volume + '.chksum')
+
+    if not filelist:
+        debug('remote_copy_store: filelist is empty')
+        return True
+
+    destdir, _ = os.path.split(volume)
+
+    # remote mkdir -p
+    # because the destination dir has to exist
+    cmd_arr = make_cmd_arr(CMD_REMOTE_MKDIR, {'$RSH': CMD_RSH,
+                                              '$REMOTE': REMOTE,
+                                              '$DESTDIR': destdir
+                                             })
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    ret = subprocess.call(cmd_arr, shell=False)
+    if ret != 0:
+        # ssh will have printed a message about this
+        return False
+
+    # run remote copy
+    if OPT_QUIET:
+        opt_q = '-q'
+    else:
+        opt_q = ''
+
+    cmd_arr = CMD_RCP.replace('$QUIET', opt_q).split()
+    cmd_arr.extend(filelist)
+    cmd_arr.append(REMOTE + ':' + destdir)
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    ret = subprocess.call(cmd_arr, shell=False)
+    if ret != 0:
+        # scp will have printed a message about this
+        return False
+
+    # run remote dmput
+    cmd_arr = make_cmd_arr(CMD_REMOTE_DMPUT, {'$REMOTE': REMOTE})
+    cmd_arr.extend(filelist)
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    # ignore return value of dmput
+    subprocess.call(cmd_arr, shell=False)
+
+    # on success, cleanup local cache
+    cleanup_cache(volume)
+
+    return True
+
+
+def remote_dmget_volume_bynumber(volnum):
+    '''issue remote dmget for volume + idx, chksum file
+    Filenames are constructed from volume number
+    Returns True, any error code is ignored
+    '''
+
+    if REMOTE is None:
+        # running locally on server
+        # it's OK; do not do remote copy
+        return True
+
+    volume = volume_bynumber(volnum)
+
+    if TAR_SUBCOMMAND == '-t':
+        # list command only stages the index file
+        filelist = [volume + '.idx',]
+    else:
+        filelist = [volume, volume + '.idx', volume + '.chksum']
+
+    # dmget filelist
+    # should have already been dmget for later volumes ...
+    # but issue it anyway
+    # run remote dmput
+    cmd_arr = make_cmd_arr(CMD_REMOTE_DMGET, {'$REMOTE': REMOTE})
+    cmd_arr.extend(filelist)
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    # ignore return value of dmget
+    subprocess.call(cmd_arr, shell=False)
+
+    return True
+
+
+def remote_copy_stage_bynumber(volnum):
+    '''stage remote volume + idx, checksum files
+    Filenames are constructed from volume number
+    Returns True on success, False on error
+    '''
+
+    if REMOTE is None:
+        # running locally on server
+        # it's OK; do not do remote copy
+        return True
+
+    if volnum <= 0:
+        # main program is still getting head start by dmgetting files
+        return True
+
+    volume = volume_bynumber(volnum)
+
+    if TAR_SUBCOMMAND == '-t':
+        # list command only stages the index file
+        filelist = [volume + '.idx',]
+    else:
+        filelist = [volume, volume + '.idx', volume + '.chksum']
+
+    # stage files into dstdir directory
+    dstdir = os.path.dirname(volume)
+    if not os.path.exists(dstdir):
+        try:
+            os.makedirs(dstdir, 0750)
+        except OSError as err:
+            error('failed to create dir %s: %s' % (dstdir, err.strerror))
+            return False
+
+    # run remote copy
+    if OPT_QUIET:
+        opt_q = '-q'
+    else:
+        opt_q = ''
+
+    cmd_arr = CMD_RCP.replace('$QUIET', opt_q).split()
+    for filename in filelist:
+        cmd_arr.append(REMOTE + ':' + filename)
+    cmd_arr.append(dstdir)      # copy files to dstdir
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    ret = subprocess.call(cmd_arr, shell=False)
+    if ret != 0:
+        # scp will have printed a message about this
+        debug('remote-copy error code: %d' % ret)
+        return False
+
+    # TODO verify checksum
+
+    return True
+
+
+def cleanup_cache(filename):
+    '''delete local cache of file'''
+
+    if TAR_SUBCOMMAND == '-d':
+        # download files; keep cache
+        return
+
+    debug('cleanup cache: deleting %s' % filename)
+    try:
+        os.unlink(filename)
+    except OSError:
+        # silently ignore any errors
+        pass
+    else:
+        # try cleanup directory
+        try:
+            os.rmdir(os.path.dirname(filename))
+        except OSError:
+            # silently ignore if dir can't be removed now
+            pass
+
+
 def volume_number(filename):
     '''Returns volume number tagged on filename
     filename is expected to have format 'path/filename.tar-num'
@@ -512,10 +706,45 @@ def volume_number(filename):
         sys.exit(-1)
 
     if num < 2:
+        raise RuntimeError('invalid seq number %d encountered' % num)
         error('%s: invalid seq number on volume filename' % filename)
         sys.exit(-1)
 
     return num
+
+
+def volume_bynumber(volnum):
+    '''Return volume filename, when given only a number'''
+
+    if volnum < 2:
+        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+    else:
+        filename = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
+                                DSTDIR + '.tar-%d' % volnum)
+    return filename
+
+
+def make_cmd_arr(cmd, symbols):
+    '''make array with command + arguments for subprocess calls
+    Symbols is a dict like: symbols[var] => value
+    Substitutes value in place of variable
+    Returns the array
+    '''
+
+    # subst symbol in command line
+    # it's done this way to prevent probs with spaces in filenames
+    cmd_arr = []
+    for part in cmd.split():
+        for symbol in symbols:
+            if symbol in part:
+                part = part.replace(symbol, symbols[symbol])
+
+        if not part:
+            continue
+
+        cmd_arr.append(part)
+
+    return cmd_arr
 
 
 
@@ -540,10 +769,23 @@ if __name__ == '__main__':
         # dmput previous volume
         run_dmput_volume(TAR_ARCHIVE)
 
-    elif TAR_SUBCOMMAND in ('-t', '-x'):
+        # store files on remote server
+        if not remote_copy_store_files(TAR_ARCHIVE):
+            sys.exit(-1)
+
+    elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         # dmget the next volume
         # it's running ahead of tar
         run_dmget_volume_bynumber(TAR_VOLUME + 1)
+
+        # pull in remote files
+        remote_dmget_volume_bynumber(TAR_VOLUME + 1)
+        if not remote_copy_stage_bynumber(TAR_VOLUME):
+            sys.exit(-1)
+
+        # on success, cleanup local cache
+        if TAR_VOLUME >= 2:
+            cleanup_cache(volume_bynumber(TAR_VOLUME - 1))
 
     # tell 'tar' name of next volume
     if not next_volume():
