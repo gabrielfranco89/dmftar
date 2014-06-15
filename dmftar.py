@@ -303,14 +303,13 @@ def prepare_work():
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     try:
-        # FIXME can't catch errors from `find` like this
-        f = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
-                             stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT).stdout
+        proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
+                                stdout=subprocess.PIPE)
     except OSError as err:
         error('failed to run command: %s: %s' % (cmd_arr[0], err.strerror))
         return False
 
+    f = proc.stdout
     with f:
         batch = Batch()
 
@@ -327,6 +326,11 @@ def prepare_work():
 
         if not batch.sync():
             return False
+
+    proc.wait()
+    if proc.returncode != 0:
+        # error message will have been printed on stderr
+        return False
 
     return True
 
