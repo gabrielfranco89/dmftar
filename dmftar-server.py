@@ -1,0 +1,182 @@
+#! /usr/bin/env python
+#
+#   dmftar-server.py   WJ114
+#   Copyright 2014 SURFsara
+#
+
+'''server handles serverside issues, like:
+
+list filemask|dir
+mkdir dir
+dmget file
+cat index|chksum
+version
+help
+
+Command arguments are URI encoded
+'''
+
+import os
+import sys
+import getopt
+import urllib
+import subprocess
+
+PROG = 'dmftar-server'
+VERSION = '0.1'
+SERVER_HELLO = '%s %s hello' % (PROG, VERSION)
+MAX_LINE = 32 * 1024
+
+CMD_TABLE = None
+
+
+class ServerCommand(object):
+    '''defines server command'''
+
+    def __init__(self, cmd, func, help):
+        '''initialize instance'''
+
+        self.cmd = cmd
+        self.func = func
+        self.help = help
+
+    def __str__(self):
+        '''return string object'''
+
+        return self.help
+
+    def invoke(self, *args):
+        '''execute command'''
+
+        return self.func(*args)
+
+
+def stdout(msg):
+    '''print message to stdout'''
+
+    print msg
+
+
+def stderr(msg):
+    '''print message to stderr'''
+
+    sys.stdout.flush()
+    sys.stderr.write(msg + '\n')
+    sys.stderr.flush()
+
+
+def error(msg):
+    '''print error message'''
+
+    stderr(PROG + ': error: ' + msg)
+
+
+def debug(msg):
+    '''print debug message'''
+
+    stderr('TD ' + msg)
+
+
+def init_cmd_table():
+    '''initialize CMD_TABLE'''
+
+    global CMD_TABLE
+
+    CMD_TABLE = {}
+    CMD_TABLE['version'] = ServerCommand('version', cmd_version,
+        'version       Display version number')
+    CMD_TABLE['help'] = ServerCommand('help', cmd_help,
+        'help          Display this information')
+
+    # TODO add more commands
+
+
+def server():
+    '''read command and execute it'''
+
+    stdout(SERVER_HELLO)
+
+# TODO add timeout (use alarm())
+
+    err_status = True
+
+    while True:
+        line = sys.stdin.readline(MAX_LINE)
+        if not line:
+            break
+
+        if len(line) >= MAX_LINE:
+            error('line too long')
+            err_status = False
+            # break the connection
+            break
+
+        line = line.strip()
+        if not line:
+            continue
+
+        arr = line.split()
+        if len(arr) > 2:
+            error('too many arguments')
+            err_status = False
+            continue
+
+        cmd = arr[0]
+        if len(arr) > 1:
+            arg = urllib.unquote(arr[1])
+        else:
+            arg = None
+
+        # if command is known, invoke it
+        if cmd in CMD_TABLE:
+            err_status = CMD_TABLE[cmd].invoke(arg)
+        else:
+            error('unknown command')
+            err_status = False
+
+    return err_status
+
+
+### command functions
+
+def cmd_version(arg):
+    '''print version number'''
+
+    print VERSION
+    return True
+
+
+def cmd_help(arg):
+    '''display all commands'''
+
+    for cmd in CMD_TABLE:
+        print CMD_TABLE[cmd].help
+
+    return True
+
+
+def usage():
+    '''print usage information'''
+
+    print '''usage: %s [options]
+  -h, --help           Display this information
+      --debug          Show debug messages
+'''
+    sys.exit(1)
+
+
+def get_options():
+    '''parse command-line options'''
+
+    pass
+
+
+if __name__ == '__main__':
+    get_options()
+    init_cmd_table()
+    if not server():
+        sys.exit(-1)
+
+#   sys.exit(0)
+
+# EOB
