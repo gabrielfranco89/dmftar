@@ -118,30 +118,34 @@ def init_cmd_table():
     global CMD_TABLE, CMD_LIST
 
     CMD_TABLE = {}
-    CMD_TABLE['version'] = ServerCommand('version', cmd_version,
-        'version            Display version number')
     CMD_TABLE['help'] = ServerCommand('help', cmd_help,
         'help               Display this information')
-    CMD_TABLE['dmget'] = ServerCommand('dmget', cmd_dmget,
-        'dmget volume.tar   Request get volume from tape')
-    CMD_TABLE['dmput'] = ServerCommand('dmput', cmd_dmput,
-        'dmput volume.tar   Request put volume on tape')
+    CMD_TABLE['list'] = ServerCommand('list', cmd_list,
+        'list archive       List volumes in archive')
+    CMD_TABLE['list0'] = ServerCommand('list0', cmd_list0,
+        'list0 archive      List volumes in machine-readable format')
+    CMD_TABLE['count'] = ServerCommand('count', cmd_count,
+        'count archive      Get volume count of archive')
     CMD_TABLE['index'] = ServerCommand('index', cmd_index,
         'index volume       Display volume index file')
     CMD_TABLE['chksum'] = ServerCommand('chksum', cmd_chksum,
         'chksum volume      Display volume checksum file')
-    CMD_TABLE['count'] = ServerCommand('count', cmd_count,
-        'count archive      Get volume count of archive')
     CMD_TABLE['mkdir'] = ServerCommand('mkdir', cmd_mkdir,
         'mkdir archive      Make archive directory')
+    CMD_TABLE['dmget'] = ServerCommand('dmget', cmd_dmget,
+        'dmget volume.tar   Request get volume from tape')
+    CMD_TABLE['dmput'] = ServerCommand('dmput', cmd_dmput,
+        'dmput volume.tar   Request put volume on tape')
+    CMD_TABLE['version'] = ServerCommand('version', cmd_version,
+        'version            Display version number')
     CMD_TABLE['quit'] = ServerCommand('quit', cmd_quit,
         'quit               Exit program')
 
     # TODO add more commands
 
     # only used to pretty-print help text
-    CMD_LIST = ('help', 'count', 'index', 'chksum', 'mkdir',
-                'dmget', 'dmput', 'version', 'quit')
+    CMD_LIST = ('help', 'list', 'list0', 'count', 'index', 'chksum',
+                'mkdir', 'dmget', 'dmput', 'version', 'quit')
 
     if len(CMD_TABLE) != len(CMD_LIST):
         raise RuntimeError('bug: command missing somewhere')
@@ -152,11 +156,12 @@ def server():
 
     stdout(SERVER_HELLO)
 
-# TODO add timeout (use alarm())
-
     err_status = True
 
     while True:
+        sys.stdout.flush()
+
+        # TODO add timeout (use alarm())
         line = sys.stdin.readline(MAX_LINE)
         if not line:
             break
@@ -190,6 +195,8 @@ def server():
             error('unknown command')
             err_status = False
 
+    sys.stdout.flush()
+
     return err_status
 
 
@@ -199,7 +206,71 @@ def cmd_help(arg):
     '''display all commands'''
 
     for cmd in CMD_LIST:
-        print CMD_TABLE[cmd]
+        stdout(CMD_TABLE[cmd])
+
+    return True
+
+
+def cmd_list(archive):
+    '''list volumes in archive'''
+
+    return do_list(archive, human_readable=True)
+
+
+def cmd_list0(archive):
+    '''list volumes in archive
+    output in machine-readable format: nul terminated strings
+    '''
+
+    return do_list(archive, human_readable=False)
+
+
+def do_list(archive, human_readable=True):
+    '''list volumes in archive
+    in either human_readable format or not;
+    machine-readable format is: ascii_size<space>url_quoted_filename<nul>
+    '''
+
+    if not sane_path(archive):
+        return False
+
+    if not os.path.isdir(archive):
+        error('%s: no such directory' % archive)
+        return False
+
+    if not os.path.isdir(os.path.join(archive, '0000')):
+        error('%s: not an archive directory' % archive)
+        return False
+
+    sub = 0
+    while True:
+        archive_subdir = os.path.join(archive, '%04d' % sub)
+        if not os.path.isdir(archive_subdir):
+            break
+
+        # list every numbered subdir
+        try:
+            files = os.listdir(archive_subdir)
+        except OSError as err:
+            error('failed to list %s: %s' % (archive_subdir, err.strerror))
+            return False
+
+        for filename in files:
+            fullpath = os.path.join(archive_subdir, filename)
+            try:
+                statbuf = os.stat(fullpath)
+            except OSError as err:
+                error('stat() failed on %s: %s' % (fullpath, err.strerror))
+                return False
+
+            # print size + filename
+            if human_readable:
+                stdout('%16d  %s' % (statbuf.st_size, fullpath))
+            else:
+                sys.stdout.write('%d %s\x00' % (statbuf.st_size,
+                                                urllib.quote(fullpath)))
+
+        sub += 1
 
     return True
 
@@ -207,7 +278,7 @@ def cmd_help(arg):
 def cmd_version(arg):
     '''print version number'''
 
-    print VERSION
+    stdout(VERSION)
     return True
 
 
@@ -336,7 +407,7 @@ def cmd_count(archive):
         return False
 
     # volume count equals the highest volume number
-    print highest
+    stdout('%d' % highest)
 
     return True
 
