@@ -26,8 +26,9 @@ It uses GNU tar and its multiple-volumes feature
 
 import os
 import sys
-import subprocess
 import getopt
+import subprocess
+import urllib
 import glob
 import re
 
@@ -36,9 +37,8 @@ EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
 CMD_FIND = '/usr/bin/find $SRCDIR -print0'
-DMGET_BINARY = '/usr/bin/dmget'
-CMD_DMGET_BATCH = '/usr/bin/xargs -0 %s -n -q' % DMGET_BINARY
-CMD_DMGET_VOLUME = '%s -n -q $VOLUME' % DMGET_BINARY
+CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
+CMD_DMGET = '/usr/bin/dmget -n -q'
 CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $ARCHIVE '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
                   '$TAR_OPTIONS $SRCDIR')
@@ -50,9 +50,8 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '
 REMOTE = None
 CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -q --')
-CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
-CMD_REMOTE_FIND = ('%s $REMOTE /usr/bin/find $DIR '
-                   '-type f -name $NAME -print0' % CMD_RSH)
+CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
+SERVER_IDENT = 'dmftar-server'
 RSH_TEST_MSG = 'remote shell test'
 CMD_RSH_TEST = 'echo ' + RSH_TEST_MSG
 
@@ -466,24 +465,168 @@ def remote_mkdir(dirname):
     Return True on success, False on failure
     '''
 
+    _, ret = remote_cmd('mkdir ' + dirname)
+    return ret
+
+
+def remote_cmd(cmd):
+    '''issue a remote command
+    The command is handled by dmftar-server
+
+    Returns pair: output, ok_boolean
+    '''
+
     if REMOTE is None:
         # there is no remote involved;
         # it's OK
-        return True
+        return '', True
 
-    # remote mkdir -p
-    # because the destination dir has to exist
-    cmd_arr = make_cmd_arr(CMD_REMOTE_MKDIR, {'$REMOTE': REMOTE,
-                                              '$DESTDIR': dirname
-                                             })
+    cmd_arr = CMD_RSH.split()
+    cmd_arr.append(REMOTE)
+    cmd_arr.append(CMD_REMOTE_SERVER)
+    if OPT_DEBUG:
+        cmd_arr.append('--debug')
+
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
-    ret = subprocess.call(cmd_arr, shell=False)
-    if ret != 0:
-        # ssh will have printed a message about this
-        return False
+    try:
+        proc = subprocess.Popen(cmd_arr, shell=False, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return None, False
 
-    return True
+    # URI encode the command argument (if any)
+    arr = cmd.split(' ', 1)
+    if len(arr) > 1:
+        input_str = arr[0] + ' ' + urllib.quote(arr[1])
+    else:
+        input_str = arr[0]
+
+    debug('remote cmd = ' + input_str)
+    output, _ = proc.communicate(input_str)
+
+    # server greeted us with a line; strip it
+    arr = output.split('\n', 1)
+    if len(arr) == 1:
+        greeting = arr[0]
+        output = ''
+    else:
+        greeting = arr[0]
+        output = arr[1]
+
+    # greeting must be "dmftar-server <version>"
+    arr = greeting.split(' ', 1)
+    if arr[0] != SERVER_IDENT:
+        error('invalid server response')
+        return None, False
+
+    if proc.returncode != 0:
+        # error message will have been printed
+        return output, False
+
+    return output, True
+
+
+def count_volumes():
+    '''get number of volumes
+    Returns number of volumes, or -1 on error
+    '''
+
+    if REMOTE is None:
+        num_volumes = local_count(SRCDIR)
+        if num_volumes == -1:
+            return -1
+
+    else:
+        # find out how many volumes there are
+        output, ret = remote_cmd('count ' + SRCDIR)
+        if not ret:
+            # error message should already have been printed
+            return -1
+
+        try:
+            num_volumes = int(output)
+        except ValueError:
+            error("got invalid value from server: '%s'" % output.strip())
+            return -1
+
+        debug('num_volumes = %d' % num_volumes)
+
+        if num_volumes <= 0:
+            error('invalid number of volumes: %d' % num_volumes)
+            return -1
+
+    # put into environment for volume-changer
+    os.environ['DMFTAR_NUMVOLS'] = '%d' % num_volumes
+
+    return num_volumes
+
+
+def local_count(archive):
+    '''duplicated from server code'''
+
+    if not os.path.isdir(archive):
+        error('%s: no such directory' % archive)
+        return -1
+
+    if not os.path.isdir(os.path.join(archive, '0000')):
+        error('%s: not an archive directory' % archive)
+        return -1
+
+    # we don't use 'find | wc -l' because it's slow for large archives
+    # try find the highest numbered subdir in archive
+    try:
+        subdirs = os.listdir(archive)
+    except OSError as err:
+        error('failed to list %s: %s' % (archive, err.strerror))
+        return -1
+
+    sub = 0
+    for dirname in subdirs:
+        try:
+            num = int(dirname)
+        except ValueError:
+            continue
+
+        if num > sub:
+            sub = num
+
+    # sub is highest numbered subdir under archive/
+    archive_subdir = os.path.join(archive, '%04d' % sub)
+    try:
+        files = os.listdir(archive_subdir)
+    except OSError as err:
+        error('failed to list %s: %s' % (archive_subdir, err.strerror))
+        return -1
+
+    prog = re.compile(REGEX_VOLUME)
+
+    highest = 0
+    for filename in files:
+        m = prog.search(filename)
+        if m is None:
+            continue
+
+        _, num = m.groups()
+        if num is None:
+            num = 1
+        else:
+            try:
+                num = int(num)
+            except ValueError:
+                # shouldn't happen because regex has pattern \d+
+                continue
+
+        if num > highest:
+            highest = num
+
+    if highest < 1:
+        error('%s: no volumes found' % archive)
+        return -1
+
+    # volume count equals the highest volume number
+    return highest
 
 
 def run_dmget_batch(volnum):
@@ -491,7 +634,8 @@ def run_dmget_batch(volnum):
     Returns exit code
     '''
 
-    if not os.access(DMGET_BINARY, os.X_OK):
+    arr = CMD_DMGET.split()
+    if not os.access(arr[0], os.X_OK):
         # dmget: command not found
         return 1
 
@@ -546,26 +690,39 @@ def run_dmget_batch(volnum):
     return proc.returncode
 
 
-def run_dmget_volume(filename):
+def run_dmget_volume(volume):
     '''invoke dmget to get a volume file online
     Returns exit code
     '''
 
-    if not os.access(DMGET_BINARY, os.X_OK):
-        # dmget: command not found
-        return 1
+    if REMOTE is None:
+        cmd_arr = CMD_DMGET.split()
+        cmd_arr.append(volume)
 
-    if not os.path.isfile(filename):
-        # no such file
-        # pretend it's OK
-        return 0
+        if not os.access(cmd_arr[0], os.X_OK):
+            # dmget/dmput command not found
+            # pretend it's OK
+            debug('%s: command not found' % cmd_arr[0])
+            return 0
 
-    stdout('dmgetting volume #%d' % volume_number(filename))
+        # the index file too
+        volume_idx = volume + '.idx'
+        if os.path.isfile(volume_idx):
+            cmd_arr.append(volume_idx)
 
-    cmd = CMD_DMGET_VOLUME.replace('$VOLUME', filename)
-    debug(cmd)
-    sys.stdout.flush()
-    return subprocess.call(cmd, shell=True)
+        debug('running %s' % ' '.join(cmd_arr))
+        try:
+            # return code of dmget/dmput is ignored
+            ret = subprocess.call(cmd_arr, shell=False)
+        except OSError as err:
+            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            return -1
+
+    else:
+        # else issue remote command
+        _, ret = remote_cmd('dmget ' + volume)
+
+    return ret
 
 
 def volume_number(filename):
@@ -591,6 +748,17 @@ def volume_number(filename):
         sys.exit(-1)
 
     return num
+
+
+def volume_bynumber(volnum):
+    '''Return volume filename, when given only a number'''
+
+    if volnum <= 1:
+        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+    else:
+        filename = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
+                                DSTDIR + '.tar-%d' % volnum)
+    return filename
 
 
 def make_cmd_arr(cmd, symbols):
@@ -641,12 +809,20 @@ def do_create():
 def do_list():
     '''list archive contents'''
 
+    # first find out how many volumes or index files there are
+    num_volumes = count_volumes()
+    if num_volumes == -1:
+        # error message already printed
+        sys.exit(-1)
+
     # get a head start by bringing 2 volumes online
     if REMOTE is None:
-        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-        run_dmget_volume(filename)
-        # Note: volume + '-1' does not exist; file .tar-1 never exists
-        run_dmget_volume(filename + '-2')
+        # FIXME this brings the entire archive online;
+        # FIXME only need to cat index files
+        volume = volume_bynumber(1)
+        run_dmget_volume(volume)
+        volume = volume_bynumber(2)
+        run_dmget_volume(volume)
         ret = run_tar_list()
         cleanup_final_volume()
         cleanup()
@@ -654,87 +830,18 @@ def do_list():
 
     # remote run: stage index files, and show those
 
-    # first find out how many volumes or index files there are
-    try:
-        f_devnull = open(os.devnull, 'wb')
-    except IOError:
-        f_devnull = None
-
-    cmd_arr = make_cmd_arr(CMD_REMOTE_FIND, {'$REMOTE': REMOTE,
-                                             '$DIR': SRCDIR,
-                                             '$NAME': '*.idx'})
-    debug('running %s' % ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, stdout=subprocess.PIPE,
-                                stderr=f_devnull)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-        sys.exit(-1)
-
-    num_volumes = 0
-    for line in read_nul_strings(proc.stdout):
-        if not line:
-            continue
-
-        num_volumes += 1
-
-    proc.wait()
-
-    if f_devnull != None:
-        f_devnull.close()
-
-    if proc.returncode != 0:
-        error('%s: no such directory' % SRCDIR)
-        sys.exit(-1)
-
-    if num_volumes <= 0:
-        error('no index files found')
-        sys.exit(-1)
-
-    debug('num_volumes = %d' % num_volumes)
-
-    # first run volume-changer-script to stage index files
-    if not stage_first_volumes():
-        sys.exit(-1)
-
-    ret = 0
+    # cat remote index files
     volnum = 1
     while volnum <= num_volumes:
-        if volnum <= 1:
-            volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-        else:
-            volume = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                                  DSTDIR + '.tar-%d' % volnum)
-        os.environ['TAR_ARCHIVE'] = volume
-        os.environ['TAR_VOLUME'] = '%d' % volnum
-        os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-        os.environ['TAR_FD'] = '-1'
-
-        # run volume-changer to stage index file
-        debug('running volume-changer to stage index file #%d' % volnum)
-        sys.stdout.flush()
-        ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-        if ret != 0:
-            break
-
-        # display index
-        filename = volume + '.idx'
-        debug('display index %s' % filename)
-        try:
-            f = open(filename, 'rb')
-        except IOError as err:
-            error('failed to read %s: %s' % (filename, err.strerror))
+        # cat the index
+        stdout('volume #%d' % volnum)
+        volume = volume_bynumber(volnum)
+        output, ret = remote_cmd('index ' + volume)
+        if not ret:
+            # error message already printed
             sys.exit(-1)
 
-        with f:
-            while True:
-                data = f.read(4096)
-                if not data:
-                    break
-
-                sys.stdout.write(data)
-
+        sys.stdout.write(output)
         sys.stdout.flush()
 
         volnum += 1
@@ -746,16 +853,19 @@ def do_list():
 def do_extract():
     '''extract archive'''
 
+    # first find out how many volumes there are
+    num_volumes = count_volumes()
+    if num_volumes == -1:
+        # error message already printed
+        sys.exit(-1)
+
     # get a head start by bringing 2 volumes online
-    if REMOTE is None:
-        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-        run_dmget_volume(filename)
-        # Note: volume + '-1' does not exist; file .tar-1 never exists
-        run_dmget_volume(filename + '-2')
-    else:
-        # run volume-changer-script to stage volumes
-        if not stage_first_volumes():
-            sys.exit(-1)
+    volume = volume_bynumber(1)
+    run_dmget_volume(volume)
+
+    if num_volumes >= 2:
+        volume = volume_bynumber(2)
+        run_dmget_volume(volume)
 
     ret = run_tar_extract()
     cleanup_final_volume()
@@ -766,77 +876,31 @@ def do_extract():
 def do_download():
     '''download archive to local disk'''
 
+    if REMOTE is None:
+        error('no remote address given')
+        sys.exit(1)
+
     # first find out how many volumes there are
-    stdout('analyzing archive')
-    try:
-        f_devnull = open(os.devnull, 'wb')
-    except IOError:
-        f_devnull = None
-
-    cmd_arr = make_cmd_arr(CMD_REMOTE_FIND, {'$REMOTE': REMOTE,
-                                             '$DIR': SRCDIR,
-                                             '$NAME': '*.tar*'})
-    debug('running %s' % ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, stdout=subprocess.PIPE,
-                                stderr=f_devnull)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+    num_volumes = count_volumes()
+    if num_volumes == -1:
+        # error message already printed
         sys.exit(-1)
 
-    regex = re.compile(REGEX_VOLUME)
+    # get a head start by bringing 2 volumes online
+    volume = volume_bynumber(1)
+    run_dmget_volume(volume)
 
-    num_volumes = 0
-    for line in read_nul_strings(proc.stdout):
-        if not line:
-            continue
+    if num_volumes >= 2:
+        volume = volume_bynumber(2)
+        run_dmget_volume(volume)
 
-        m = regex.search(line)
-        if not m:
-            continue
-
-        num = m.groups()[1]
-        if num is None:
-            num = 1
-        else:
-            try:
-                num = int(num)
-            except ValueError:
-                error('unexpected regex error for line: %s' % line)
-                sys.exit(-1)
-
-        if num > num_volumes:
-            num_volumes = num
-
-    proc.wait()
-
-    if f_devnull != None:
-        f_devnull.close()
-
-    if proc.returncode != 0:
-        error('%s: no such directory' % SRCDIR)
-        sys.exit(-1)
-
-    if num_volumes <= 0:
-        error('no index files found')
-        sys.exit(-1)
-
-    debug('num_volumes = %d' % num_volumes)
-    stdout('downloading %d volumes to %s' % (num_volumes, DSTDIR))
-
-    # stage the first volumes
-    if not stage_first_volumes():
-        sys.exit(-1)
+    stdout('downloading %d volumes to %s' % (num_volumes, SRCDIR))
 
     ret = 0
     volnum = 1
     while volnum <= num_volumes:
-        if volnum <= 1:
-            volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-        else:
-            volume = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                                  DSTDIR + '.tar-%d' % volnum)
+        volume = volume_bynumber(volnum)
+
         os.environ['TAR_ARCHIVE'] = volume
         os.environ['TAR_VOLUME'] = '%d' % volnum
         os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
@@ -853,90 +917,6 @@ def do_download():
 
     cleanup()
     sys.exit(ret)
-
-
-    '''DEAD CODE This is neat code that demonstrates how to communicate
-    with the volume-changer. It is not used however, because it causes
-    the volume-changer to always exit with an error as it 'overruns' the
-    final volume (No such file or directory) ; it doesn't know in advance
-    how many volumes there are
-
-    ret = 0
-
-    regex = re.compile(REGEX_VOLUME)
-
-    volnum = 1
-    volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-
-    while True:
-        # make a pipe
-        # so that we can communicate with volume-changer
-        # volume-changer will feed us the name of the next volume
-        try:
-            rfd, wfd = os.pipe()
-        except OSError as err:
-            error('failed to create pipe: %s' % err.strerror)
-            sys.exit(-1)
-
-        os.environ['TAR_ARCHIVE'] = volume
-        os.environ['TAR_VOLUME'] = '%d' % (volnum + 1)
-        os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-        os.environ['TAR_FD'] = '%d' % wfd
-
-        try:
-            f = os.fdopen(rfd, 'rb')
-        except IOError as err:
-            error('failed to open pipe: %s' % err.strerror)
-            sys.exit(-1)
-
-        with f:
-            # run the volume-changer
-            debug('running volume-changer to download #%d' % volnum)
-            sys.stdout.flush()
-            ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-            if ret != 0:
-                break
-
-            # close write-end of the pipe
-            # otherwise the f.read() will hang, waiting for more input
-            try:
-                os.close(wfd)
-            except OSError as err:
-                error('error closing pipe: %s' % err.strerror)
-                ret = -1
-                break
-
-            # read next volume filename, as given by volume-changer
-            debug('reading next volume name from TAR_FD')
-            volume = f.read()
-            if not volume:
-                break
-
-        debug('volume-changer suggests: %s' % volume)
-
-        volnum += 1
-
-        debug('TAR_ARCHIVE = %s' % volume)
-        debug('TAR_VOLUME = %d' % (volnum + 1))
-
-        # put into environment vars for next run
-        os.environ['TAR_ARCHIVE'] = volume
-        os.environ['TAR_VOLUME'] = '%d' % (volnum + 1)
-
-    # close the pipe
-    try:
-        os.close(wfd)
-    except OSError:
-        pass
-
-    try:
-        os.close(rfd)
-    except OSError:
-        pass
-
-    cleanup()
-    sys.exit(ret)
-'''
 
 
 def create_final_volume():
@@ -965,39 +945,6 @@ def create_final_volume():
     return True
 
 
-def stage_first_volumes():
-    '''call volume-changer-script to stage first 2 volumes
-    Returns True on success, False on error
-    '''
-
-    # FIXME remove this function;
-    # FIXME volume-changer should be intelligent enough
-    # FIXME to stage first few files at start
-
-    os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-    os.environ['TAR_ARCHIVE'] = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    os.environ['TAR_VOLUME'] = '0'
-    os.environ['TAR_FD'] = '-1'
-
-    debug('running volume-changer to dmget first files')
-    sys.stdout.flush()
-    ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-    if ret == -1:
-        return False
-
-    os.environ['TAR_VOLUME'] = '1'
-    debug('running volume-changer to stage files')
-    sys.stdout.flush()
-    ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-    if ret == -1:
-        return False
-
-    # cleanup environment so that tar doesn't get confused about this
-    cleanup_environment()
-
-    return True
-
-
 def cleanup_final_volume():
     '''delete final volume from local cache'''
 
@@ -1013,11 +960,7 @@ def cleanup_final_volume():
                   os.environ['TAR_VOLUME'])
             return False
 
-    if volnum <= 1:
-        volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    else:
-        volume = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                              DSTDIR + '.tar-%d' % volnum)
+    volume = volume_bynumber(volnum)
 
     # clean it up
     cleanup_cache(volume)
@@ -1058,6 +1001,10 @@ def cleanup_cache(filename):
     '''delete local cache of file'''
 
     # TODO there should be an option to keep the cache
+
+    if REMOTE is None:
+        # do not delete volumes!!
+        return
 
     debug('cleanup cache: deleting %s' % filename)
     try:

@@ -18,21 +18,19 @@
 
 import os
 import sys
-import re
 import subprocess
+import urllib
 import zlib
+import re
 
 # constants
+PROG = 'volume-changer'
 EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
-DMGET_BINARY = '/usr/bin/dmget'
-CMD_DMGET_BATCH = '/usr/bin/xargs -0 %s -n -q' % DMGET_BINARY
-CMD_DMGET_VOLUME = '%s -n -q $VOLUME' % DMGET_BINARY
-
-# dmput both volume + index file
-DMPUT_BINARY = '/usr/bin/dmput'
-CMD_DMPUT_VOLUME = '%s -n $VOLUME $VOLUME.idx' % DMPUT_BINARY
+CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
+CMD_DMGET = '/usr/bin/dmget -n -q'
+CMD_DMPUT = '/usr/bin/dmput -n'
 
 # remote copy: stage / store
 REMOTE = None
@@ -41,9 +39,11 @@ CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -p $QUIET --')
 CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -q --')
-CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
-CMD_REMOTE_DMPUT = '%s $REMOTE dmput -n' % CMD_RSH
-CMD_REMOTE_DMGET = '%s $REMOTE dmget -n' % CMD_RSH
+CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
+SERVER_IDENT = 'dmftar-server'
+
+# recognize a volume file
+REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
 # Note: This must be a GNU tar command
 TAR_BINARY = 'tar'
@@ -57,16 +57,14 @@ IOSIZE = 4 * 1024 * 1024
 OPT_DEBUG = False
 OPT_QUIET = False
 
+NUM_VOLUMES = 0
+
 # passed as environment vars by GNU 'tar'
 TAR_SUBCOMMAND = None
 TAR_ARCHIVE = None
 TAR_VOLUME = -1
 TAR_FD = -1
 
-# VOLNAME becomes the filename part of TAR_ARCHIVE
-VOLNAME = None
-SRCDIR = None
-DSTDIR = None
 TMPDIR = None
 # status file contains name of "last" processed volume
 STATUS_FILE = None
@@ -79,19 +77,25 @@ def stdout(msg):
         print msg
 
 
+def stderr(msg):
+    '''print message to stderr'''
+
+    sys.stdout.flush()
+    sys.stderr.write(msg + '\n')
+    sys.stderr.flush()
+
+
 def error(msg):
     '''print error message'''
 
-    sys.stdout.flush()
-    sys.stderr.write('error: ' + msg + '\n')
-    sys.stderr.flush()
+    stderr(PROG + ': error: ' + msg)
 
 
 def debug(msg):
     '''print debug message'''
 
     if OPT_DEBUG:
-        print 'TD', msg
+        stderr('TD ' + PROG + ': ' + msg)
 
 
 def get_vars():
@@ -100,7 +104,7 @@ def get_vars():
     '''
 
     global TAR_SUBCOMMAND, TAR_ARCHIVE, TAR_VOLUME, TAR_FD
-    global TAR_BINARY, OPT_DEBUG, OPT_QUIET, REMOTE
+    global TAR_BINARY, OPT_DEBUG, OPT_QUIET, REMOTE, NUM_VOLUMES
 
     errs = 0
     for var in VARS:
@@ -161,10 +165,20 @@ def get_vars():
     else:
         REMOTE = None
 
+    # max number of volumes
+    if 'DMFTAR_NUMVOLS' in os.environ:
+        try:
+            NUM_VOLUMES = int(os.environ['DMFTAR_NUMVOLS'])
+        except ValueError:
+            error("invalid value for DMFTAR_NUMVOLS: '%s'" %
+                  os.environ['DMFTAR_NUMVOLS'])
+            return False
+
+    debug('NUM_VOLUMES = %d' % NUM_VOLUMES)
     return True
 
 
-def next_volume():
+def switch_next_volume():
     '''switch to next volume
     Returns True on success, False on error
     '''
@@ -196,29 +210,17 @@ def next_volume():
 
 
 def next_volume_name():
-    '''Returns the name of the next volume
-    Prereq: make_names() must have been called first
-    '''
+    '''Returns the name of the next volume'''
 
-    # get the base filename and extension
-    name, ext = os.path.splitext(VOLNAME)
+    volnum = volume_number(TAR_ARCHIVE)
+    next_volume = volume_bynumber(volnum + 1)
 
-    # strip off sequence number (if any), taking the bare file extension
-    # note that we throw away the sequence number;
-    # TAR_VOLUME holds the next volume number
-    if '-' in ext:
-        m = re.match(r'(.+)-\d+$', ext)
-        if m != None:
-            ext = m.groups()[0]
-
-    # TAR_VOLUME holds the number for the next volume
-    # make numbered subdirectory where the volume will be stored
-    dirnum = TAR_VOLUME / 1000
+    debug('next_volume = ' + next_volume)
 
     # only actually _create_ the subdir if we are creating new .tar files
     # the 'list' and 'extract' options do not create new subdirs here
     if TAR_SUBCOMMAND == '-c':
-        dirname = os.path.join(DSTDIR, '%04d' % dirnum)
+        dirname = os.path.dirname(next_volume)
         if not os.path.exists(dirname):
             debug('mkdir ' + dirname)
             try:
@@ -230,38 +232,35 @@ def next_volume_name():
         elif not os.path.isdir(dirname):
             error('not a directory: %s' % dirname)
             sys.exit(-1)
-    else:
-        # TAR_SUBCOMMAND in ('-t', '-x', '-d')
-        dirname = os.path.join(SRCDIR, '%04d' % dirnum)
 
-    # make complete path with volume number
-    newname = os.path.join(dirname, '%s%s-%d' % (name, ext, TAR_VOLUME))
+        # remote mkdir
+        _, ret = remote_cmd('mkdir ' + dirname)
+        if not ret:
+            # error message already printed
+            sys.exit(-1)
 
-    # write newname to status file
-    update_status(newname)
+    # write next_volume to status file
+    update_status(next_volume)
 
-    return newname
+    return next_volume
 
 
 def make_names():
-    '''make dir and volume names from vars'''
+    '''make name of tmpdir and statusfile from TAR_ARCHIVE'''
 
-    global VOLNAME, SRCDIR, DSTDIR, TMPDIR, STATUS_FILE
+    global TMPDIR, STATUS_FILE
 
-    # TAR_ARCHIVE should be something like:
-    # DSTDIR/number/VOLNAME
-    # <leading path>/<numbered dir>/<archive name>.tar-<seq>
-
-    splitted = TAR_ARCHIVE.split(os.sep)
-    if not splitted:
+    arr = TAR_ARCHIVE.split(os.sep)
+    if not arr:
         error("TAR_ARCHIVE has invalid name '%s'" % TAR_ARCHIVE)
         sys.exit(-1)
 
-    VOLNAME = splitted.pop()
+    # take off volume name
+    _ = arr.pop()
 
     # we don't need to have the numbered dir
     # but do check that it's there
-    numbered_dir = splitted.pop()
+    numbered_dir = arr.pop()
     try:
         _ = int(numbered_dir)
     except ValueError:
@@ -270,24 +269,11 @@ def make_names():
               TAR_ARCHIVE)
         sys.exit(-1)
 
-    DSTDIR = os.sep.join(splitted)
-    TMPDIR = os.path.join(DSTDIR, 'tmp')
+    TMPDIR = os.path.join(os.sep.join(arr), 'tmp')
     STATUS_FILE = os.path.join(TMPDIR, 'status')
 
-    if TAR_SUBCOMMAND in ('-t', '-x', '-d'):
-        SRCDIR = DSTDIR
-#        debug('SRCDIR ' + SRCDIR)
-        if SRCDIR[-EXTENSION_LEN:] != EXTENSION:
-            error("TAR_ARCHIVE directory does not end with '%s'" % EXTENSION)
-            error('volume-changer is confused')
-            sys.exit(-1)
-
-        DSTDIR = SRCDIR[:-EXTENSION_LEN]
-    # else SRCDIR is None
-
-#    debug('DSTDIR ' + DSTDIR)
-#    debug('VOLNAME ' + VOLNAME)
-#    debug('STATUS_FILE ' + STATUS_FILE)
+    debug('TMPDIR = ' + TMPDIR)
+    debug('STATUS_FILE = ' + STATUS_FILE)
 
 
 def update_status(filename):
@@ -311,7 +297,7 @@ def run_dmget_batch(volnum):
     Returns exit code
     '''
 
-    if not os.access(DMGET_BINARY, os.X_OK):
+    if not os.access(CMD_DMGET.split()[0], os.X_OK):
         # dmget: command not found
         return 1
 
@@ -371,52 +357,85 @@ def run_dmget_volume_bynumber(volnum):
     Returns exit code
     '''
 
-    filename = volume_bynumber(volnum)
-    return run_dmget_volume(filename)
+    if NUM_VOLUMES > 0 and volnum > NUM_VOLUMES:
+        # can't go beyond max. # of volumes
+        return True
+
+    volume = volume_bynumber(volnum)
+    return run_dmget_volume(volume)
 
 
-def run_dmget_volume(filename):
+def run_dmget_volume(volume):
     '''invoke dmget to get a volume file online
-    Returns exit code
+    Returns True on success, False on error
     '''
 
-    if not os.access(DMGET_BINARY, os.X_OK):
-        # dmget: command not found
-        return 1
+    stdout('dmgetting volume #%d' % volume_number(volume))
 
-    if not os.path.isfile(filename):
-        # no such file
-        # pretend it's OK
-        return 0
+    if REMOTE is None:
+        ret = do_dmputget(CMD_DMGET, volume)
+    else:
+        # issue remote dmget
+        _, ret = remote_cmd('dmget ' + volume)
 
-    stdout('dmgetting volume #%d' % volume_number(filename))
-
-    cmd = CMD_DMGET_VOLUME.replace('$VOLUME', filename)
-    debug(cmd)
-    sys.stdout.flush()
-    return subprocess.call(cmd, shell=True)
+    return ret
 
 
-def run_dmput_volume(filename):
+def run_dmput_volume(volume):
     '''invoke dmput to copy volume to tape
-    Returns exit code
+    Returns True on success, False on error
     '''
 
-    if not os.access(DMPUT_BINARY, os.X_OK):
-        # dmput: command not found
-        return 1
+    stdout('dmputting volume #%d' % volume_number(volume))
 
-    if not os.path.isfile(filename):
+    if REMOTE is None:
+        ret = do_dmputget(CMD_DMPUT, volume)
+    else:
+        # issue remote dmput
+        _, ret = remote_cmd('dmput ' + volume)
+
+    return ret
+
+
+def do_dmputget(cmd_putget, volume):
+    '''dmput or dmget a volume + index file
+    Returns True on success, False on error
+
+    Only runs locally (no remote server stuff)
+    '''
+
+    if not os.path.isfile(volume):
         # no such file
         # pretend it's OK
-        return 0
+        return True
 
-    stdout('dmputting volume #%d' % volume_number(filename))
+    if not os.path.isfile(volume):
+        error('%s: no such file' % volume)
+        return False
 
-    cmd = CMD_DMPUT_VOLUME.replace('$VOLUME', filename)
-    debug(cmd)
-    sys.stdout.flush()
-    return subprocess.call(cmd, shell=True)
+    cmd_arr = cmd_putget.split()
+    cmd_arr.append(volume)
+
+    if not os.access(cmd_arr[0], os.X_OK):
+        # dmget/dmput command not found
+        # pretend it's OK
+        debug('%s: command not found' % cmd_arr[0])
+        return True
+
+    # the index file too
+    volume_idx = volume + '.idx'
+    if os.path.isfile(volume_idx):
+        cmd_arr.append(volume_idx)
+
+    debug('running %s' % ' '.join(cmd_arr))
+    try:
+        # return code of dmget/dmput is ignored
+        subprocess.call(cmd_arr, shell=False)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return False
+
+    return True
 
 
 def create_index():
@@ -536,15 +555,8 @@ def remote_copy_store_files(volume):
 
     # remote mkdir -p
     # because the destination dir has to exist
-    cmd_arr = make_cmd_arr(CMD_REMOTE_MKDIR, {'$RSH': CMD_RSH,
-                                              '$REMOTE': REMOTE,
-                                              '$DESTDIR': destdir
-                                             })
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    ret = subprocess.call(cmd_arr, shell=False)
-    if ret != 0:
-        # ssh will have printed a message about this
+    if not remote_mkdir(destdir):
+        # error message already printed
         return False
 
     # run remote copy
@@ -563,49 +575,10 @@ def remote_copy_store_files(volume):
         # scp will have printed a message about this
         return False
 
-    # run remote dmput
-    cmd_arr = make_cmd_arr(CMD_REMOTE_DMPUT, {'$REMOTE': REMOTE})
-    cmd_arr.extend(filelist)
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    # ignore return value of dmput
-    subprocess.call(cmd_arr, shell=False)
+    # (remote) dmput will be issued later
 
     # on success, cleanup local cache
     cleanup_cache(volume)
-
-    return True
-
-
-def remote_dmget_volume_bynumber(volnum):
-    '''issue remote dmget for volume + idx, chksum file
-    Filenames are constructed from volume number
-    Returns True, any error code is ignored
-    '''
-
-    if REMOTE is None:
-        # running locally on server
-        # it's OK; do not do remote copy
-        return True
-
-    volume = volume_bynumber(volnum)
-
-    if TAR_SUBCOMMAND == '-t':
-        # list command only stages the index file
-        filelist = [volume + '.idx',]
-    else:
-        filelist = [volume, volume + '.idx', volume + '.chksum']
-
-    # dmget filelist
-    # should have already been dmget for later volumes ...
-    # but issue it anyway
-    # run remote dmput
-    cmd_arr = make_cmd_arr(CMD_REMOTE_DMGET, {'$REMOTE': REMOTE})
-    cmd_arr.extend(filelist)
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    # ignore return value of dmget
-    subprocess.call(cmd_arr, shell=False)
 
     return True
 
@@ -668,6 +641,10 @@ def remote_copy_stage_bynumber(volnum):
 def cleanup_cache(filename):
     '''delete local cache of file'''
 
+    if REMOTE is None:
+        # do not delete volumes!!
+        return
+
     if TAR_SUBCOMMAND == '-d':
         # download files; keep cache
         return
@@ -687,41 +664,64 @@ def cleanup_cache(filename):
             pass
 
 
-def volume_number(filename):
-    '''Returns volume number tagged on filename
-    filename is expected to have format 'path/filename.tar-num'
-    '''
+def volume_number(volume):
+    '''Return number of volume'''
 
-    # this function is mostly used for pretty printing messages
+    m = re.search(REGEX_VOLUME, volume)
+    if not m:
+        error('invalid volume name: %s' % volume)
+        sys.exit(-1)
 
-    idx = filename.rfind('.tar-')
-    if idx == -1:
+    num_str = m.groups()[1]
+    if num_str is None:
         return 1
 
     try:
-        num = int(filename[idx+5:])
+        volnum = int(num_str)
     except ValueError:
-        error('%s: invalid filename format' % filename)
-        error('volume-changer is confused about volume number')
+        # shouldn't happen, regex has pattern \d+
+        error('invalid volume number: %s' % volume)
         sys.exit(-1)
 
-    if num < 2:
-        raise RuntimeError('invalid seq number %d encountered' % num)
-        error('%s: invalid seq number on volume filename' % filename)
-        sys.exit(-1)
-
-    return num
+    return volnum
 
 
 def volume_bynumber(volnum):
-    '''Return volume filename, when given only a number'''
+    '''Return volume name with seq number #volnum'''
 
-    if volnum < 2:
-        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+    arr = TAR_ARCHIVE.split(os.sep)
+    if len(arr) < 3:
+        error('invalid volume path: %s' % TAR_ARCHIVE)
+        sys.exit(-1)
+
+    name = arr.pop()
+
+    # we don't need to have the numbered dir
+    # but do check that it's there
+    numbered_dir = arr.pop()
+    try:
+        _ = int(numbered_dir)
+    except ValueError:
+        # it's not a number
+        error("TAR_ARCHIVE has invalid name '%s' (no numbered dir found)" %
+              TAR_ARCHIVE)
+        sys.exit(-1)
+
+    arr.append('%04d' % (volnum / 1000))
+
+    # note: volume must end with .tar or .tar-#
+    try:
+        archive, _ = name.rsplit('.tar')
+    except ValueError:
+        error('invalid volume name: %s' % TAR_ARCHIVE)
+        sys.exit(-1)
+
+    if volnum <= 1:
+        arr.append(archive + '.tar')
     else:
-        filename = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                                DSTDIR + '.tar-%d' % volnum)
-    return filename
+        arr.append(archive + '.tar-%d' % volnum)
+
+    return os.sep.join(arr)
 
 
 def make_cmd_arr(cmd, symbols):
@@ -747,6 +747,74 @@ def make_cmd_arr(cmd, symbols):
     return cmd_arr
 
 
+def remote_mkdir(dirname):
+    '''make directory on remote server
+    Return True on success, False on failure
+    '''
+
+    _, ret = remote_cmd('mkdir ' + dirname)
+    return ret
+
+
+def remote_cmd(cmd):
+    '''issue a remote command
+    The command is handled by dmftar-server
+
+    Returns pair: output, ok_boolean
+    '''
+
+    if REMOTE is None:
+        # there is no remote involved;
+        # it's OK
+        return '', True
+
+    cmd_arr = CMD_RSH.split()
+    cmd_arr.append(REMOTE)
+    cmd_arr.append(CMD_REMOTE_SERVER)
+    if OPT_DEBUG:
+        cmd_arr.append('--debug')
+
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    try:
+        proc = subprocess.Popen(cmd_arr, shell=False, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return None, False
+
+    # URI encode the command argument (if any)
+    arr = cmd.split(' ', 1)
+    if len(arr) > 1:
+        input_str = arr[0] + ' ' + urllib.quote(arr[1])
+    else:
+        input_str = arr[0]
+
+    debug('remote cmd = ' + input_str)
+    output, _ = proc.communicate(input_str)
+
+    # server greeted us with a line; strip it
+    arr = output.split('\n', 1)
+    if len(arr) == 1:
+        greeting = arr[0]
+        output = ''
+    else:
+        greeting = arr[0]
+        output = arr[1]
+
+    # greeting must be "dmftar-server <version>"
+    arr = greeting.split(' ', 1)
+    if arr[0] != SERVER_IDENT:
+        error('invalid server response')
+        return None, False
+
+    if proc.returncode != 0:
+        # error message will have been printed
+        return output, False
+
+    return output, True
+
+
 
 if __name__ == '__main__':
     if not get_vars():
@@ -766,20 +834,18 @@ if __name__ == '__main__':
         # dmget the next batch of files
         run_dmget_batch(TAR_VOLUME)
 
-        # dmput previous volume
-        run_dmput_volume(TAR_ARCHIVE)
-
         # store files on remote server
         if not remote_copy_store_files(TAR_ARCHIVE):
             sys.exit(-1)
+
+        # dmput volume
+        run_dmput_volume(TAR_ARCHIVE)
 
     elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         # dmget the next volume
         # it's running ahead of tar
         run_dmget_volume_bynumber(TAR_VOLUME + 1)
 
-        # pull in remote files
-        remote_dmget_volume_bynumber(TAR_VOLUME + 1)
         if not remote_copy_stage_bynumber(TAR_VOLUME):
             sys.exit(-1)
 
@@ -788,7 +854,7 @@ if __name__ == '__main__':
             cleanup_cache(volume_bynumber(TAR_VOLUME - 1))
 
     # tell 'tar' name of next volume
-    if not next_volume():
+    if not switch_next_volume():
         sys.exit(-1)
 
     # exit code 0

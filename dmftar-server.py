@@ -90,7 +90,7 @@ def debug(msg):
     '''print debug message'''
 
     if OPT_DEBUG:
-        stderr('TD ' + msg)
+        stderr('TD ' + PROG + ': ' + msg)
 
 
 def make_cmd_arr(cmd, symbols):
@@ -337,10 +337,51 @@ def do_dmgetput(cmd_getput, volume):
     cmd_arr = cmd_getput.split()
     cmd_arr.append(volume)
 
+    if not os.access(cmd_arr[0], os.X_OK):
+        # dmget/dmput command not found
+        # pretend it's OK
+        debug('%s: command not found' % cmd_arr[0])
+        return True
+
     # the index file too
     volume_idx = volume + '.idx'
     if os.path.isfile(volume_idx):
         cmd_arr.append(volume_idx)
+
+    debug('running %s' % ' '.join(cmd_arr))
+    try:
+        # return code of dmget/dmput is ignored
+        subprocess.call(cmd_arr, shell=False)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return False
+
+    return True
+
+
+def do_dmget_idx(volume):
+    '''run either dmget for volume index
+    This is used by the 'index' command to prefetch next index file
+    '''
+
+    if not sane_path(volume):
+        return False
+
+    volume_idx = volume + '.idx'
+
+    if not os.path.isfile(volume_idx):
+        # fail silently
+        debug('no such file: %s' % volume_idx)
+        return True
+
+    cmd_arr = CMD_DMGET.split()
+    cmd_arr.append(volume_idx)
+
+    if not os.access(cmd_arr[0], os.X_OK):
+        # dmget/dmput command not found
+        # pretend it's OK
+        debug('%s: command not found' % cmd_arr[0])
+        return True
 
     debug('running %s' % ' '.join(cmd_arr))
     try:
@@ -358,6 +399,13 @@ def cmd_index(volume):
 
     if not sane_path(volume):
         return False
+
+    # issue dmget for next volume.idx file
+    volnum = volume_number(volume)
+    next_volume = volume_bynumber(volume, volnum + 1)
+    if os.path.isfile(next_volume):
+        debug('dmget next volume index: %s.idx' % next_volume)
+        do_dmget_idx(next_volume)
 
     return cat_file(volume + '.idx')
 
@@ -422,6 +470,12 @@ def cmd_count(archive):
         _, num = m.groups()
         if num is None:
             num = 1
+        else:
+            try:
+                num = int(num)
+            except ValueError:
+                # shouldn't happen because regex has pattern \d+
+                continue
 
         if num > highest:
             highest = num
@@ -512,6 +566,65 @@ def sane_path(path):
     return True
 
 
+def volume_bynumber(volume, volnum):
+    '''Return volume name with seq number #volnum'''
+
+    arr = volume.split(os.sep)
+    if len(arr) < 3:
+        error('invalid volume path: %s' % volume)
+        sys.exit(-1)
+
+    name = arr.pop()
+
+    # we don't need to have the numbered dir
+    # but do check that it's there
+    numbered_dir = arr.pop()
+    try:
+        _ = int(numbered_dir)
+    except ValueError:
+        # it's not a number
+        error("invalid volume '%s' (no numbered dir found)" % volume)
+        sys.exit(-1)
+
+    arr.append('%04d' % (volnum / 1000))
+
+    # note: volume must end with .tar or .tar-#
+    try:
+        archive, _ = name.rsplit('.tar')
+    except ValueError:
+        error('invalid volume name: %s' % volume)
+        sys.exit(-1)
+
+    if volnum <= 1:
+        arr.append(archive + '.tar')
+    else:
+        arr.append(archive + '.tar-%d' % volnum)
+
+    return os.sep.join(arr)
+
+
+def volume_number(volume):
+    '''Return number of volume'''
+
+    m = re.search(REGEX_VOLUME, volume)
+    if not m:
+        error('invalid volume name: %s' % volume)
+        sys.exit(-1)
+
+    num_str = m.groups()[1]
+    if num_str is None:
+        return 1
+
+    try:
+        volnum = int(num_str)
+    except ValueError:
+        # shouldn't happen, regex has pattern \d+
+        error('invalid volume number: %s' % volume)
+        sys.exit(-1)
+
+    return volnum
+
+
 def usage():
     '''print usage information'''
 
@@ -531,12 +644,12 @@ def get_options():
         return
 
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'h', ['help', 'debug'])
+        opts, _ = getopt.getopt(sys.argv[1:], 'h', ['help', 'debug'])
     except getopt.GetoptError as reason:
         print '%s: %s' % (os.path.basename(sys.argv[0]), reason)
         sys.exit(1)
 
-    for opt, optarg in opts:
+    for opt, _ in opts:
         if opt in ('-h', '--help'):
             usage()
             sys.exit(1)
