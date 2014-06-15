@@ -57,6 +57,8 @@ IOSIZE = 4 * 1024 * 1024
 OPT_DEBUG = False
 OPT_QUIET = False
 
+NUM_VOLUMES = 0
+
 # passed as environment vars by GNU 'tar'
 TAR_SUBCOMMAND = None
 TAR_ARCHIVE = None
@@ -102,7 +104,7 @@ def get_vars():
     '''
 
     global TAR_SUBCOMMAND, TAR_ARCHIVE, TAR_VOLUME, TAR_FD
-    global TAR_BINARY, OPT_DEBUG, OPT_QUIET, REMOTE
+    global TAR_BINARY, OPT_DEBUG, OPT_QUIET, REMOTE, NUM_VOLUMES
 
     errs = 0
     for var in VARS:
@@ -163,6 +165,16 @@ def get_vars():
     else:
         REMOTE = None
 
+    # max number of volumes
+    if 'DMFTAR_NUMVOLS' in os.environ:
+        try:
+            NUM_VOLUMES = int(os.environ['DMFTAR_NUMVOLS'])
+        except ValueError:
+            error("invalid value for DMFTAR_NUMVOLS: '%s'" %
+                  os.environ['DMFTAR_NUMVOLS'])
+            return False
+
+    debug('NUM_VOLUMES = %d' % NUM_VOLUMES)
     return True
 
 
@@ -344,6 +356,10 @@ def run_dmget_volume_bynumber(volnum):
     '''invoke dmget to get a volume file online
     Returns exit code
     '''
+
+    if NUM_VOLUMES > 0 and volnum > NUM_VOLUMES:
+        # can't go beyond max. # of volumes
+        return True
 
     volume = volume_bynumber(volnum)
     return run_dmget_volume(volume)

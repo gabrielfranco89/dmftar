@@ -534,25 +534,31 @@ def count_volumes():
     '''
 
     if REMOTE is None:
-        return local_count(SRCDIR)
+        num_volumes = local_count(SRCDIR)
+        if num_volumes == -1:
+            return -1
 
-    # first find out how many volumes or index files there are
-    output, ret = remote_cmd('count ' + SRCDIR)
-    if not ret:
-        # error message should already have been printed
-        return -1
+    else:
+        # find out how many volumes there are
+        output, ret = remote_cmd('count ' + SRCDIR)
+        if not ret:
+            # error message should already have been printed
+            return -1
 
-    try:
-        num_volumes = int(output)
-    except ValueError:
-        error("got invalid value from server: '%s'" % output.strip())
-        return -1
+        try:
+            num_volumes = int(output)
+        except ValueError:
+            error("got invalid value from server: '%s'" % output.strip())
+            return -1
 
-    debug('num_volumes = %d' % num_volumes)
+        debug('num_volumes = %d' % num_volumes)
 
-    if num_volumes <= 0:
-        error('invalid number of volumes: %d' % num_volumes)
-        return -1
+        if num_volumes <= 0:
+            error('invalid number of volumes: %d' % num_volumes)
+            return -1
+
+    # put into environment for volume-changer
+    os.environ['DMFTAR_NUMVOLS'] = '%d' % num_volumes
 
     return num_volumes
 
@@ -803,6 +809,12 @@ def do_create():
 def do_list():
     '''list archive contents'''
 
+    # first find out how many volumes or index files there are
+    num_volumes = count_volumes()
+    if num_volumes == -1:
+        # error message already printed
+        sys.exit(-1)
+
     # get a head start by bringing 2 volumes online
     if REMOTE is None:
         # FIXME this brings the entire archive online;
@@ -817,12 +829,6 @@ def do_list():
         sys.exit(ret)
 
     # remote run: stage index files, and show those
-
-    # first find out how many volumes or index files there are
-    num_volumes = count_volumes()
-    if num_volumes == -1:
-        # error message already printed
-        sys.exit(-1)
 
     # cat remote index files
     volnum = 1
