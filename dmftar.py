@@ -468,13 +468,18 @@ def remote_mkdir(dirname):
     Return True on success, False on failure
     '''
 
+    return remote_cmd('mkdir ' + dirname)
+
+
+def remote_cmd(cmd):
+    '''issue a remote command
+    The command is handled by dmftar-server
+    '''
+
     if REMOTE is None:
         # there is no remote involved;
         # it's OK
         return True
-
-    # remote mkdir -p
-    # because the destination dir has to exist
 
     cmd_arr = CMD_RSH.split()
     cmd_arr.append(REMOTE)
@@ -491,8 +496,14 @@ def remote_mkdir(dirname):
         error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
         return False
 
-    input_str = 'mkdir ' + urllib.quote(dirname)
-    debug('remote server input: ' + input_str)
+    # URI encode the command argument (if any)
+    arr = cmd.split(' ', 1)
+    if len(arr) > 1:
+        input_str = arr[0] + ' ' + urllib.quote(arr[1])
+    else:
+        input_str = arr[0]
+
+    debug('remote cmd = ' + input_str)
     proc.communicate(input_str)
 
     if proc.returncode != 0:
