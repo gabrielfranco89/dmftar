@@ -37,9 +37,8 @@ EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
 CMD_FIND = '/usr/bin/find $SRCDIR -print0'
-DMGET_BINARY = '/usr/bin/dmget'
-CMD_DMGET_BATCH = '/usr/bin/xargs -0 %s -n -q' % DMGET_BINARY
-CMD_DMGET_VOLUME = '%s -n -q $VOLUME' % DMGET_BINARY
+CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
+CMD_DMGET = '/usr/bin/dmget -n -q'
 CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $ARCHIVE '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
                   '$TAR_OPTIONS $SRCDIR')
@@ -537,6 +536,9 @@ def count_volumes():
     Returns number of volumes, or -1 on error
     '''
 
+    if REMOTE is None:
+        return local_count(SRCDIR)
+
     # first find out how many volumes or index files there are
     output, ret = remote_cmd('count ' + SRCDIR)
     if not ret:
@@ -558,12 +560,79 @@ def count_volumes():
     return num_volumes
 
 
+def local_count(archive):
+    '''duplicated from server code'''
+
+    if not os.path.isdir(archive):
+        error('%s: no such directory' % archive)
+        return -1
+
+    if not os.path.isdir(os.path.join(archive, '0000')):
+        error('%s: not an archive directory' % archive)
+        return -1
+
+    # we don't use 'find | wc -l' because it's slow for large archives
+    # try find the highest numbered subdir in archive
+    try:
+        subdirs = os.listdir(archive)
+    except OSError as err:
+        error('failed to list %s: %s' % (archive, err.strerror))
+        return -1
+
+    sub = 0
+    for dirname in subdirs:
+        try:
+            num = int(dirname)
+        except ValueError:
+            continue
+
+        if num > sub:
+            sub = num
+
+    # sub is highest numbered subdir under archive/
+    archive_subdir = os.path.join(archive, '%04d' % sub)
+    try:
+        files = os.listdir(archive_subdir)
+    except OSError as err:
+        error('failed to list %s: %s' % (archive_subdir, err.strerror))
+        return -1
+
+    prog = re.compile(REGEX_VOLUME)
+
+    highest = 0
+    for filename in files:
+        m = prog.search(filename)
+        if m is None:
+            continue
+
+        _, num = m.groups()
+        if num is None:
+            num = 1
+        else:
+            try:
+                num = int(num)
+            except ValueError:
+                # shouldn't happen because regex has pattern \d+
+                continue
+
+        if num > highest:
+            highest = num
+
+    if highest < 1:
+        error('%s: no volumes found' % archive)
+        return -1
+
+    # volume count equals the highest volume number
+    return highest
+
+
 def run_dmget_batch(volnum):
     '''invoke dmget for volume number to get a batch of files online
     Returns exit code
     '''
 
-    if not os.access(DMGET_BINARY, os.X_OK):
+    arr = CMD_DMGET.split()
+    if not os.access(arr[0], os.X_OK):
         # dmget: command not found
         return 1
 
@@ -618,26 +687,39 @@ def run_dmget_batch(volnum):
     return proc.returncode
 
 
-def run_dmget_volume(filename):
+def run_dmget_volume(volume):
     '''invoke dmget to get a volume file online
     Returns exit code
     '''
 
-    if not os.access(DMGET_BINARY, os.X_OK):
-        # dmget: command not found
-        return 1
+    if REMOTE is None:
+        cmd_arr = CMD_DMGET.split()
+        cmd_arr.append(volume)
 
-    if not os.path.isfile(filename):
-        # no such file
-        # pretend it's OK
-        return 0
+        if not os.access(cmd_arr[0], os.X_OK):
+            # dmget/dmput command not found
+            # pretend it's OK
+            debug('%s: command not found' % cmd_arr[0])
+            return 0
 
-    stdout('dmgetting volume #%d' % volume_number(filename))
+        # the index file too
+        volume_idx = volume + '.idx'
+        if os.path.isfile(volume_idx):
+            cmd_arr.append(volume_idx)
 
-    cmd = CMD_DMGET_VOLUME.replace('$VOLUME', filename)
-    debug(cmd)
-    sys.stdout.flush()
-    return subprocess.call(cmd, shell=True)
+        debug('running %s' % ' '.join(cmd_arr))
+        try:
+            # return code of dmget/dmput is ignored
+            ret = subprocess.call(cmd_arr, shell=False)
+        except OSError as err:
+            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            return -1
+
+    else:
+        # else issue remote command
+        _, ret = remote_cmd('dmget ' + volume)
+
+    return ret
 
 
 def volume_number(filename):
@@ -726,10 +808,12 @@ def do_list():
 
     # get a head start by bringing 2 volumes online
     if REMOTE is None:
-        filename = volume_bynumber(1)
-        run_dmget_volume(filename)
-        # Note: volume + '-1' does not exist; file .tar-1 never exists
-        run_dmget_volume(filename + '-2')
+        # FIXME this brings the entire archive online;
+        # FIXME only need to cat index files
+        volume = volume_bynumber(1)
+        run_dmget_volume(volume)
+        volume = volume_bynumber(2)
+        run_dmget_volume(volume)
         ret = run_tar_list()
         cleanup_final_volume()
         cleanup()
@@ -766,16 +850,19 @@ def do_list():
 def do_extract():
     '''extract archive'''
 
+    # first find out how many volumes there are
+    num_volumes = count_volumes()
+    if num_volumes == -1:
+        # error message already printed
+        sys.exit(-1)
+
     # get a head start by bringing 2 volumes online
-    if REMOTE is None:
-        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-        run_dmget_volume(filename)
-        # Note: volume + '-1' does not exist; file .tar-1 never exists
-        run_dmget_volume(filename + '-2')
-    else:
-        # run volume-changer-script to stage volumes
-        if not stage_first_volumes():
-            sys.exit(-1)
+    volume = volume_bynumber(1)
+    run_dmget_volume(volume)
+
+    if num_volumes >= 2:
+        volume = volume_bynumber(2)
+        run_dmget_volume(volume)
 
     ret = run_tar_extract()
     cleanup_final_volume()
@@ -785,6 +872,10 @@ def do_extract():
 
 def do_download():
     '''download archive to local disk'''
+
+    if REMOTE is None:
+        error('no remote address given')
+        sys.exit(1)
 
     # first find out how many volumes there are
     num_volumes = count_volumes()
@@ -1024,6 +1115,10 @@ def cleanup_cache(filename):
     '''delete local cache of file'''
 
     # TODO there should be an option to keep the cache
+
+    if REMOTE is None:
+        # do not delete volumes!!
+        return
 
     debug('cleanup cache: deleting %s' % filename)
     try:

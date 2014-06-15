@@ -668,6 +668,10 @@ def remote_copy_stage_bynumber(volnum):
 def cleanup_cache(filename):
     '''delete local cache of file'''
 
+    if REMOTE is None:
+        # do not delete volumes!!
+        return
+
     if TAR_SUBCOMMAND == '-d':
         # download files; keep cache
         return
