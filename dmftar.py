@@ -52,6 +52,7 @@ REMOTE = None
 CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -q --')
 CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
+SERVER_IDENT = 'dmftar-server'
 CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
 CMD_REMOTE_FIND = ('%s $REMOTE /usr/bin/find $DIR '
                    '-type f -name $NAME -print0' % CMD_RSH)
@@ -468,18 +469,21 @@ def remote_mkdir(dirname):
     Return True on success, False on failure
     '''
 
-    return remote_cmd('mkdir ' + dirname)
+    _, ret = remote_cmd('mkdir ' + dirname)
+    return ret
 
 
 def remote_cmd(cmd):
     '''issue a remote command
     The command is handled by dmftar-server
+
+    Returns pair: output, ok_boolean
     '''
 
     if REMOTE is None:
         # there is no remote involved;
         # it's OK
-        return True
+        return '', True
 
     cmd_arr = CMD_RSH.split()
     cmd_arr.append(REMOTE)
@@ -494,7 +498,7 @@ def remote_cmd(cmd):
                                 stdout=subprocess.PIPE)
     except OSError as err:
         error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-        return False
+        return None, False
 
     # URI encode the command argument (if any)
     arr = cmd.split(' ', 1)
@@ -504,13 +508,28 @@ def remote_cmd(cmd):
         input_str = arr[0]
 
     debug('remote cmd = ' + input_str)
-    proc.communicate(input_str)
+    output, _ = proc.communicate(input_str)
+
+    # server greeted us with a line; strip it
+    arr = output.split('\n', 1)
+    if len(arr) == 1:
+        greeting = arr[0]
+        output = ''
+    else:
+        greeting = arr[0]
+        output = arr[1]
+
+    # greeting must be "dmftar-server <version>"
+    arr = greeting.split(' ', 1)
+    if arr[0] != SERVER_IDENT:
+        error('invalid server response')
+        return None, False
 
     if proc.returncode != 0:
         # error message will have been printed
-        return False
+        return output, False
 
-    return True
+    return output, True
 
 
 def run_dmget_batch(volnum):
@@ -620,6 +639,17 @@ def volume_number(filename):
     return num
 
 
+def volume_bynumber(volnum):
+    '''Return volume filename, when given only a number'''
+
+    if volnum < 2:
+        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+    else:
+        filename = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
+                                DSTDIR + '.tar-%d' % volnum)
+    return filename
+
+
 def make_cmd_arr(cmd, symbols):
     '''make array with command + arguments for subprocess calls
     Symbols is a dict like: symbols[var] => value
@@ -670,7 +700,7 @@ def do_list():
 
     # get a head start by bringing 2 volumes online
     if REMOTE is None:
-        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
+        filename = volume_bynumber(1)
         run_dmget_volume(filename)
         # Note: volume + '-1' does not exist; file .tar-1 never exists
         run_dmget_volume(filename + '-2')
@@ -682,86 +712,49 @@ def do_list():
     # remote run: stage index files, and show those
 
     # first find out how many volumes or index files there are
-    try:
-        f_devnull = open(os.devnull, 'wb')
-    except IOError:
-        f_devnull = None
-
-    cmd_arr = make_cmd_arr(CMD_REMOTE_FIND, {'$REMOTE': REMOTE,
-                                             '$DIR': SRCDIR,
-                                             '$NAME': '*.idx'})
-    debug('running %s' % ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, stdout=subprocess.PIPE,
-                                stderr=f_devnull)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+    output, ret = remote_cmd('count ' + SRCDIR)
+    if not ret:
+        # error message should already have been printed
         sys.exit(-1)
 
-    num_volumes = 0
-    for line in read_nul_strings(proc.stdout):
-        if not line:
-            continue
-
-        num_volumes += 1
-
-    proc.wait()
-
-    if f_devnull != None:
-        f_devnull.close()
-
-    if proc.returncode != 0:
-        error('%s: no such directory' % SRCDIR)
-        sys.exit(-1)
-
-    if num_volumes <= 0:
-        error('no index files found')
+    try:
+        num_volumes = int(output)
+    except ValueError:
+        error("got invalid value from server: '%s'" % output.strip())
         sys.exit(-1)
 
     debug('num_volumes = %d' % num_volumes)
 
-    # first run volume-changer-script to stage index files
-    if not stage_first_volumes():
+    if num_volumes <= 0:
+        error('invalid number of volumes: %d' % num_volumes)
         sys.exit(-1)
 
-    ret = 0
+    # stage first few files
+    filename = volume_bynumber(1)
+    _, ret = remote_cmd('dmget ' + filename)
+    if not ret:
+        # error message already printed
+        sys.exit(-1)
+
+    # cat remote index files
     volnum = 1
     while volnum <= num_volumes:
-        if volnum <= 1:
-            volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-        else:
-            volume = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                                  DSTDIR + '.tar-%d' % volnum)
-        os.environ['TAR_ARCHIVE'] = volume
-        os.environ['TAR_VOLUME'] = '%d' % volnum
-        os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-        os.environ['TAR_FD'] = '-1'
+        # issue the next dmget
+        if volnum + 1 < num_volumes:
+            remote_cmd('dmget ' + volume_bynumber(volnum + 1))
+            if not ret:
+                # error message already printed
+                sys.exit(-1)
 
-        # run volume-changer to stage index file
-        debug('running volume-changer to stage index file #%d' % volnum)
-        sys.stdout.flush()
-        ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-        if ret != 0:
-            break
-
-        # display index
-        filename = volume + '.idx'
-        debug('display index %s' % filename)
-        try:
-            f = open(filename, 'rb')
-        except IOError as err:
-            error('failed to read %s: %s' % (filename, err.strerror))
+        # cat the index
+        stdout('volume #%d' % volnum)
+        volume = volume_bynumber(volnum)
+        output, ret = remote_cmd('index ' + volume)
+        if not ret:
+            # error message already printed
             sys.exit(-1)
 
-        with f:
-            while True:
-                data = f.read(4096)
-                if not data:
-                    break
-
-                sys.stdout.write(data)
-
+        sys.stdout.write(output)
         sys.stdout.flush()
 
         volnum += 1
