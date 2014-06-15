@@ -5,7 +5,7 @@ TODO
 * see FIXMEs
 * try determine # of MB/s
 * use serverside command server
-  - in volume-changer
+  - in volume-changer: dmput/dmget
   - remote extracts
 
 * add option to regenerate index files

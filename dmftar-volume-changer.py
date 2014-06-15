@@ -24,16 +24,14 @@ import urllib
 import zlib
 
 # constants
+PROG = 'volume-changer'
 EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
 DMGET_BINARY = '/usr/bin/dmget'
 CMD_DMGET_BATCH = '/usr/bin/xargs -0 %s -n -q' % DMGET_BINARY
 CMD_DMGET_VOLUME = '%s -n -q $VOLUME' % DMGET_BINARY
-
-# dmput both volume + index file
-DMPUT_BINARY = '/usr/bin/dmput'
-CMD_DMPUT_VOLUME = '%s -n $VOLUME $VOLUME.idx' % DMPUT_BINARY
+CMD_DMPUT = '/usr/bin/dmput -n'
 
 # remote copy: stage / store
 REMOTE = None
@@ -81,19 +79,25 @@ def stdout(msg):
         print msg
 
 
+def stderr(msg):
+    '''print message to stderr'''
+
+    sys.stdout.flush()
+    sys.stderr.write(msg + '\n')
+    sys.stderr.flush()
+
+
 def error(msg):
     '''print error message'''
 
-    sys.stdout.flush()
-    sys.stderr.write('error: ' + msg + '\n')
-    sys.stderr.flush()
+    stderr(PROG + ': error: ' + msg)
 
 
 def debug(msg):
     '''print debug message'''
 
     if OPT_DEBUG:
-        print 'TD', msg
+        stderr('TD ' + PROG + ': ' + msg)
 
 
 def get_vars():
@@ -399,26 +403,51 @@ def run_dmget_volume(filename):
     return subprocess.call(cmd, shell=True)
 
 
-def run_dmput_volume(filename):
+def run_dmput_volume(volume):
     '''invoke dmput to copy volume to tape
-    Returns exit code
+    Returns True on success, False on error
     '''
 
-    if not os.access(DMPUT_BINARY, os.X_OK):
-        # dmput: command not found
-        return 1
+    if REMOTE is None:
+        if not os.path.isfile(volume):
+            # no such file
+            # pretend it's OK
+            return True
 
-    if not os.path.isfile(filename):
-        # no such file
-        # pretend it's OK
-        return 0
+        stdout('dmputting volume #%d' % volume_number(volume))
 
-    stdout('dmputting volume #%d' % volume_number(filename))
+        if not os.path.isfile(volume):
+            error('%s: no such file' % volume)
+            return False
 
-    cmd = CMD_DMPUT_VOLUME.replace('$VOLUME', filename)
-    debug(cmd)
-    sys.stdout.flush()
-    return subprocess.call(cmd, shell=True)
+        cmd_arr = CMD_DMPUT.split()
+        cmd_arr.append(volume)
+
+        if not os.access(cmd_arr[0], os.X_OK):
+            # dmget/dmput command not found
+            # pretend it's OK
+            debug('%s: command not found' % cmd_arr[0])
+            return True
+
+        # the index file too
+        volume_idx = volume + '.idx'
+        if os.path.isfile(volume_idx):
+            cmd_arr.append(volume_idx)
+
+        debug('running %s' % ' '.join(cmd_arr))
+        try:
+            # return code of dmget/dmput is ignored
+            subprocess.call(cmd_arr, shell=False)
+        except OSError as err:
+            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            return False
+
+        ret = True
+    else:
+        # issue remote dmput
+        _, ret = remote_cmd('dmput ' + volume)
+
+    return ret
 
 
 def create_index():
