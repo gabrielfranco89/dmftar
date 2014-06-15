@@ -6,16 +6,16 @@
 
 '''server handles serverside issues, like:
 
-list archive
-list0 archive
-mkdir archive
-count archive
-dmget volume
-dmput volume
-index volume
-chksum volume
-version
-help
+ list archive
+ list0 archive
+ mkdir archive
+ count archive
+ dmget volume
+ dmput volume
+ index volume
+ chksum volume
+ version
+ help
 
 Command arguments are URI encoded
 '''
@@ -30,7 +30,7 @@ import re
 
 PROG = 'dmftar-server'
 VERSION = '0.1'
-SERVER_HELLO = '%s %s hello' % (PROG, VERSION)
+SERVER_HELLO = '%s %s' % (PROG, VERSION)
 MAX_LINE = 32 * 1024
 
 CMD_DMGET = '/usr/bin/dmget -n -q'
@@ -41,6 +41,8 @@ REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
 CMD_TABLE = None
 CMD_LIST = None
+
+OPT_DEBUG = False
 
 
 class ServerCommand(object):
@@ -87,7 +89,8 @@ def error(msg):
 def debug(msg):
     '''print debug message'''
 
-    stderr('TD ' + msg)
+    if OPT_DEBUG:
+        stderr('TD ' + msg)
 
 
 def make_cmd_arr(cmd, symbols):
@@ -193,6 +196,8 @@ def server():
         line = line.strip()
         if not line:
             continue
+
+        debug('line == ' + line)
 
         arr = line.split()
         if len(arr) > 2:
@@ -513,14 +518,32 @@ def usage():
     print '''usage: %s [options]
   -h, --help           Display this information
       --debug          Show debug messages
-'''
+''' % os.path.basename(sys.argv[0])
     sys.exit(1)
 
 
 def get_options():
     '''parse command-line options'''
 
-    pass
+    global OPT_DEBUG
+
+    if len(sys.argv) <= 1:
+        return
+
+    try:
+        opts, args = getopt.getopt(sys.argv[1:], 'h', ['help', 'debug'])
+    except getopt.GetoptError as reason:
+        print '%s: %s' % (os.path.basename(sys.argv[0]), reason)
+        sys.exit(1)
+
+    for opt, optarg in opts:
+        if opt in ('-h', '--help'):
+            usage()
+            sys.exit(1)
+
+        if opt == '--debug':
+            OPT_DEBUG = True
+
 
 
 if __name__ == '__main__':
