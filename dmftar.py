@@ -479,13 +479,14 @@ def remote_mkdir(dirname):
     cmd_arr = CMD_RSH.split()
     cmd_arr.append(REMOTE)
     cmd_arr.append(CMD_REMOTE_SERVER)
+    if OPT_DEBUG:
+        cmd_arr.append('--debug')
 
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     try:
         proc = subprocess.Popen(cmd_arr, shell=False, stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE)
+                                stdout=subprocess.PIPE)
     except OSError as err:
         error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
         return False
@@ -493,6 +494,7 @@ def remote_mkdir(dirname):
     input_str = 'mkdir ' + urllib.quote(dirname)
     debug('remote server input: ' + input_str)
     proc.communicate(input_str)
+
     if proc.returncode != 0:
         # error message will have been printed
         return False
