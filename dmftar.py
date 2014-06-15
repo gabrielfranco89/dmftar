@@ -33,6 +33,7 @@ import glob
 import re
 
 # constants
+PROG = 'dmftar'
 EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
@@ -120,19 +121,25 @@ def stdout(msg):
         print msg
 
 
+def stderr(msg):
+    '''print message to stderr'''
+
+    sys.stdout.flush()
+    sys.stderr.write(msg + '\n')
+    sys.stderr.flush()
+
+
 def error(msg):
     '''print error message'''
 
-    sys.stdout.flush()
-    sys.stderr.write('error: ' + msg + '\n')
-    sys.stderr.flush()
+    stderr(PROG + ': error: ' + msg)
 
 
 def debug(msg):
     '''print debug message'''
 
     if OPT_DEBUG:
-        print 'TD', msg
+        stderr('TD ' + PROG + ': ' + msg)
 
 
 class Batch(object):
