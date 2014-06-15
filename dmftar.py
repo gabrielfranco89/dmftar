@@ -52,9 +52,6 @@ CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -q --')
 CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
 SERVER_IDENT = 'dmftar-server'
-CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
-CMD_REMOTE_FIND = ('%s $REMOTE /usr/bin/find $DIR '
-                   '-type f -name $NAME -print0' % CMD_RSH)
 RSH_TEST_MSG = 'remote shell test'
 CMD_RSH_TEST = 'echo ' + RSH_TEST_MSG
 
