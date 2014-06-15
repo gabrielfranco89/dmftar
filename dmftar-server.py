@@ -25,6 +25,7 @@ import sys
 import getopt
 import urllib
 import subprocess
+import signal
 import re
 
 PROG = 'dmftar-server'
@@ -141,14 +142,18 @@ def init_cmd_table():
     CMD_TABLE['quit'] = ServerCommand('quit', cmd_quit,
         'quit               Exit program')
 
-    # TODO add more commands
-
     # only used to pretty-print help text
     CMD_LIST = ('help', 'list', 'list0', 'count', 'index', 'chksum',
                 'mkdir', 'dmget', 'dmput', 'version', 'quit')
 
     if len(CMD_TABLE) != len(CMD_LIST):
         raise RuntimeError('bug: command missing somewhere')
+
+
+def _sigalarm_handler(signum, frame):
+    '''raises IOError on timeout'''
+
+    raise IOError('timed out')
 
 
 def server():
@@ -161,8 +166,21 @@ def server():
     while True:
         sys.stdout.flush()
 
-        # TODO add timeout (use alarm())
-        line = sys.stdin.readline(MAX_LINE)
+        # set a timeout for input
+        signal.signal(signal.SIGALRM, _sigalarm_handler)
+        signal.alarm(60)
+
+        # read command from stdin
+        try:
+            line = sys.stdin.readline(MAX_LINE)
+        except IOError:
+            error('timed out')
+            line = None
+            err_status = False
+        else:
+            # turn off timeout
+            signal.alarm(0)
+
         if not line:
             break
 
@@ -184,6 +202,7 @@ def server():
 
         cmd = arr[0]
         if len(arr) > 1:
+            # argument (if any) is URI quoted
             arg = urllib.unquote(arr[1])
         else:
             arg = None
