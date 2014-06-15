@@ -886,11 +886,15 @@ def do_download():
         # error message already printed
         sys.exit(-1)
 
-    stdout('downloading %d volumes to %s' % (num_volumes, DSTDIR))
+    # get a head start by bringing 2 volumes online
+    volume = volume_bynumber(1)
+    run_dmget_volume(volume)
 
-    # stage the first volumes
-    if not stage_first_volumes():
-        sys.exit(-1)
+    if num_volumes >= 2:
+        volume = volume_bynumber(2)
+        run_dmget_volume(volume)
+
+    stdout('downloading %d volumes to %s' % (num_volumes, SRCDIR))
 
     ret = 0
     volnum = 1
@@ -916,10 +920,8 @@ def do_download():
 
 
     '''DEAD CODE This is neat code that demonstrates how to communicate
-    with the volume-changer. It is not used however, because it causes
-    the volume-changer to always exit with an error as it 'overruns' the
-    final volume (No such file or directory) ; it doesn't know in advance
-    how many volumes there are
+    with the volume-changer. It is not used however, because it's overly
+    complicated. The above code is much easier to follow
 
     ret = 0
 
@@ -1020,39 +1022,6 @@ def create_final_volume():
     sys.stdout.flush()
     subprocess.call([VOLUME_CHANGER,], shell=False)
 
-    cleanup_environment()
-
-    return True
-
-
-def stage_first_volumes():
-    '''call volume-changer-script to stage first 2 volumes
-    Returns True on success, False on error
-    '''
-
-    # FIXME remove this function;
-    # FIXME volume-changer should be intelligent enough
-    # FIXME to stage first few files at start
-
-    os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-    os.environ['TAR_ARCHIVE'] = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    os.environ['TAR_VOLUME'] = '0'
-    os.environ['TAR_FD'] = '-1'
-
-    debug('running volume-changer to dmget first files')
-    sys.stdout.flush()
-    ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-    if ret == -1:
-        return False
-
-    os.environ['TAR_VOLUME'] = '1'
-    debug('running volume-changer to stage files')
-    sys.stdout.flush()
-    ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-    if ret == -1:
-        return False
-
-    # cleanup environment so that tar doesn't get confused about this
     cleanup_environment()
 
     return True
