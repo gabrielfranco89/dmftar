@@ -919,88 +919,6 @@ def do_download():
     sys.exit(ret)
 
 
-    '''DEAD CODE This is neat code that demonstrates how to communicate
-    with the volume-changer. It is not used however, because it's overly
-    complicated. The above code is much easier to follow
-
-    ret = 0
-
-    regex = re.compile(REGEX_VOLUME)
-
-    volnum = 1
-    volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-
-    while True:
-        # make a pipe
-        # so that we can communicate with volume-changer
-        # volume-changer will feed us the name of the next volume
-        try:
-            rfd, wfd = os.pipe()
-        except OSError as err:
-            error('failed to create pipe: %s' % err.strerror)
-            sys.exit(-1)
-
-        os.environ['TAR_ARCHIVE'] = volume
-        os.environ['TAR_VOLUME'] = '%d' % (volnum + 1)
-        os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-        os.environ['TAR_FD'] = '%d' % wfd
-
-        try:
-            f = os.fdopen(rfd, 'rb')
-        except IOError as err:
-            error('failed to open pipe: %s' % err.strerror)
-            sys.exit(-1)
-
-        with f:
-            # run the volume-changer
-            debug('running volume-changer to download #%d' % volnum)
-            sys.stdout.flush()
-            ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-            if ret != 0:
-                break
-
-            # close write-end of the pipe
-            # otherwise the f.read() will hang, waiting for more input
-            try:
-                os.close(wfd)
-            except OSError as err:
-                error('error closing pipe: %s' % err.strerror)
-                ret = -1
-                break
-
-            # read next volume filename, as given by volume-changer
-            debug('reading next volume name from TAR_FD')
-            volume = f.read()
-            if not volume:
-                break
-
-        debug('volume-changer suggests: %s' % volume)
-
-        volnum += 1
-
-        debug('TAR_ARCHIVE = %s' % volume)
-        debug('TAR_VOLUME = %d' % (volnum + 1))
-
-        # put into environment vars for next run
-        os.environ['TAR_ARCHIVE'] = volume
-        os.environ['TAR_VOLUME'] = '%d' % (volnum + 1)
-
-    # close the pipe
-    try:
-        os.close(wfd)
-    except OSError:
-        pass
-
-    try:
-        os.close(rfd)
-    except OSError:
-        pass
-
-    cleanup()
-    sys.exit(ret)
-'''
-
-
 def create_final_volume():
     '''call volume-changer for final volume'''
 
@@ -1042,11 +960,7 @@ def cleanup_final_volume():
                   os.environ['TAR_VOLUME'])
             return False
 
-    if volnum <= 1:
-        volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    else:
-        volume = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                              DSTDIR + '.tar-%d' % volnum)
+    volume = volume_bynumber(volnum)
 
     # clean it up
     cleanup_cache(volume)
