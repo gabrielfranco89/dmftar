@@ -90,7 +90,7 @@ def debug(msg):
     '''print debug message'''
 
     if OPT_DEBUG:
-        stderr('TD ' + msg)
+        stderr('TD ' + PROG + ': ' + msg)
 
 
 def make_cmd_arr(cmd, symbols):
@@ -334,6 +334,12 @@ def do_dmgetput(cmd_getput, volume):
         error('%s: no such file' % volume)
         return False
 
+    if not os.access(cmd_getput, os.X_OK):
+        # dmget/dmput command not found
+        # pretend it's OK
+        debug('%s: command not found' % cmd_getput)
+        return True
+
     cmd_arr = cmd_getput.split()
     cmd_arr.append(volume)
 
@@ -422,6 +428,12 @@ def cmd_count(archive):
         _, num = m.groups()
         if num is None:
             num = 1
+        else:
+            try:
+                num = int(num)
+            except ValueError:
+                # shouldn't happen because regex has pattern \d+
+                continue
 
         if num > highest:
             highest = num
