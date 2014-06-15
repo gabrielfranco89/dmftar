@@ -27,6 +27,9 @@ VERSION = '0.1'
 SERVER_HELLO = '%s %s hello' % (PROG, VERSION)
 MAX_LINE = 32 * 1024
 
+DMGET_BINARY = '/usr/bin/dmget'
+CMD_DMGET = '%s -n -q $FILENAME' % DMGET_BINARY
+
 CMD_TABLE = None
 
 
@@ -77,6 +80,29 @@ def debug(msg):
     stderr('TD ' + msg)
 
 
+def make_cmd_arr(cmd, symbols):
+    '''make array with command + arguments for subprocess calls
+    Symbols is a dict like: symbols[var] => value
+    Substitutes value in place of variable
+    Returns the array
+    '''
+
+    # subst symbol in command line
+    # it's done this way to prevent probs with spaces in filenames
+    cmd_arr = []
+    for part in cmd.split():
+        for symbol in symbols:
+            if symbol in part:
+                part = part.replace(symbol, symbols[symbol])
+
+        if not part:
+            continue
+
+        cmd_arr.append(part)
+
+    return cmd_arr
+
+
 def init_cmd_table():
     '''initialize CMD_TABLE'''
 
@@ -84,9 +110,11 @@ def init_cmd_table():
 
     CMD_TABLE = {}
     CMD_TABLE['version'] = ServerCommand('version', cmd_version,
-        'version       Display version number')
+        'version           Display version number')
     CMD_TABLE['help'] = ServerCommand('help', cmd_help,
-        'help          Display this information')
+        'help              Display this information')
+    CMD_TABLE['dmget'] = ServerCommand('dmget', cmd_dmget,
+        'dmget filename    Request file from tape')
 
     # TODO add more commands
 
@@ -153,6 +181,25 @@ def cmd_help(arg):
         print CMD_TABLE[cmd].help
 
     return True
+
+
+def cmd_dmget(filename):
+    '''issue dmget request to get file from tape'''
+
+    if not os.path.isfile(filename):
+        error('%s: no such file' % filename)
+        return False
+
+    cmd_arr = make_cmd_arr(CMD_DMGET, {'$FILENAME': filename})
+    try:
+        subprocess.call(cmd_arr, shell=False)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return False
+
+    # return code of dmget is ignored
+    return True
+
 
 
 def usage():
