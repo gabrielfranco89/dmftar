@@ -532,6 +532,32 @@ def remote_cmd(cmd):
     return output, True
 
 
+def count_volumes():
+    '''get number of volumes
+    Returns number of volumes, or -1 on error
+    '''
+
+    # first find out how many volumes or index files there are
+    output, ret = remote_cmd('count ' + SRCDIR)
+    if not ret:
+        # error message should already have been printed
+        return -1
+
+    try:
+        num_volumes = int(output)
+    except ValueError:
+        error("got invalid value from server: '%s'" % output.strip())
+        return -1
+
+    debug('num_volumes = %d' % num_volumes)
+
+    if num_volumes <= 0:
+        error('invalid number of volumes: %d' % num_volumes)
+        return -1
+
+    return num_volumes
+
+
 def run_dmget_batch(volnum):
     '''invoke dmget for volume number to get a batch of files online
     Returns exit code
@@ -642,7 +668,7 @@ def volume_number(filename):
 def volume_bynumber(volnum):
     '''Return volume filename, when given only a number'''
 
-    if volnum < 2:
+    if volnum <= 1:
         filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
     else:
         filename = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
@@ -712,21 +738,9 @@ def do_list():
     # remote run: stage index files, and show those
 
     # first find out how many volumes or index files there are
-    output, ret = remote_cmd('count ' + SRCDIR)
-    if not ret:
-        # error message should already have been printed
-        sys.exit(-1)
-
-    try:
-        num_volumes = int(output)
-    except ValueError:
-        error("got invalid value from server: '%s'" % output.strip())
-        sys.exit(-1)
-
-    debug('num_volumes = %d' % num_volumes)
-
-    if num_volumes <= 0:
-        error('invalid number of volumes: %d' % num_volumes)
+    num_volumes = count_volumes()
+    if num_volumes == -1:
+        # error message already printed
         sys.exit(-1)
 
     # cat remote index files
@@ -773,62 +787,11 @@ def do_download():
     '''download archive to local disk'''
 
     # first find out how many volumes there are
-    stdout('analyzing archive')
-    try:
-        f_devnull = open(os.devnull, 'wb')
-    except IOError:
-        f_devnull = None
-
-    cmd_arr = make_cmd_arr(CMD_REMOTE_FIND, {'$REMOTE': REMOTE,
-                                             '$DIR': SRCDIR,
-                                             '$NAME': '*.tar*'})
-    debug('running %s' % ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, stdout=subprocess.PIPE,
-                                stderr=f_devnull)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+    num_volumes = count_volumes()
+    if num_volumes == -1:
+        # error message already printed
         sys.exit(-1)
 
-    regex = re.compile(REGEX_VOLUME)
-
-    num_volumes = 0
-    for line in read_nul_strings(proc.stdout):
-        if not line:
-            continue
-
-        m = regex.search(line)
-        if not m:
-            continue
-
-        num = m.groups()[1]
-        if num is None:
-            num = 1
-        else:
-            try:
-                num = int(num)
-            except ValueError:
-                error('unexpected regex error for line: %s' % line)
-                sys.exit(-1)
-
-        if num > num_volumes:
-            num_volumes = num
-
-    proc.wait()
-
-    if f_devnull != None:
-        f_devnull.close()
-
-    if proc.returncode != 0:
-        error('%s: no such directory' % SRCDIR)
-        sys.exit(-1)
-
-    if num_volumes <= 0:
-        error('no index files found')
-        sys.exit(-1)
-
-    debug('num_volumes = %d' % num_volumes)
     stdout('downloading %d volumes to %s' % (num_volumes, DSTDIR))
 
     # stage the first volumes
@@ -838,11 +801,8 @@ def do_download():
     ret = 0
     volnum = 1
     while volnum <= num_volumes:
-        if volnum <= 1:
-            volume = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-        else:
-            volume = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                                  DSTDIR + '.tar-%d' % volnum)
+        volume = volume_bynumber(volnum)
+
         os.environ['TAR_ARCHIVE'] = volume
         os.environ['TAR_VOLUME'] = '%d' % volnum
         os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
