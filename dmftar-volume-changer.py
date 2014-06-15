@@ -18,19 +18,18 @@
 
 import os
 import sys
-import re
 import subprocess
 import urllib
 import zlib
+import re
 
 # constants
 PROG = 'volume-changer'
 EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
-DMGET_BINARY = '/usr/bin/dmget'
-CMD_DMGET_BATCH = '/usr/bin/xargs -0 %s -n -q' % DMGET_BINARY
-CMD_DMGET_VOLUME = '%s -n -q $VOLUME' % DMGET_BINARY
+CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
+CMD_DMGET = '/usr/bin/dmget -n -q'
 CMD_DMPUT = '/usr/bin/dmput -n'
 
 # remote copy: stage / store
@@ -42,8 +41,9 @@ CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -q --')
 CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
 SERVER_IDENT = 'dmftar-server'
-CMD_REMOTE_DMPUT = '%s $REMOTE dmput -n' % CMD_RSH
-CMD_REMOTE_DMGET = '%s $REMOTE dmget -n' % CMD_RSH
+
+# recognize a volume file
+REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
 # Note: This must be a GNU tar command
 TAR_BINARY = 'tar'
@@ -317,7 +317,7 @@ def run_dmget_batch(volnum):
     Returns exit code
     '''
 
-    if not os.access(DMGET_BINARY, os.X_OK):
+    if not os.access(CMD_DMGET.split()[0], os.X_OK):
         # dmget: command not found
         return 1
 
@@ -377,30 +377,24 @@ def run_dmget_volume_bynumber(volnum):
     Returns exit code
     '''
 
-    filename = volume_bynumber(volnum)
-    return run_dmget_volume(filename)
+    volume = volume_bynumber(volnum)
+    return run_dmget_volume(volume)
 
 
-def run_dmget_volume(filename):
+def run_dmget_volume(volume):
     '''invoke dmget to get a volume file online
-    Returns exit code
+    Returns True on success, False on error
     '''
 
-    if not os.access(DMGET_BINARY, os.X_OK):
-        # dmget: command not found
-        return 1
+    stdout('dmgetting volume #%d' % volume_number(volume))
 
-    if not os.path.isfile(filename):
-        # no such file
-        # pretend it's OK
-        return 0
+    if REMOTE is None:
+        ret = do_dmputget(CMD_DMGET, volume)
+    else:
+        # issue remote dmget
+        _, ret = remote_cmd('dmget ' + volume)
 
-    stdout('dmgetting volume #%d' % volume_number(filename))
-
-    cmd = CMD_DMGET_VOLUME.replace('$VOLUME', filename)
-    debug(cmd)
-    sys.stdout.flush()
-    return subprocess.call(cmd, shell=True)
+    return ret
 
 
 def run_dmput_volume(volume):
@@ -408,46 +402,56 @@ def run_dmput_volume(volume):
     Returns True on success, False on error
     '''
 
+    stdout('dmputting volume #%d' % volume_number(volume))
+
     if REMOTE is None:
-        if not os.path.isfile(volume):
-            # no such file
-            # pretend it's OK
-            return True
-
-        stdout('dmputting volume #%d' % volume_number(volume))
-
-        if not os.path.isfile(volume):
-            error('%s: no such file' % volume)
-            return False
-
-        cmd_arr = CMD_DMPUT.split()
-        cmd_arr.append(volume)
-
-        if not os.access(cmd_arr[0], os.X_OK):
-            # dmget/dmput command not found
-            # pretend it's OK
-            debug('%s: command not found' % cmd_arr[0])
-            return True
-
-        # the index file too
-        volume_idx = volume + '.idx'
-        if os.path.isfile(volume_idx):
-            cmd_arr.append(volume_idx)
-
-        debug('running %s' % ' '.join(cmd_arr))
-        try:
-            # return code of dmget/dmput is ignored
-            subprocess.call(cmd_arr, shell=False)
-        except OSError as err:
-            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-            return False
-
-        ret = True
+        ret = do_dmputget(CMD_DMPUT, volume)
     else:
         # issue remote dmput
         _, ret = remote_cmd('dmput ' + volume)
 
     return ret
+
+
+def do_dmputget(cmd_putget, volume):
+    '''dmput or dmget a volume + index file
+    Returns True on success, False on error
+
+    Only runs locally (no remote server stuff)
+    '''
+
+    if not os.path.isfile(volume):
+        # no such file
+        # pretend it's OK
+        return True
+
+    if not os.path.isfile(volume):
+        error('%s: no such file' % volume)
+        return False
+
+    cmd_arr = cmd_putget.split()
+    cmd_arr.append(volume)
+
+    if not os.access(cmd_arr[0], os.X_OK):
+        # dmget/dmput command not found
+        # pretend it's OK
+        debug('%s: command not found' % cmd_arr[0])
+        return True
+
+    # the index file too
+    volume_idx = volume + '.idx'
+    if os.path.isfile(volume_idx):
+        cmd_arr.append(volume_idx)
+
+    debug('running %s' % ' '.join(cmd_arr))
+    try:
+        # return code of dmget/dmput is ignored
+        subprocess.call(cmd_arr, shell=False)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return False
+
+    return True
 
 
 def create_index():
@@ -595,39 +599,6 @@ def remote_copy_store_files(volume):
     return True
 
 
-def remote_dmget_volume_bynumber(volnum):
-    '''issue remote dmget for volume + idx, chksum file
-    Filenames are constructed from volume number
-    Returns True, any error code is ignored
-    '''
-
-    if REMOTE is None:
-        # running locally on server
-        # it's OK; do not do remote copy
-        return True
-
-    volume = volume_bynumber(volnum)
-
-    if TAR_SUBCOMMAND == '-t':
-        # list command only stages the index file
-        filelist = [volume + '.idx',]
-    else:
-        filelist = [volume, volume + '.idx', volume + '.chksum']
-
-    # dmget filelist
-    # should have already been dmget for later volumes ...
-    # but issue it anyway
-    # run remote dmput
-    cmd_arr = make_cmd_arr(CMD_REMOTE_DMGET, {'$REMOTE': REMOTE})
-    cmd_arr.extend(filelist)
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    # ignore return value of dmget
-    subprocess.call(cmd_arr, shell=False)
-
-    return True
-
-
 def remote_copy_stage_bynumber(volnum):
     '''stage remote volume + idx, checksum files
     Filenames are constructed from volume number
@@ -709,30 +680,26 @@ def cleanup_cache(filename):
             pass
 
 
-def volume_number(filename):
-    '''Returns volume number tagged on filename
-    filename is expected to have format 'path/filename.tar-num'
-    '''
+def volume_number(volume):
+    '''Return number of volume'''
 
-    # this function is mostly used for pretty printing messages
+    m = re.search(REGEX_VOLUME, volume)
+    if not m:
+        error('invalid volume name: %s' % volume)
+        sys.exit(-1)
 
-    idx = filename.rfind('.tar-')
-    if idx == -1:
+    num_str = m.groups()[1]
+    if num_str is None:
         return 1
 
     try:
-        num = int(filename[idx+5:])
+        volnum = int(num_str)
     except ValueError:
-        error('%s: invalid filename format' % filename)
-        error('volume-changer is confused about volume number')
+        # shouldn't happen, regex has pattern \d+
+        error('invalid volume number: %s' % volume)
         sys.exit(-1)
 
-    if num < 2:
-        raise RuntimeError('invalid seq number %d encountered' % num)
-        error('%s: invalid seq number on volume filename' % filename)
-        sys.exit(-1)
-
-    return num
+    return volnum
 
 
 def volume_bynumber(volnum):
@@ -868,8 +835,6 @@ if __name__ == '__main__':
         # it's running ahead of tar
         run_dmget_volume_bynumber(TAR_VOLUME + 1)
 
-        # pull in remote files
-        remote_dmget_volume_bynumber(TAR_VOLUME + 1)
         if not remote_copy_stage_bynumber(TAR_VOLUME):
             sys.exit(-1)
 
