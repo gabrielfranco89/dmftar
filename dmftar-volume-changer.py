@@ -716,7 +716,10 @@ def volume_bynumber(volnum):
         error('invalid volume name: %s' % TAR_ARCHIVE)
         sys.exit(-1)
 
-    arr.append(archive + '.tar-%d' % volnum)
+    if volnum <= 1:
+        arr.append(archive + '.tar')
+    else:
+        arr.append(archive + '.tar-%d' % volnum)
 
     return os.sep.join(arr)
 
