@@ -85,6 +85,13 @@ def stderr(msg):
     sys.stderr.flush()
 
 
+def warning(msg):
+    '''print warning message'''
+
+    if not OPT_QUIET:
+        stderr('warning: ' + msg)
+
+
 def error(msg):
     '''print error message'''
 
@@ -471,60 +478,13 @@ def create_index():
     return True
 
 
-def create_checksum():
-    '''create checksum file for TAR_ARCHIVE
+def checksum(volume):
+    '''make checksum file for volume
     Returns True on success, False on error
     '''
 
-    checksum_file = TAR_ARCHIVE + '.chksum'
-    try:
-        f = open(checksum_file, 'w+b')
-    except IOError as err:
-        error('failed to create %s: %s' % (checksum_file, err.strerror))
-        return False
-
-    with f:
-        chksum = checksum(TAR_ARCHIVE)
-        if not chksum:
-            # error message already printed
-            # try to delete empty checksum file
-            try:
-                os.unlink(checksum_file)
-            except OSError:
-                pass
-
-            return False
-
-        f.write('adler32 ' + chksum + ' ' + TAR_ARCHIVE + '\n')
-
-    return True
-
-
-def checksum(filename):
-    '''Returns string: checksum or digest for filename
-    or None on error
-
-    Currently implemented with adler32 checksum
-    '''
-
-    try:
-        f = open(filename)
-    except IOError as err:
-        error('failed to open %s: %s' % (filename, err.strerror))
-        return None
-
-    val = 1
-    with f:
-        stdout('checksumming volume #%d' % volume_number(filename))
-
-        while True:
-            data = f.read(IOSIZE)
-            if not data:
-                break
-
-            val = zlib.adler32(data, val) & 0xffffffff
-
-    return '%08x' % val
+    stdout('checksumming volume #%d' % volume_number(volume))
+    return create_chksum(volume)
 
 
 def remote_copy_store_files(volume):
@@ -633,9 +593,116 @@ def remote_copy_stage_bynumber(volnum):
         debug('remote-copy error code: %d' % ret)
         return False
 
-    # TODO verify checksum
+    if not verify_chksum(volume):
+        return False
 
     return True
+
+
+def verify_chksum(volume):
+    '''verify checksum of volume'''
+
+    chksum1 = load_chksum(volume)
+    if not chksum1:
+        warning('%s: unable to verify checksum' % volume)
+        return True
+
+    stdout('verifying checksum for volume #%d' % volume_number(volume))
+
+    chksum2 = calc_chksum(volume)
+    if not chksum2:
+        # error message already printed
+        return False
+
+    if chksum1 != chksum2:
+        error('%s: checksum failure' % volume)
+        return False
+
+    return True
+
+
+def create_chksum(volume):
+    '''create checksum file for volume
+    Returns True on success, False on error
+    '''
+
+    chksum = calc_chksum(volume)
+    if chksum is None:
+        # error message already printed
+        return False
+
+    checksum_file = volume + '.chksum'
+    try:
+        f = open(checksum_file, 'w+b')
+    except IOError as err:
+        error('failed to create %s: %s' % (checksum_file, err.strerror))
+        return False
+
+    with f:
+        f.write('adler32 ' + chksum + ' ' + volume + '\n')
+
+    return True
+
+
+def load_chksum(volume):
+    '''Returns checksum as string or None on error'''
+
+    filename = volume + '.chksum'
+    try:
+        f = open(filename, 'rb')
+    except IOError as err:
+        error('failed to open %s: %s' % (filename, err.strerror))
+        return None
+
+    with f:
+        line = f.readline()
+        if not line:
+            return None
+
+        line = line.strip()
+        if not line:
+            return None
+
+        # line should be "adler32 abcd volume"
+        arr = line.split(' ', 2)
+        if len(arr) != 3:
+            return None
+
+        if arr[2] != volume:
+            return None
+
+        if arr[0] != 'adler32':
+            # can not handle other types of encryption (yet)
+            return None
+
+        chksum = arr[1]
+
+    return chksum
+
+
+def calc_chksum(filename):
+    '''Returns checksum as string for filename,
+    or None on error
+
+    Currently implemented with adler32 checksum
+    '''
+
+    try:
+        f = open(filename, 'rb')
+    except IOError as err:
+        error('failed to open %s: %s' % (filename, err.strerror))
+        return None
+
+    val = 1
+    with f:
+        while True:
+            data = f.read(IOSIZE)
+            if not data:
+                break
+
+            val = zlib.adler32(data, val) & 0xffffffff
+
+    return '%08x' % val
 
 
 def cleanup_cache(filename):
@@ -829,7 +896,7 @@ if __name__ == '__main__':
         create_index()
 
         # create checksum file
-        create_checksum()
+        checksum(TAR_ARCHIVE)
 
         # dmget the next batch of files
         run_dmget_batch(TAR_VOLUME)

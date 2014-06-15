@@ -6,3 +6,4 @@ TODO
 * try determine # of MB/s
 * add option to regenerate index files
 * add option to regenerate chksum files
+* add option to verify chksum
