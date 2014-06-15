@@ -175,7 +175,9 @@ if __name__ == '__main__':
     get_options()
     init_cmd_table()
     if not server():
-        sys.exit(-1)
+        # error return
+        # note that exit code -1 means ssh could not connect to server
+        sys.exit(20)
 
 #   sys.exit(0)
 
