@@ -8,8 +8,9 @@
 
 list filemask|dir
 mkdir dir
-dmget file
-cat index|chksum
+dmget volume
+index volume.idx
+chksum volume.chksum
 version
 help
 
@@ -28,7 +29,7 @@ SERVER_HELLO = '%s %s hello' % (PROG, VERSION)
 MAX_LINE = 32 * 1024
 
 DMGET_BINARY = '/usr/bin/dmget'
-CMD_DMGET = '%s -n -q $FILENAME' % DMGET_BINARY
+CMD_DMGET_VOLUME = '%s -n -q' % DMGET_BINARY
 
 CMD_TABLE = None
 
@@ -110,11 +111,15 @@ def init_cmd_table():
 
     CMD_TABLE = {}
     CMD_TABLE['version'] = ServerCommand('version', cmd_version,
-        'version           Display version number')
+        'version                Display version number')
     CMD_TABLE['help'] = ServerCommand('help', cmd_help,
-        'help              Display this information')
+        'help                   Display this information')
     CMD_TABLE['dmget'] = ServerCommand('dmget', cmd_dmget,
-        'dmget filename    Request file from tape')
+        'dmget volume.tar       Request volume from tape')
+#    CMD_INDEX['index'] = ServerCommand('index', cmd_index,
+#        'index volume.idx       Display volume index')
+#    CMD_CHKSUM['chksum'] = ServerCommand('chksum', cmd_chksum,
+#        'chksum volume.chksum   Display volume checksum')
 
     # TODO add more commands
 
@@ -183,14 +188,25 @@ def cmd_help(arg):
     return True
 
 
-def cmd_dmget(filename):
+def cmd_dmget(volume):
     '''issue dmget request to get file from tape'''
 
-    if not os.path.isfile(filename):
-        error('%s: no such file' % filename)
+    if not sane_path(volume):
         return False
 
-    cmd_arr = make_cmd_arr(CMD_DMGET, {'$FILENAME': filename})
+    if not os.path.isfile(volume):
+        error('%s: no such file' % volume)
+        return False
+
+    cmd_arr = CMD_DMGET_VOLUME.split()
+    cmd_arr.append(volume)
+
+    # get the index file too
+    volume_idx = volume + '.idx'
+    if os.path.isfile(volume_idx):
+        cmd_arr.append(volume_idx)
+
+    debug('running %s' % ' '.join(cmd_arr))
     try:
         subprocess.call(cmd_arr, shell=False)
     except OSError as err:
@@ -200,6 +216,30 @@ def cmd_dmget(filename):
     # return code of dmget is ignored
     return True
 
+
+def sane_path(path):
+    '''check path for illegal constructs
+    Returns True is OK, False on error
+    '''
+
+    if not path:
+        error('no valid path given')
+        return False
+
+    if path[0] == os.sep:
+        error('absolute paths are not allowed')
+        return False
+
+    arr = os.path.split(path)
+    if os.pardir in arr:
+        error("illegal path component '..'")
+        return False
+
+    if path[0] == '~':
+        error("invalid character '~' in path")
+        return False
+
+    return True
 
 
 def usage():
