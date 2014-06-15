@@ -4,4 +4,4 @@ TODO
 * staging should verify the checksum, when possible
 * see FIXME
 * try determine # of MB/s
-* add serverside command server
+* use serverside command server
