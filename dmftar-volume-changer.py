@@ -587,13 +587,7 @@ def remote_copy_store_files(volume):
         # scp will have printed a message about this
         return False
 
-    # run remote dmput
-    cmd_arr = make_cmd_arr(CMD_REMOTE_DMPUT, {'$REMOTE': REMOTE})
-    cmd_arr.extend(filelist)
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    # ignore return value of dmput
-    subprocess.call(cmd_arr, shell=False)
+    # (remote) dmput will be issued later
 
     # on success, cleanup local cache
     cleanup_cache(volume)
@@ -862,12 +856,12 @@ if __name__ == '__main__':
         # dmget the next batch of files
         run_dmget_batch(TAR_VOLUME)
 
-        # dmput previous volume
-        run_dmput_volume(TAR_ARCHIVE)
-
         # store files on remote server
         if not remote_copy_store_files(TAR_ARCHIVE):
             sys.exit(-1)
+
+        # dmput volume
+        run_dmput_volume(TAR_ARCHIVE)
 
     elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         # dmget the next volume
