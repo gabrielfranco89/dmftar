@@ -26,8 +26,9 @@ It uses GNU tar and its multiple-volumes feature
 
 import os
 import sys
-import subprocess
 import getopt
+import subprocess
+import urllib
 import glob
 import re
 
@@ -50,6 +51,7 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '
 REMOTE = None
 CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -q --')
+CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
 CMD_REMOTE_MKDIR = '%s $REMOTE /bin/mkdir -m 0750 -p $DESTDIR' % CMD_RSH
 CMD_REMOTE_FIND = ('%s $REMOTE /usr/bin/find $DIR '
                    '-type f -name $NAME -print0' % CMD_RSH)
@@ -473,14 +475,26 @@ def remote_mkdir(dirname):
 
     # remote mkdir -p
     # because the destination dir has to exist
-    cmd_arr = make_cmd_arr(CMD_REMOTE_MKDIR, {'$REMOTE': REMOTE,
-                                              '$DESTDIR': dirname
-                                             })
+
+    cmd_arr = CMD_RSH.split()
+    cmd_arr.append(REMOTE)
+    cmd_arr.append(CMD_REMOTE_SERVER)
+
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
-    ret = subprocess.call(cmd_arr, shell=False)
-    if ret != 0:
-        # ssh will have printed a message about this
+    try:
+        proc = subprocess.Popen(cmd_arr, shell=False, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return False
+
+    input_str = 'mkdir ' + urllib.quote(dirname)
+    debug('remote server input: ' + input_str)
+    proc.communicate(input_str)
+    if proc.returncode != 0:
+        # error message will have been printed
         return False
 
     return True
