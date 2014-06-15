@@ -575,12 +575,22 @@ def volume_bynumber(volume, volnum):
         sys.exit(-1)
 
     name = arr.pop()
-    numbered_subdir = arr.pop()
+
+    # we don't need to have the numbered dir
+    # but do check that it's there
+    numbered_dir = arr.pop()
+    try:
+        _ = int(numbered_dir)
+    except ValueError:
+        # it's not a number
+        error("invalid volume '%s' (no numbered dir found)" % volume)
+        sys.exit(-1)
+
     arr.append('%04d' % (volnum / 1000))
 
     # note: volume must end with .tar or .tar-#
     try:
-        archive, ext = name.rsplit('.tar')
+        archive, _ = name.rsplit('.tar')
     except ValueError:
         error('invalid volume name: %s' % volume)
         sys.exit(-1)
@@ -634,12 +644,12 @@ def get_options():
         return
 
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'h', ['help', 'debug'])
+        opts, _ = getopt.getopt(sys.argv[1:], 'h', ['help', 'debug'])
     except getopt.GetoptError as reason:
         print '%s: %s' % (os.path.basename(sys.argv[0]), reason)
         sys.exit(1)
 
-    for opt, optarg in opts:
+    for opt, _ in opts:
         if opt in ('-h', '--help'):
             usage()
             sys.exit(1)
