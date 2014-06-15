@@ -6,10 +6,12 @@
 
 '''server handles serverside issues, like:
 
-list archive|mask
-mkdir dir
+list archive
+list0 archive
+mkdir archive
 count archive
 dmget volume
+dmput volume
 index volume
 chksum volume
 version
@@ -30,29 +32,30 @@ VERSION = '0.1'
 SERVER_HELLO = '%s %s hello' % (PROG, VERSION)
 MAX_LINE = 32 * 1024
 
-DMGET_BINARY = '/usr/bin/dmget'
-CMD_DMGET_VOLUME = '%s -n -q' % DMGET_BINARY
+CMD_DMGET = '/usr/bin/dmget -n -q'
+CMD_DMPUT = '/usr/bin/dmput -n'
 
 # recognize a volume file
 REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
 CMD_TABLE = None
+CMD_LIST = None
 
 
 class ServerCommand(object):
     '''defines server command'''
 
-    def __init__(self, cmd, func, help):
+    def __init__(self, cmd, func, help_text):
         '''initialize instance'''
 
-        self.cmd = cmd
+        self.cmd = cmd      # .cmd is unused, actually
         self.func = func
-        self.help = help
+        self.help_text = help_text
 
     def __str__(self):
         '''return string object'''
 
-        return self.help
+        return self.help_text
 
     def invoke(self, *args):
         '''execute command'''
@@ -112,7 +115,7 @@ def make_cmd_arr(cmd, symbols):
 def init_cmd_table():
     '''initialize CMD_TABLE'''
 
-    global CMD_TABLE
+    global CMD_TABLE, CMD_LIST
 
     CMD_TABLE = {}
     CMD_TABLE['version'] = ServerCommand('version', cmd_version,
@@ -120,7 +123,9 @@ def init_cmd_table():
     CMD_TABLE['help'] = ServerCommand('help', cmd_help,
         'help               Display this information')
     CMD_TABLE['dmget'] = ServerCommand('dmget', cmd_dmget,
-        'dmget volume.tar   Request volume from tape')
+        'dmget volume.tar   Request get volume from tape')
+    CMD_TABLE['dmput'] = ServerCommand('dmput', cmd_dmput,
+        'dmput volume.tar   Request put volume on tape')
     CMD_TABLE['index'] = ServerCommand('index', cmd_index,
         'index volume       Display volume index file')
     CMD_TABLE['chksum'] = ServerCommand('chksum', cmd_chksum,
@@ -129,8 +134,17 @@ def init_cmd_table():
         'count archive      Get volume count of archive')
     CMD_TABLE['mkdir'] = ServerCommand('mkdir', cmd_mkdir,
         'mkdir archive      Make archive directory')
+    CMD_TABLE['quit'] = ServerCommand('quit', cmd_quit,
+        'quit               Exit program')
 
     # TODO add more commands
+
+    # only used to pretty-print help text
+    CMD_LIST = ('help', 'count', 'index', 'chksum', 'mkdir',
+                'dmget', 'dmput', 'version', 'quit')
+
+    if len(CMD_TABLE) != len(CMD_LIST):
+        raise RuntimeError('bug: command missing somewhere')
 
 
 def server():
@@ -181,6 +195,15 @@ def server():
 
 ### command functions
 
+def cmd_help(arg):
+    '''display all commands'''
+
+    for cmd in CMD_LIST:
+        print CMD_TABLE[cmd]
+
+    return True
+
+
 def cmd_version(arg):
     '''print version number'''
 
@@ -188,17 +211,26 @@ def cmd_version(arg):
     return True
 
 
-def cmd_help(arg):
-    '''display all commands'''
+def cmd_quit(arg):
+    '''exit program'''
 
-    for cmd in CMD_TABLE:
-        print CMD_TABLE[cmd].help
-
-    return True
+    sys.exit(0)
 
 
 def cmd_dmget(volume):
     '''issue dmget request to get file from tape'''
+
+    return do_dmgetput(CMD_DMGET, volume)
+
+
+def cmd_dmput(volume):
+    '''issue dmput request to put file on tape'''
+
+    return do_dmgetput(CMD_DMPUT, volume)
+
+
+def do_dmgetput(cmd_getput, volume):
+    '''run either dmget or dmput for volume'''
 
     if not sane_path(volume):
         return False
@@ -207,22 +239,22 @@ def cmd_dmget(volume):
         error('%s: no such file' % volume)
         return False
 
-    cmd_arr = CMD_DMGET_VOLUME.split()
+    cmd_arr = cmd_getput.split()
     cmd_arr.append(volume)
 
-    # get the index file too
+    # the index file too
     volume_idx = volume + '.idx'
     if os.path.isfile(volume_idx):
         cmd_arr.append(volume_idx)
 
     debug('running %s' % ' '.join(cmd_arr))
     try:
+        # return code of dmget/dmput is ignored
         subprocess.call(cmd_arr, shell=False)
     except OSError as err:
         error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
         return False
 
-    # return code of dmget is ignored
     return True
 
 
