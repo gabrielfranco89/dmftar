@@ -6,8 +6,9 @@
 
 '''server handles serverside issues, like:
 
-list filemask|dir
+list archive|mask
 mkdir dir
+count archive
 dmget volume
 index volume
 chksum volume
@@ -22,6 +23,7 @@ import sys
 import getopt
 import urllib
 import subprocess
+import re
 
 PROG = 'dmftar-server'
 VERSION = '0.1'
@@ -30,6 +32,9 @@ MAX_LINE = 32 * 1024
 
 DMGET_BINARY = '/usr/bin/dmget'
 CMD_DMGET_VOLUME = '%s -n -q' % DMGET_BINARY
+
+# recognize a volume file
+REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
 CMD_TABLE = None
 
@@ -120,6 +125,8 @@ def init_cmd_table():
         'index volume       Display volume index file')
     CMD_TABLE['chksum'] = ServerCommand('chksum', cmd_chksum,
         'chksum volume      Display volume checksum file')
+    CMD_TABLE['count'] = ServerCommand('count', cmd_count,
+        'count archive      Get volume count of archive')
 
     # TODO add more commands
 
@@ -233,6 +240,71 @@ def cmd_chksum(volume):
         return False
 
     return cat_file(volume + '.chksum')
+
+
+def cmd_count(archive):
+    '''display volume count for archive'''
+
+    if not sane_path(archive):
+        return False
+
+    if not os.path.isdir(archive):
+        error('%s: no such directory' % archive)
+        return False
+
+    if not os.path.isdir(os.path.join(archive, '0000')):
+        error('%s: not an archive directory' % archive)
+        return False
+
+    # we don't use 'find | wc -l' because it's slow for large archives
+    # try find the highest numbered subdir in archive
+    try:
+        subdirs = os.listdir(archive)
+    except OSError as err:
+        error('failed to list %s: %s' % (archive, err.strerror))
+        return False
+
+    sub = 0
+    for dirname in subdirs:
+        try:
+            num = int(dirname)
+        except ValueError:
+            continue
+
+        if num > sub:
+            sub = num
+
+    # sub is highest numbered subdir under archive/
+    archive_subdir = os.path.join(archive, '%04d' % sub)
+    try:
+        files = os.listdir(archive_subdir)
+    except OSError as err:
+        error('failed to list %s: %s' % (archive_subdir, err.strerror))
+        return False
+
+    prog = re.compile(REGEX_VOLUME)
+
+    highest = 0
+    for filename in files:
+        m = prog.search(filename)
+        if m is None:
+            continue
+
+        _, num = m.groups()
+        if num is None:
+            num = 1
+
+        if num > highest:
+            highest = num
+
+    if highest < 1:
+        error('%s: no volumes found' % archive)
+        return False
+
+    # volume count equals the highest volume number
+    print highest
+
+    return True
 
 
 def cat_file(filename):
