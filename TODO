@@ -4,9 +4,5 @@ TODO
 * staging should verify the checksum, when possible
 * see FIXMEs
 * try determine # of MB/s
-* use serverside command server
-  - in volume-changer: dmput/dmget
-  - remote extracts
-
 * add option to regenerate index files
 * add option to regenerate chksum files
