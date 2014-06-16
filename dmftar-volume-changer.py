@@ -576,7 +576,9 @@ def remote_copy_stage_bynumber(volnum):
         # list command only stages the index file
         filelist = [volume + '.idx',]
     else:
-        filelist = [volume, volume + '.idx', volume + '.chksum']
+        filelist = [volume, volume + '.idx']
+        if not OPT_NO_CHKSUM:
+            filelist.append(volume + '.chksum')
 
     # stage files into dstdir directory
     dstdir = os.path.dirname(volume)
