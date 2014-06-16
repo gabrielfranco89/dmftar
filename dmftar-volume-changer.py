@@ -143,13 +143,35 @@ class Archive(object):
             self.remote = None
         debug('archive.remote = %s' % self.remote)
 
-    def volume_bynumber(self, num):
-        '''Returns Volume object, with given seq number'''
+    def mkdir(self):
+        '''make archive directory'''
+
+        dstdir = '%s' % self
+        if not os.path.exists(dstdir):
+            try:
+                os.makedirs(dstdir, 0750)
+            except OSError as err:
+                error('failed to create dir %s: %s' % (dstdir, err.strerror))
+                return False
+
+        return True
+
+    def volume_bynumber(self, num, local=False):
+        '''Returns Volume object, with given seq number
+        or Returns RemoteVolume object when REMOTE is set
+        '''
+
+        if num <= 0:
+            return None
 
         if num > self.num_volumes:
             return None
 
-        v = Volume(self)
+        if local or self.remote is None:
+            v = Volume(self)
+        else:
+            v = RemoteVolume(self)
+
         v.number = num
         return v
 
@@ -200,6 +222,137 @@ class Volume(object):
             fatal('invalid value in TAR_VOLUME environment variable')
 
         debug('volume.number = %d' % self.number)
+
+    def mkdir(self):
+        '''make directory where to put this volume'''
+
+        dstdir = os.path.dirname('%s' % self)
+        if not os.path.exists(dstdir):
+            try:
+                os.makedirs(dstdir, 0750)
+            except OSError as err:
+                error('failed to create dir %s: %s' % (dstdir, err.strerror))
+                return False
+
+        return True
+
+    def stage(self):
+        '''get files here
+        Returns True on success, False on error
+        '''
+
+        if not self.dmget():
+            return False
+
+        return True
+
+    def dmget(self):
+        '''get files from tape
+        Returns True on success, False on error
+        '''
+
+        # TODO implement method Volume.dmget()
+        return True
+
+    def cleanup_cache(self):
+        '''delete caches'''
+
+        # this is a no-op for local volumes
+        pass
+
+
+class RemoteVolume(Volume):
+    '''represents a remote volume in a remote archive'''
+
+    def __init__(self, archive):
+        '''initialise instance'''
+
+        super(RemoteVolume, self).__init__(archive)
+
+    def stage(self):
+        '''get files here
+        Returns True on success, False on error
+        '''
+
+        if not self.dmget():
+            return False
+
+        if not self.remote_copy_stage():
+            return False
+
+        return True
+
+    def dmget(self):
+        '''issue remote dmget command
+        Returns True on success, False on error
+        '''
+
+        _, ret = remote_cmd('dmget %s' % self)
+        return ret
+
+    def remote_copy_stage(self):
+        '''run remote-copy-cmd to copy files to here
+        Returns True on success, False on error
+        '''
+
+        filename = '%s' % self
+
+        if TAR_SUBCOMMAND == '-t':
+            # list command only stages the index file
+            filelist = [filename + '.idx',]
+        else:
+            filelist = [filename, filename + '.idx']
+            if not OPT_NO_CHKSUM:
+                filelist.append(filename + '.chksum')
+
+        # make sure directory exists
+        if not self.mkdir():
+            return False
+
+        # make command array
+        if OPT_QUIET:
+            opt_q = '-q'
+        else:
+            opt_q = ''
+
+        cmd_arr = CMD_RCP.replace('$QUIET', opt_q).split()
+        for filename in filelist:
+            cmd_arr.append(self.archive.remote + ':' + filename)
+
+        dstdir = os.path.dirname('%s' % self)
+        cmd_arr.append(dstdir)      # copy files to dstdir
+        debug('running ' + ' '.join(cmd_arr))
+        sys.stdout.flush()
+        # run remote copy
+        ret = subprocess.call(cmd_arr, shell=False)
+        if ret != 0:
+            # scp will have printed a message about this
+            debug('remote-copy error code: %d' % ret)
+            return False
+
+        return True
+
+    def cleanup_cache(self):
+        '''delete local cache'''
+
+        if TAR_SUBCOMMAND == '-d':
+            # download files; keep cache
+            return
+
+        filename = '%s' % self
+        debug('cleanup cache: deleting %s' % filename)
+        try:
+            os.unlink(filename)
+        except OSError:
+            # silently ignore any errors
+            pass
+        else:
+            # try cleanup directory
+            try:
+                os.rmdir(os.path.dirname(filename))
+            except OSError:
+                # silently ignore if dir can't be removed now
+                pass
 
 
 def stdout(msg):
@@ -1044,10 +1197,10 @@ if __name__ == '__main__':
     # make dirname, volume name from vars
     make_names()
 
-    a = Archive()
-    a.init_environ()
-    v = Volume(a)
-    v.init_environ()
+    arch = Archive()
+    arch.init_environ()
+    vol = Volume(arch)
+    vol.init_environ()
 
     # if creating an archive ...
     if TAR_SUBCOMMAND == '-c':
@@ -1068,20 +1221,26 @@ if __name__ == '__main__':
         run_dmput_volume(TAR_ARCHIVE)
 
     elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
-        # dmget the next volume
+        # already dmget the next volume
         # it's running ahead of tar
-        run_dmget_volume_bynumber(TAR_VOLUME + 1)
+        vol = arch.volume_bynumber(TAR_VOLUME + 1)
+        if not vol is None:
+            vol.dmget()
 
-        if not remote_copy_stage_bynumber(TAR_VOLUME):
-            sys.exit(-1)
+        # get volume
+        vol = arch.volume_bynumber(TAR_VOLUME)
+        if not vol is None:
+            if not vol.stage():
+                sys.exit(-1)
 
         # verify checksum
         if not verify_chksum(volume_bynumber(TAR_VOLUME)):
             sys.exit(-1)
 
         # on success, cleanup local cache
-        if TAR_VOLUME >= 2:
-            cleanup_cache(volume_bynumber(TAR_VOLUME - 1))
+        vol = arch.volumbe_bynumber(TAR_VOLUME - 1)
+        if not vol is None:
+            vol.cleanup_cache()
 
     # tell 'tar' name of next volume
     if not switch_next_volume():
