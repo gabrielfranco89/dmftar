@@ -61,10 +61,6 @@ TAR_ARCHIVE = None
 TAR_VOLUME = -1
 TAR_FD = -1
 
-TMPDIR = None
-# status file contains name of "last" processed volume
-STATUS_FILE = None
-
 
 class Checksum(object):
     '''represents a checksum of a file
@@ -203,6 +199,8 @@ class Archive(object):
         self.path = ''
         self.num_volumes = 0
         self.remote = None
+        self.tmpdir = None
+        self.status_file = None
 
     def __str__(self):
         '''Returns string object: archive directory'''
@@ -233,6 +231,14 @@ class Archive(object):
             _ = int(numbered_dir)
         except ValueError:
             fatal('invalid path in TAR_ARCHIVE environment variable')
+
+        # set tmpdir
+        self.tmpdir = os.path.join(os.sep.join(arr), 'tmp')
+        debug('archive.tmpdir = %s' % self.tmpdir)
+
+        # set status_file filename
+        self.status_file = os.path.join(self.tmpdir, 'status')
+        debug('archive.status_file = %s' % self.status_file)
 
         # get the archive name
         name = arr.pop(0)
@@ -513,7 +519,8 @@ class Volume(object):
             return True
 
         # get the batch file
-        filename = os.path.join(TMPDIR, TEMPFILE + '%d' % self.number)
+        filename = os.path.join(self.archive.tmpdir,
+                                TEMPFILE + '%d' % self.number)
         if not os.path.isfile(filename):
             # no such file
             # pretend it's OK, this is no hard error
@@ -649,6 +656,20 @@ class Volume(object):
             return False
 
         return True
+
+    def update_status(self):
+        '''write TAR_xxx variables to status file'''
+
+        try:
+            f = open(self.archive.status_file, 'w+b')
+        except IOError as err:
+            fatal('failed to write %s: %s' % (self.archive.status_file,
+                                              err.sterror))
+        with f:
+            f.write('TAR_SUBCOMMAND %s\x00'
+                    'TAR_ARCHIVE %s\x00'
+                    'TAR_VOLUME %d\x00' % (TAR_SUBCOMMAND, '%s' % self,
+                                           self.number))
 
 
 class RemoteVolume(Volume):
@@ -939,49 +960,18 @@ def get_vars():
     return True
 
 
-def make_names():
-    '''make name of tmpdir and statusfile from TAR_ARCHIVE'''
-
-    global TMPDIR, STATUS_FILE
-
-    arr = TAR_ARCHIVE.split(os.sep)
-    if not arr:
-        error("TAR_ARCHIVE has invalid name '%s'" % TAR_ARCHIVE)
-        sys.exit(-1)
-
-    # take off volume name
-    _ = arr.pop()
-
-    # we don't need to have the numbered dir
-    # but do check that it's there
-    numbered_dir = arr.pop()
-    try:
-        _ = int(numbered_dir)
-    except ValueError:
-        # it's not a number
-        error("TAR_ARCHIVE has invalid name '%s' (no numbered dir found)" %
-              TAR_ARCHIVE)
-        sys.exit(-1)
-
-    TMPDIR = os.path.join(os.sep.join(arr), 'tmp')
-    STATUS_FILE = os.path.join(TMPDIR, 'status')
-
-    debug('TMPDIR = ' + TMPDIR)
-    debug('STATUS_FILE = ' + STATUS_FILE)
-
-
 def tell_tar(volume):
     '''tell tar name of next volume
     Returns True on success, False on error
     '''
 
-    if vol is None:
+    if volume is None:
         # this is not an error;
         # can happen at the end of a run, no more volumes
         return True
 
     # write status of next volume to status file
-    update_status(volume)
+    volume.update_status()
 
     if TAR_FD < 0:
         # no running tar, probably dmftar is just using us
@@ -1005,33 +995,10 @@ def tell_tar(volume):
     return True
 
 
-def update_status(volume):
-    '''write TAR_xxx variables to status file'''
-
-    if volume is None:
-        # this is not an error;
-        # can happen at end of run, no more volumes
-        return
-
-    try:
-        f = open(STATUS_FILE, 'w+b')
-    except IOError as err:
-        fatal('failed to write %s: %s' % (STATUS_FILE, err.sterror))
-
-    with f:
-        f.write('TAR_SUBCOMMAND %s\x00'
-                'TAR_ARCHIVE %s\x00'
-                'TAR_VOLUME %d\x00' % (TAR_SUBCOMMAND, '%s' % volume,
-                                       volume.number))
-
-
 
 if __name__ == '__main__':
     if not get_vars():
         sys.exit(-1)
-
-    # make dirname, volume name from vars
-    make_names()
 
     arch = Archive()
     arch.init_environ()

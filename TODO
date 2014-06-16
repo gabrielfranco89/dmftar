@@ -1,5 +1,4 @@
 TODO
-* code cleanup: make branch, break code into modules
 * dmftar shell script launches dmftar main program
 * try determine # of MB/s
 * add option to regenerate index files
@@ -9,3 +8,9 @@ TODO
 * option --keep-cache
 * add to existing archive
 * add/remove ssh key
+
+* code cleanup: make modules
+* code cleanup: rewrite dmftar.py to use Archive+Volume classes
+
+* FIXME RemoteVolume.stage() should stage next volume
+* FIXME solve it by pre-staging the first volume
