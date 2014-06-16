@@ -400,15 +400,49 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        # TODO implement method Volume.dmget()
-        return True
+        return self._dmputget(CMD_DMGET)
 
     def dmput(self):
         '''put files to tape
         Returns True on success, False on error
         '''
 
-        # TODO implement method Volume.dmput()
+        return self._dmputget(CMD_DMPUT)
+
+    def _dmputget(self, cmd_putget):
+        '''dmput or dmget a volume + index file
+        Returns True on success, False on error
+        '''
+
+        filename = '%s' % self
+        if not os.path.isfile(filename):
+            error('no such file: %s' % filename)
+            return False
+
+        cmd_arr = cmd_putget.split()
+        cmd_arr.append(filename)
+
+        if not os.access(cmd_arr[0], os.X_OK):
+            # dmget/dmput command not found
+            # pretend it's OK
+            debug('%s: command not found' % cmd_arr[0])
+            return True
+
+        # the index file too
+        filename_idx = filename + '.idx'
+        if os.path.isfile(filename_idx):
+            cmd_arr.append(filename_idx)
+
+        # NB. the checksum file is too small to be migrated by DMF
+
+        debug('running %s' % ' '.join(cmd_arr))
+        try:
+            # return code of dmget/dmput is ignored
+            subprocess.call(cmd_arr, shell=False)
+        except OSError as err:
+            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            return False
+
         return True
 
     def dmget_batch(self):
