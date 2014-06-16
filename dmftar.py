@@ -106,6 +106,7 @@ VOLUME_SIZE = DEFAULT_VOLUME_SIZE
 TAR_SUBCOMMAND = None
 OPT_VERBOSE = False
 OPT_QUIET = False
+OPT_NO_CHKSUM = False
 OPT_DEBUG = False
 TAR_OPTIONS = ''
 
@@ -1373,6 +1374,7 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
       --tar=BINARY        Set path to GNU tar binary (default is '%s')
   -v, --verbose           Show verbose output
   -q, --quiet             Suppress informational messages
+      --no-chksum         Skip all checksumming
       --debug             Show debug output''' %
            (PROG,
             PROG,
@@ -1387,6 +1389,7 @@ def get_options():
     global TAR_SUBCOMMAND, OPT_VERBOSE, OPT_QUIET, OPT_DEBUG
     global TAR_OPTIONS, VOLUME_SIZE
     global SRCDIR, DSTDIR, TMPDIR, VOLUME_CHANGER, TAR_BINARY
+    global OPT_NO_CHKSUM
 
     if len(sys.argv) <= 1:
         usage()
@@ -1396,7 +1399,8 @@ def get_options():
         opts, args = getopt.getopt(sys.argv[1:], 'hctxdo:L:vq',
                                    ['help', 'create', 'list', 'extract',
                                     'download', 'options=', 'tape-length=',
-                                    'tar=', 'verbose', 'quiet', 'debug'])
+                                    'tar=', 'verbose', 'quiet', 'no-chksum',
+                                    'debug'])
     except getopt.GetoptError as reason:
         print '%s: %s' % (PROG, reason)
         sys.exit(1)
@@ -1479,6 +1483,12 @@ def get_options():
             os.environ['DMFTAR_QUIET'] = '1'
             continue
 
+        if opt == '--no-chksum':
+            OPT_NO_CHKSUM = True
+            # pass it on to volume-changer via environment variable
+            os.environ['DMFTAR_NO_CHKSUM'] = '1'
+            continue
+
         if opt == '--debug':
             OPT_DEBUG = True
             # pass it on to volume-changer via environment variable
@@ -1493,7 +1503,7 @@ def get_options():
 
     if not args:
         print ('''usage: %s -c [options] DIR/ [[USER@]REMOTE:]
-or:    %s -t|-x [options]   [[USER@]REMOTE:]DIR%s/
+or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
 ''' % (PROG,
        PROG, EXTENSION))
         sys.exit(1)
