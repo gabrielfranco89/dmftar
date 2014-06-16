@@ -9,8 +9,8 @@ TODO
 * add to existing archive
 * add/remove ssh key
 
-* code cleanup: make modules
 * code cleanup: rewrite dmftar.py to use Archive+Volume classes
+* code cleanup: make modules
 
 * FIXME RemoteVolume.stage() should stage next volume
 * FIXME solve it by pre-staging the first volume
