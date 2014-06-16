@@ -1372,9 +1372,9 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
   -L, --tape-length=SIZE  Set volume size (default is '%s')
   -o, --options=OPTIONS   Pass extra options to 'tar'
       --tar=BINARY        Set path to GNU tar binary (default is '%s')
+      --no-chksum         Skip all checksumming
   -v, --verbose           Show verbose output
   -q, --quiet             Suppress informational messages
-      --no-chksum         Skip all checksumming
       --debug             Show debug output''' %
            (PROG,
             PROG,
@@ -1399,8 +1399,8 @@ def get_options():
         opts, args = getopt.getopt(sys.argv[1:], 'hctxdo:L:vq',
                                    ['help', 'create', 'list', 'extract',
                                     'download', 'options=', 'tape-length=',
-                                    'tar=', 'verbose', 'quiet', 'no-chksum',
-                                    'debug'])
+                                    'tar=', 'no-chksum',
+                                    'verbose', 'quiet', 'debug'])
     except getopt.GetoptError as reason:
         print '%s: %s' % (PROG, reason)
         sys.exit(1)
@@ -1473,6 +1473,12 @@ def get_options():
             os.environ['DMFTAR_BINARY'] = TAR_BINARY
             continue
 
+        if opt == '--no-chksum':
+            OPT_NO_CHKSUM = True
+            # pass it on to volume-changer via environment variable
+            os.environ['DMFTAR_NO_CHKSUM'] = '1'
+            continue
+
         if opt in ('-v', '--verbose'):
             OPT_VERBOSE = True
             continue
@@ -1481,12 +1487,6 @@ def get_options():
             OPT_QUIET = True
             # pass it on to volume-changer via environment variable
             os.environ['DMFTAR_QUIET'] = '1'
-            continue
-
-        if opt == '--no-chksum':
-            OPT_NO_CHKSUM = True
-            # pass it on to volume-changer via environment variable
-            os.environ['DMFTAR_NO_CHKSUM'] = '1'
             continue
 
         if opt == '--debug':
