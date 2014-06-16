@@ -56,7 +56,7 @@ IOSIZE = 4 * 1024 * 1024
 
 OPT_DEBUG = False
 OPT_QUIET = False
-
+OPT_NO_CHKSUM = False
 NUM_VOLUMES = 0
 
 # passed as environment vars by GNU 'tar'
@@ -111,7 +111,8 @@ def get_vars():
     '''
 
     global TAR_SUBCOMMAND, TAR_ARCHIVE, TAR_VOLUME, TAR_FD
-    global TAR_BINARY, OPT_DEBUG, OPT_QUIET, REMOTE, NUM_VOLUMES
+    global TAR_BINARY, OPT_DEBUG, OPT_QUIET, OPT_NO_CHKSUM
+    global REMOTE, NUM_VOLUMES
 
     errs = 0
     for var in VARS:
@@ -163,6 +164,13 @@ def get_vars():
     try:
         if os.environ['DMFTAR_QUIET'] in ('1', 'yes', 'on', 'true'):
             OPT_QUIET = True
+    except KeyError:
+        pass
+
+    # try setting no-checksum mode
+    try:
+        if os.environ['DMFTAR_NO_CHKSUM'] in ('1', 'yes', 'on', 'true'):
+            OPT_NO_CHKSUM = True
     except KeyError:
         pass
 
@@ -483,6 +491,10 @@ def checksum(volume):
     Returns True on success, False on error
     '''
 
+    if OPT_NO_CHKSUM:
+        # skip checksumming because cmd-line option --no-chksum
+        return True
+
     stdout('checksumming volume #%d' % volume_number(volume))
     return create_chksum(volume)
 
@@ -564,7 +576,9 @@ def remote_copy_stage_bynumber(volnum):
         # list command only stages the index file
         filelist = [volume + '.idx',]
     else:
-        filelist = [volume, volume + '.idx', volume + '.chksum']
+        filelist = [volume, volume + '.idx']
+        if not OPT_NO_CHKSUM:
+            filelist.append(volume + '.chksum')
 
     # stage files into dstdir directory
     dstdir = os.path.dirname(volume)
@@ -598,6 +612,10 @@ def remote_copy_stage_bynumber(volnum):
 
 def verify_chksum(volume):
     '''verify checksum of volume'''
+
+    if OPT_NO_CHKSUM:
+        # skip checksumming because cmd-line option --no-chksum
+        return True
 
     chksum1 = load_chksum(volume)
     if not chksum1:
