@@ -311,6 +311,65 @@ class Archive(object):
         return os.path.join('%s' % self, '%04d' % (num / 1000),
                             self.name + '.tar-%d' % num)
 
+    def remote_cmd(self, cmd):
+        '''issue a remote command
+        The command is handled by dmftar-server
+
+        Returns pair: output, ok_boolean
+        '''
+
+        debug('issue remote cmd: ' + cmd)
+        if self.remote is None:
+            fatal('Archive.remote is None')
+
+        cmd_arr = CMD_RSH.split()
+        cmd_arr.append(self.remote)
+        cmd_arr.append(CMD_REMOTE_SERVER)
+        if OPT_DEBUG:
+            cmd_arr.append('--debug')
+
+        debug('running ' + ' '.join(cmd_arr))
+        sys.stdout.flush()
+        try:
+            proc = subprocess.Popen(cmd_arr, shell=False,
+                                    stdin=subprocess.PIPE,
+                                    stdout=subprocess.PIPE)
+        except OSError as err:
+            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            return None, False
+
+        # URI encode the command argument (if any)
+        arr = cmd.split(' ', 1)
+        if len(arr) > 1:
+            input_str = arr[0] + ' ' + urllib.quote(arr[1])
+        else:
+            input_str = arr[0]
+
+        debug('URI encoded remote cmd = ' + input_str)
+        output, _ = proc.communicate(input_str)
+
+        # server greeted us with a line; strip it
+        arr = output.split('\n', 1)
+        if len(arr) == 1:
+            greeting = arr[0]
+            output = ''
+        else:
+            greeting = arr[0]
+            output = arr[1]
+
+        # greeting must be "dmftar-server <version>"
+        arr = greeting.split(' ', 1)
+        if arr[0] != SERVER_IDENT:
+            debug('server responded: ' + greeting)
+            error('invalid server response')
+            return None, False
+
+        if proc.returncode != 0:
+            # error message will have been printed
+            return output, False
+
+        return output, True
+
 
 class Volume(object):
     '''represents a single volume in an archive'''
@@ -610,7 +669,7 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmget
-        _, ret = remote_cmd('dmget %s' % self)
+        _, ret = self.archive.remote_cmd('dmget %s' % self)
         if not ret:
             return False
 
@@ -631,7 +690,7 @@ class RemoteVolume(Volume):
             return False
 
         # issue remote dmput
-        _, ret = remote_cmd('dmput %s' % self)
+        _, ret = self.archive.remote_cmd('dmput %s' % self)
         return ret
 
     def remote_copy_stage(self):
@@ -700,7 +759,7 @@ class RemoteVolume(Volume):
         dstdir = os.path.dirname(filename)
         # remote mkdir -p
         # because the destination dir has to exist
-        _, ret = remote_cmd('mkdir ' + dstdir)
+        _, ret = self.archive.remote_cmd('mkdir ' + dstdir)
         if not ret:
             # error message already printed
             return False
@@ -964,65 +1023,6 @@ def update_status(volume):
                 'TAR_ARCHIVE %s\x00'
                 'TAR_VOLUME %d\x00' % (TAR_SUBCOMMAND, '%s' % volume,
                                        volume.number))
-
-
-def remote_cmd(cmd):
-    '''issue a remote command
-    The command is handled by dmftar-server
-
-    Returns pair: output, ok_boolean
-    '''
-
-    if REMOTE is None:
-        # there is no remote involved;
-        # it's OK
-        return '', True
-
-    cmd_arr = CMD_RSH.split()
-    cmd_arr.append(REMOTE)
-    cmd_arr.append(CMD_REMOTE_SERVER)
-    if OPT_DEBUG:
-        cmd_arr.append('--debug')
-
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-        return None, False
-
-    # URI encode the command argument (if any)
-    arr = cmd.split(' ', 1)
-    if len(arr) > 1:
-        input_str = arr[0] + ' ' + urllib.quote(arr[1])
-    else:
-        input_str = arr[0]
-
-    debug('remote cmd = ' + input_str)
-    output, _ = proc.communicate(input_str)
-
-    # server greeted us with a line; strip it
-    arr = output.split('\n', 1)
-    if len(arr) == 1:
-        greeting = arr[0]
-        output = ''
-    else:
-        greeting = arr[0]
-        output = arr[1]
-
-    # greeting must be "dmftar-server <version>"
-    arr = greeting.split(' ', 1)
-    if arr[0] != SERVER_IDENT:
-        error('invalid server response')
-        return None, False
-
-    if proc.returncode != 0:
-        # error message will have been printed
-        return output, False
-
-    return output, True
 
 
 
