@@ -79,16 +79,78 @@ class Archive(object):
         self.name = 'x'
         self.path = ''
         self.num_volumes = 0
+        self.remote = None
 
     def __str__(self):
         '''Returns string object: archive directory'''
 
         return os.path.join(self.path, self.name + EXTENSION)
 
+    def init_environ(self):
+        '''initialise from environment variables'''
+
+        try:
+            tar_archive = os.environ['TAR_ARCHIVE']
+        except KeyError:
+            fatal('TAR_ARCHIVE is missing from environment')
+        debug('TAR_ARCHIVE = %s' % tar_archive)
+
+        # go get 'name' part from TAR_ARCHIVE
+        arr = tar_archive.split(os.sep)
+        if len(arr) < 3:
+            fatal('invalid path in TAR_ARCHIVE environment variable')
+
+        # discard last filename
+        _ = arr.pop()
+
+        # we don't need the numbered dir path component,
+        # but check that it's there
+        numbered_dir = arr.pop()
+        try:
+            _ = int(numbered_dir)
+        except ValueError:
+            fatal('invalid path in TAR_ARCHIVE environment variable')
+
+        # get the archive name
+        name = arr.pop(0)
+        if len(name) <= EXTENSION_LEN:
+            fatal('invalid path in TAR_ARCHIVE environment variable')
+        self.name = name[:-EXTENSION_LEN]
+        debug('archive.name = %s' % self.name)
+
+        # any leading part left => archive path
+        if len(arr) > 0:
+            self.path = os.sep.join(arr)
+        else:
+            self.path = ''
+        debug('archive.path = %s' % self.path)
+
+        # set number of volumes (if available)
+        if 'DMFTAR_NUMVOLS' in os.environ:
+            try:
+                self.num_volumes = int(os.environ['DMFTAR_NUMVOLS'])
+            except ValueError:
+                fatal("invalid value for DMFTAR_NUMVOLS: '%s'" %
+                      os.environ['DMFTAR_NUMVOLS'])
+        else:
+            self.num_volumes = 0
+        debug('archive.num_volumes = %d' % self.num_volumes)
+
+        # set remote
+        if 'DMFTAR_REMOTE' in os.environ:
+            self.remote = os.environ['DMFTAR_REMOTE']
+        else:
+            self.remote = None
+        debug('archive.remote = %s' % self.remote)
+
     def volume_bynumber(self, num):
         '''Returns Volume object, with given seq number'''
 
+        if num > self.num_volumes:
+            return None
+
         v = Volume(self)
+        v.number = num
         return v
 
     def volume_filename(self, num):
@@ -116,6 +178,28 @@ class Volume(object):
 
         return self.archive.volume_filename(self.number)
 
+    def init_environ(self):
+        '''initialise from environment variables'''
+
+        # TAR_ARCHIVE is path to current volume
+        # TAR_VOLUME is number of _next_ volume
+        # so we take TAR_VOLUME - 1
+
+        try:
+            tar_volume = os.environ['TAR_VOLUME']
+        except KeyError:
+            fatal('TAR_VOLUME is missing from environment')
+        debug('TAR_VOLUME = %s' % TAR_VOLUME)
+
+        try:
+            self.number = int(tar_volume) - 1
+        except ValueError:
+            fatal('invalid value in TAR_VOLUME environment variable')
+
+        if self.number < 1:
+            fatal('invalid value in TAR_VOLUME environment variable')
+
+        debug('volume.number = %d' % self.number)
 
 
 def stdout(msg):
@@ -144,6 +228,13 @@ def error(msg):
     '''print error message'''
 
     stderr(PROG + ': error: ' + msg)
+
+
+def fatal(msg):
+    '''print fatal error message and exit'''
+
+    stderr('\n\n' + PROG + ': fatal: ' + msg + '\n')
+    sys.exit(-1)
 
 
 def debug(msg):
@@ -954,12 +1045,9 @@ if __name__ == '__main__':
     make_names()
 
     a = Archive()
+    a.init_environ()
     v = Volume(a)
-    debug('volume #%d = %s' % (v.number, v))
-    v.number = 10
-    debug('volume #%d = %s' % (v.number, v))
-    v.number = 12345
-    debug('volume #%d = %s' % (v.number, v))
+    v.init_environ()
 
     # if creating an archive ...
     if TAR_SUBCOMMAND == '-c':
