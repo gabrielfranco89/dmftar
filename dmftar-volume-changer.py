@@ -966,30 +966,6 @@ def update_status(volume):
                                        volume.number))
 
 
-
-def make_cmd_arr(cmd, symbols):
-    '''make array with command + arguments for subprocess calls
-    Symbols is a dict like: symbols[var] => value
-    Substitutes value in place of variable
-    Returns the array
-    '''
-
-    # subst symbol in command line
-    # it's done this way to prevent probs with spaces in filenames
-    cmd_arr = []
-    for part in cmd.split():
-        for symbol in symbols:
-            if symbol in part:
-                part = part.replace(symbol, symbols[symbol])
-
-        if not part:
-            continue
-
-        cmd_arr.append(part)
-
-    return cmd_arr
-
-
 def remote_cmd(cmd):
     '''issue a remote command
     The command is handled by dmftar-server
