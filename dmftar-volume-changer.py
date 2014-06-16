@@ -161,11 +161,14 @@ class Archive(object):
         or Returns RemoteVolume object when REMOTE is set
         '''
 
-        if num <= 0:
-            return None
+        if TAR_SUBCOMMAND != '-c':
+            # when not creating a new archive, disallow erroneous
+            # volume numbers
+            if num <= 0:
+                return None
 
-        if num > self.num_volumes:
-            return None
+            if num > self.num_volumes:
+                return None
 
         if local or self.remote is None:
             v = Volume(self)
@@ -485,21 +488,23 @@ def get_vars():
     return True
 
 
-def switch_next_volume():
-    '''switch to next volume
+def tell_tar(vol):
+    '''tell tar name of next volume
     Returns True on success, False on error
     '''
 
+    # write status of next volume to status file
+    update_status(vol)
+
     if TAR_FD < 0:
-        # no running tar, probably dmftar is about to finish
-        # so it's OK
+        # no running tar, probably dmftar is just using us
+        # it's OK
         return True
 
-    name = next_volume_name()
-    if not name:
+    if vol is None:
         return False
 
-    stdout('switching to volume #%d' % volume_number(name))
+    stdout('switching to volume #%d' % vol.number)
 
     # write name to TAR_FD
     # I do it like this because os.write() may return a short write count
@@ -511,45 +516,9 @@ def switch_next_volume():
         return False
 
     with f:
-        f.write(name)
+        f.write('%s' % vol)
 
     return True
-
-
-def next_volume_name():
-    '''Returns the name of the next volume'''
-
-    volnum = volume_number(TAR_ARCHIVE)
-    next_volume = volume_bynumber(volnum + 1)
-
-    debug('next_volume = ' + next_volume)
-
-    # only actually _create_ the subdir if we are creating new .tar files
-    # the 'list' and 'extract' options do not create new subdirs here
-    if TAR_SUBCOMMAND == '-c':
-        dirname = os.path.dirname(next_volume)
-        if not os.path.exists(dirname):
-            debug('mkdir ' + dirname)
-            try:
-                os.makedirs(dirname, 0750)
-            except OSError as err:
-                error("failed to create dir %s: %s" % (dirname, err.strerror))
-                sys.exit(-1)
-
-        elif not os.path.isdir(dirname):
-            error('not a directory: %s' % dirname)
-            sys.exit(-1)
-
-        # remote mkdir
-        _, ret = remote_cmd('mkdir ' + dirname)
-        if not ret:
-            # error message already printed
-            sys.exit(-1)
-
-    # write next_volume to status file
-    update_status(next_volume)
-
-    return next_volume
 
 
 def make_names():
@@ -583,20 +552,22 @@ def make_names():
     debug('STATUS_FILE = ' + STATUS_FILE)
 
 
-def update_status(filename):
+def update_status(vol):
     '''write TAR_xxx variables to status file'''
+
+    if vol is None:
+        return
 
     try:
         f = open(STATUS_FILE, 'w+b')
     except IOError as err:
-        error('failed to write %s: %s' % (STATUS_FILE, err.sterror))
-        sys.exit(-1)
+        fatal('failed to write %s: %s' % (STATUS_FILE, err.sterror))
 
     with f:
         f.write('TAR_SUBCOMMAND %s\x00'
                 'TAR_ARCHIVE %s\x00'
-                'TAR_VOLUME %d\x00' % (TAR_SUBCOMMAND, filename,
-                                       TAR_VOLUME))
+                'TAR_VOLUME %d\x00' % (TAR_SUBCOMMAND, '%s' % vol,
+                                       vol.number))
 
 
 def run_dmget_batch(volnum):
@@ -1238,12 +1209,13 @@ if __name__ == '__main__':
             sys.exit(-1)
 
         # on success, cleanup local cache
-        vol = arch.volumbe_bynumber(TAR_VOLUME - 1)
+        vol = arch.volume_bynumber(TAR_VOLUME - 1)
         if not vol is None:
             vol.cleanup_cache()
 
     # tell 'tar' name of next volume
-    if not switch_next_volume():
+    vol = arch.volume_bynumber(TAR_VOLUME)
+    if not tell_tar(vol):
         sys.exit(-1)
 
     # exit code 0
