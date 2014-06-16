@@ -878,10 +878,23 @@ def do_extract():
     volume = volume_bynumber(1)
     run_dmget_volume(volume)
 
-    if num_volumes >= 2:
-        volume = volume_bynumber(2)
-        run_dmget_volume(volume)
+    # call volume-changer to stage files
+    os.environ['TAR_ARCHIVE'] = volume
+    os.environ['TAR_VOLUME'] = '1'
+    os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
+    os.environ['TAR_FD'] = '-1'
 
+    debug('running volume-changer to stage #1')
+    sys.stdout.flush()
+    ret = subprocess.call([VOLUME_CHANGER,], shell=False)
+    if ret != 0:
+        sys.exit(ret)
+
+    # do not confuse tar: remove TAR_xxx env vars
+    # just making sure ...
+    cleanup_environment()
+
+    # invoke tar -x
     ret = run_tar_extract()
     cleanup_final_volume()
     cleanup()
@@ -1036,6 +1049,16 @@ def cleanup_cache(filename):
             pass
 
 
+def cleanup_environment():
+    '''unset TAR_xxx environment variables'''
+
+    for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
+        try:
+            del os.environ[var]
+        except KeyError:
+            pass
+
+
 def read_status_file():
     '''read TAR_xxx variables from status file
     and put them in the environment
@@ -1072,16 +1095,6 @@ def read_status_file():
                 return False
 
     return True
-
-
-def cleanup_environment():
-    '''unset TAR_xxx environment variables'''
-
-    for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
-        try:
-            del os.environ[var]
-        except KeyError:
-            pass
 
 
 def do_dmget_idx(volume):
