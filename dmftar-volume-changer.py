@@ -411,6 +411,67 @@ class Volume(object):
         # TODO implement method Volume.dmput()
         return True
 
+    def dmget_batch(self):
+        '''invoke dmget to get a batch of files online
+        Returns True on success, False on error
+        '''
+
+        dmget_binary = CMD_DMGET.split()[0]
+        if not os.access(dmget_binary, os.X_OK):
+            # dmget: command not found
+            # ignore it; this is not a hard error
+            debug('%s: command not found' % dmget_binary)
+            return True
+
+        # get the batch file
+        filename = os.path.join(TMPDIR, TEMPFILE + '%d' % self.number)
+        if not os.path.isfile(filename):
+            # no such file
+            # pretend it's OK, this is no hard error
+            return True
+
+        stdout('dmgetting batch #%d' % self.number)
+
+        # open the batch data file
+        try:
+            f = open(filename, 'rb')
+        except IOError as err:
+            error('failed to open %s: %s' % (filename, err.strerror))
+            return False
+
+        with f:
+            # go run xargs -0 dmget
+            # the input to xargs are nul-terminated strings from
+            # the batch data file
+            cmd_xargs = CMD_DMGET_BATCH.split()
+            debug('running ' + ' '.join(cmd_xargs))
+            sys.stdout.flush()
+            try:
+                proc = subprocess.Popen(cmd_xargs, shell=False,
+                                        stdin=subprocess.PIPE)
+            except OSError as err:
+                error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
+                return False
+
+            while True:
+                data = f.read(4096)
+                if not data:
+                    break
+
+                proc.stdin.write(data)
+
+            proc.stdin.close()
+            proc.wait()
+
+        # afterwards, delete the temp file
+        try:
+            os.unlink(filename)
+        except OSError:
+            # silently ignore this error
+            pass
+
+        return proc.returncode == 0
+
     def cleanup_cache(self):
         '''delete caches'''
 
@@ -789,13 +850,13 @@ def get_vars():
     return True
 
 
-def tell_tar(vol):
+def tell_tar(volume):
     '''tell tar name of next volume
     Returns True on success, False on error
     '''
 
     # write status of next volume to status file
-    update_status(vol)
+    update_status(volume)
 
     if TAR_FD < 0:
         # no running tar, probably dmftar is just using us
@@ -805,7 +866,7 @@ def tell_tar(vol):
     if vol is None:
         return False
 
-    stdout('switching to volume #%d' % vol.number)
+    stdout('switching to volume #%d' % volume.number)
 
     # write name to TAR_FD
     # I do it like this because os.write() may return a short write count
@@ -817,7 +878,7 @@ def tell_tar(vol):
         return False
 
     with f:
-        f.write('%s' % vol)
+        f.write('%s' % volume)
 
     return True
 
@@ -853,11 +914,11 @@ def make_names():
     debug('STATUS_FILE = ' + STATUS_FILE)
 
 
-def update_status(vol):
+def update_status(volume):
     '''write TAR_xxx variables to status file'''
 
-    if vol is None:
-        return
+    if volume is None:
+        fatal('volume is None')
 
     try:
         f = open(STATUS_FILE, 'w+b')
@@ -867,8 +928,8 @@ def update_status(vol):
     with f:
         f.write('TAR_SUBCOMMAND %s\x00'
                 'TAR_ARCHIVE %s\x00'
-                'TAR_VOLUME %d\x00' % (TAR_SUBCOMMAND, '%s' % vol,
-                                       vol.number))
+                'TAR_VOLUME %d\x00' % (TAR_SUBCOMMAND, '%s' % volume,
+                                       volume.number))
 
 
 def run_dmget_batch(volnum):
@@ -1480,7 +1541,10 @@ if __name__ == '__main__':
             fatal('invalid volume seq number: %d' % (TAR_VOLUME - 1))
 
         # dmget the next batch of files
-        run_dmget_batch(TAR_VOLUME)
+        next_vol = arch.volume_bynumber(TAR_VOLUME)
+        if next_vol is None:
+            fatal('invalid volume seq number: %d' % TAR_VOLUME)
+        next_vol.dmget_batch()
 
         # store files
         if not vol.store():
