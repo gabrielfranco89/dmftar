@@ -70,6 +70,54 @@ TMPDIR = None
 STATUS_FILE = None
 
 
+class Archive(object):
+    '''represents an archive'''
+
+    def __init__(self):
+        '''initialise instance'''
+
+        self.name = 'x'
+        self.path = ''
+        self.num_volumes = 0
+
+    def __str__(self):
+        '''Returns string object: archive directory'''
+
+        return os.path.join(self.path, self.name + EXTENSION)
+
+    def volume_bynumber(self, num):
+        '''Returns Volume object, with given seq number'''
+
+        v = Volume(self)
+        return v
+
+    def volume_filename(self, num):
+        '''Returns filename for volume with seq number'''
+
+        # make path with a numbered subdirectory
+        if num <= 1:
+            return os.path.join('%s' % self, '0000', self.name + '.tar')
+
+        return os.path.join('%s' % self, '%04d' % (num / 1000),
+                            self.name + '.tar-%d' % num)
+
+
+class Volume(object):
+    '''represents a single volume in an archive'''
+
+    def __init__(self, archive):
+        '''initialise instance'''
+
+        self.archive = archive
+        self.number = 1
+
+    def __str__(self):
+        '''Returns string object: volume filename'''
+
+        return self.archive.volume_filename(self.number)
+
+
+
 def stdout(msg):
     '''print message, if not quiet'''
 
@@ -904,6 +952,14 @@ if __name__ == '__main__':
 
     # make dirname, volume name from vars
     make_names()
+
+    a = Archive()
+    v = Volume(a)
+    debug('volume #%d = %s' % (v.number, v))
+    v.number = 10
+    debug('volume #%d = %s' % (v.number, v))
+    v.number = 12345
+    debug('volume #%d = %s' % (v.number, v))
 
     # if creating an archive ...
     if TAR_SUBCOMMAND == '-c':
