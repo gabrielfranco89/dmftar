@@ -707,6 +707,8 @@ def run_dmget_volume(volume):
     Returns exit code
     '''
 
+    stdout('dmgetting volume #%d' % volume_number(volume))
+
     if REMOTE is None:
         cmd_arr = CMD_DMGET.split()
         cmd_arr.append(volume)
@@ -931,7 +933,7 @@ def do_download():
         volume = volume_bynumber(volnum)
 
         os.environ['TAR_ARCHIVE'] = volume
-        os.environ['TAR_VOLUME'] = '%d' % volnum
+        os.environ['TAR_VOLUME'] = '%d' % (volnum + 1)
         os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
         os.environ['TAR_FD'] = '-1'
 
