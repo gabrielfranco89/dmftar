@@ -1359,12 +1359,22 @@ def set_remote(addr):
     os.environ['DMFTAR_REMOTE'] = REMOTE
 
 
+def short_usage():
+    '''display short usage information'''
+
+    print ('''usage: %s -c [options] DIR/ [[USER@]REMOTE:]
+or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/''' %
+           (PROG,
+            PROG,
+            EXTENSION))
+
+
 def usage():
     '''display usage information'''
 
-    print ('''usage: %s -c [options] DIR/ [[USER@]REMOTE:]
-or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
-  -h, --help              Display this information
+    short_usage()
+
+    print ('''  -h, --help              Display this information
   -c, --create            Create a new archive
   -t, --list              List archive contents
   -x, --extract           Extract archive
@@ -1375,21 +1385,17 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
       --no-chksum         Skip all checksumming
   -v, --verbose           Show verbose output
   -q, --quiet             Suppress informational messages
-      --debug             Show debug output''' %
-           (PROG,
-            PROG,
-            EXTENSION,
-            sprint_bytesize(DEFAULT_VOLUME_SIZE),
-            DEFAULT_TAR_BINARY))
+      --debug             Show debug output
+
+Copyright 2014 SURFsara''' %
+           (sprint_bytesize(DEFAULT_VOLUME_SIZE), DEFAULT_TAR_BINARY))
 
 
 def get_options():
     '''parse command-line options'''
 
-    global TAR_SUBCOMMAND, OPT_VERBOSE, OPT_QUIET, OPT_DEBUG
-    global TAR_OPTIONS, VOLUME_SIZE
-    global SRCDIR, DSTDIR, TMPDIR, VOLUME_CHANGER, TAR_BINARY
-    global OPT_NO_CHKSUM
+    global TAR_SUBCOMMAND, OPT_NO_CHKSUM, OPT_VERBOSE, OPT_QUIET, OPT_DEBUG
+    global TAR_OPTIONS, VOLUME_SIZE, TAR_BINARY
 
     if len(sys.argv) <= 1:
         usage()
@@ -1501,17 +1507,25 @@ def get_options():
                PROG)
         sys.exit(1)
 
-    if not args:
-        print ('''usage: %s -c [options] DIR/ [[USER@]REMOTE:]
-or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
-''' % (PROG,
-       PROG, EXTENSION))
+    if not check_args(args):
         sys.exit(1)
+
+
+def check_args(args):
+    '''check command-line arguments
+    Returns True on success, False on error
+    '''
+
+    global SRCDIR, DSTDIR, TMPDIR, VOLUME_CHANGER
+
+    if not args:
+        short_usage()
+        return False
 
     if TAR_SUBCOMMAND == '-c':
         if len(args) > 2:
             error('too many command-line arguments given')
-            sys.exit(1)
+            return False
 
         # when creating, second argument is remote address
         # and it can not have a remote path (sorry)
@@ -1521,33 +1535,33 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
                 if remote_path != '':
                     error('remote address should be given as '
                           '[USER@]REMOTE[:]')
-                    sys.exit(1)
+                    return False
             else:
                 remote_addr = args[1]
             set_remote(remote_addr)
 
     elif len(args) > 1:
         error('too many command-line arguments given')
-        sys.exit(1)
+        return False
 
     # check out the given DIR argument
     arg = args[0]
     if not arg:
         error('invalid directory argument given')
-        sys.exit(1)
+        return False
 
     # remove trailing slashes
     arg = arg.rstrip(os.sep)
 
     if arg == '.' or '..' in arg or not arg:
         error('invalid directory argument given')
-        sys.exit(1)
+        return False
 
     # starting the archive filename with '-' is evil and thus illegal
     # as it's bound to give problems when passing to external commands
     if arg[0] == '-':
         error("path can not start with a hyphen '-' character")
-        sys.exit(1)
+        return False
 
     if ':' in arg and TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         # remote path given
@@ -1558,20 +1572,20 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
         # check it _again_
         if not arg:
             error('no remote directory given')
-            sys.exit(1)
+            return False
 
         # remove trailing slashes
         arg = arg.rstrip(os.sep)
 
         if arg == '.' or '..' in arg or not arg:
             error('invalid remote directory given')
-            sys.exit(1)
+            return False
 
         # starting the archive filename with '-' is evil and thus illegal
         # as it's bound to give problems when passing to external commands
         if arg[0] == '-':
             error("path can not start with a hyphen '-' character")
-            sys.exit(1)
+            return False
 
     if ':' in arg:
         # consider ":" illegal
@@ -1579,7 +1593,7 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
         # BSD tar treats it as a drive letter (?!)
         # ie. it gives problems
         error('invalid colon character ":" in path')
-        sys.exit(1)
+        return False
 
     # make source and destination paths, tmpdir path
     if TAR_SUBCOMMAND == '-c':
@@ -1591,12 +1605,12 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
         SRCDIR = arg
         if arg[-EXTENSION_LEN:] != EXTENSION:
             error("directory argument should end with '%s'" % EXTENSION)
-            sys.exit(1)
+            return False
 
         DSTDIR = arg[:-EXTENSION_LEN]
         if not DSTDIR:
             error('invalid directory argument given')
-            sys.exit(1)
+            return False
 
         TMPDIR = os.path.join(SRCDIR, 'tmp')
     else:
@@ -1605,27 +1619,29 @@ or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/
     if REMOTE is None:
         if TAR_SUBCOMMAND == '-d':
             error('no remote address given')
-            sys.exit(1)
+            return False
 
         # check locally that directory exists
         if not os.path.exists(SRCDIR):
             error('%s: no such directory' % SRCDIR)
-            sys.exit(1)
+            return False
 
         if not os.path.isdir(SRCDIR):
             error('%s: not a directory' % SRCDIR)
-            sys.exit(1)
+            return False
 
     # volume-changer should be found in same dir as dmftar.py
     VOLUME_CHANGER = os.path.join(os.path.dirname(sys.argv[0]),
                                   VOLUME_CHANGER)
     if not os.path.exists(VOLUME_CHANGER):
         error('volume-changer script %s not found' % VOLUME_CHANGER)
-        sys.exit(-1)
+        return False
 
     debug('SRCDIR = %s' % SRCDIR)
     debug('DSTDIR = %s' % DSTDIR)
     debug('TMPDIR = %s' % TMPDIR)
+
+    return True
 
 
 
