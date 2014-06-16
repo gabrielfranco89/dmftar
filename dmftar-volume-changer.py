@@ -880,39 +880,6 @@ def get_vars():
     return True
 
 
-def tell_tar(volume):
-    '''tell tar name of next volume
-    Returns True on success, False on error
-    '''
-
-    # write status of next volume to status file
-    update_status(volume)
-
-    if TAR_FD < 0:
-        # no running tar, probably dmftar is just using us
-        # it's OK
-        return True
-
-    if vol is None:
-        return False
-
-    stdout('switching to volume #%d' % volume.number)
-
-    # write name to TAR_FD
-    # I do it like this because os.write() may return a short write count
-    # (which never goes wrong really, but hey)
-    try:
-        f = os.fdopen(TAR_FD, 'wb')
-    except OSError as err:
-        error('failed to open TAR_FD %d: %s' % (TAR_FD, err.strerror))
-        return False
-
-    with f:
-        f.write('%s' % volume)
-
-    return True
-
-
 def make_names():
     '''make name of tmpdir and statusfile from TAR_ARCHIVE'''
 
@@ -944,11 +911,48 @@ def make_names():
     debug('STATUS_FILE = ' + STATUS_FILE)
 
 
+def tell_tar(volume):
+    '''tell tar name of next volume
+    Returns True on success, False on error
+    '''
+
+    if vol is None:
+        # this is not an error;
+        # can happen at the end of a run, no more volumes
+        return True
+
+    # write status of next volume to status file
+    update_status(volume)
+
+    if TAR_FD < 0:
+        # no running tar, probably dmftar is just using us
+        # it's OK
+        return True
+
+    stdout('switching to volume #%d' % volume.number)
+
+    # write name to TAR_FD
+    # I do it like this because os.write() may return a short write count
+    # (which never goes wrong really, but hey)
+    try:
+        f = os.fdopen(TAR_FD, 'wb')
+    except OSError as err:
+        error('failed to open TAR_FD %d: %s' % (TAR_FD, err.strerror))
+        return False
+
+    with f:
+        f.write('%s' % volume)
+
+    return True
+
+
 def update_status(volume):
     '''write TAR_xxx variables to status file'''
 
     if volume is None:
-        fatal('volume is None')
+        # this is not an error;
+        # can happen at end of run, no more volumes
+        return
 
     try:
         f = open(STATUS_FILE, 'w+b')
@@ -1074,12 +1078,6 @@ if __name__ == '__main__':
             sys.exit(-1)
 
     elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
-        # already dmget the next volume
-        # it's running ahead of tar
-        vol = arch.volume_bynumber(TAR_VOLUME + 1)
-        if not vol is None:
-            vol.dmget()
-
         # get volume
         vol = arch.volume_bynumber(TAR_VOLUME)
         if vol is not None:
@@ -1088,7 +1086,7 @@ if __name__ == '__main__':
 
         # on success, cleanup local cache
         vol = arch.volume_bynumber(TAR_VOLUME - 1)
-        if not vol is None:
+        if vol is not None:
             vol.cleanup_cache()
 
     # tell 'tar' name of next volume
