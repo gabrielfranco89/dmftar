@@ -379,12 +379,36 @@ class Volume(object):
 
         return True
 
+    def store(self):
+        '''put files on server
+        Returns True on success, False on error
+        '''
+
+        if not self.create_index():
+            return False
+
+        if not self.create_chksum():
+            return False
+
+        if not self.dmput():
+            return False
+
+        return True
+
     def dmget(self):
         '''get files from tape
         Returns True on success, False on error
         '''
 
         # TODO implement method Volume.dmget()
+        return True
+
+    def dmput(self):
+        '''put files to tape
+        Returns True on success, False on error
+        '''
+
+        # TODO implement method Volume.dmput()
         return True
 
     def cleanup_cache(self):
@@ -402,6 +426,8 @@ class Volume(object):
             # skip checksumming because cmd-line option --no-chksum
             return True
 
+        stdout('verifying checksum for volume #%d' % self.number)
+
         chksum1 = Checksum('%s' % self)
         if not chksum1.load():
             warning('unable to verify checksum: %s' % self)
@@ -418,41 +444,107 @@ class Volume(object):
 
         return True
 
+    def create_index(self):
+        '''create an index file for volume
+        Returns True on success, False on error
+        '''
+
+        index_file = '%s.idx' % self
+        debug('create index: %s' % index_file)
+        try:
+            f = open(index_file, 'w+b')
+        except IOError as err:
+            error('failed to write %s: %s' % (index_file, err.strerror))
+            return False
+
+        with f:
+            stdout('indexing volume #%d' % self.number)
+
+            f_devnull = open(os.devnull, 'w')
+            with f_devnull:
+                cmd_arr = [TAR_BINARY, '-t', '-v', '-f', '%s' % self]
+                debug('running ' + ' '.join(cmd_arr))
+                sys.stdout.flush()
+                try:
+                    # redirect output of tar tvf into the index file
+                    # redirect stderr to /dev/null; we ignore errors
+                    # because tar always prints errors for multi-volumes
+                    subprocess.call(cmd_arr, shell=False, stdout=f,
+                                    stderr=f_devnull)
+                except OSError as err:
+                    error('failed to run %s tvf: %s' % (TAR_BINARY,
+                                                        err.strerror))
+                    return False
+
+        return True
+
+    def create_chksum(self):
+        '''create a checksum file for volume
+        Returns True on success, False on error
+        '''
+
+        if OPT_NO_CHKSUM:
+            # skip checksumming because cmd-line option --no-chksum
+            return True
+
+        stdout('checksumming volume #%d' % self.number)
+
+        chksum = Checksum('%s' % self)
+        if not chksum.calc():
+            # error message already printed
+            return False
+
+        if not chksum.save():
+            # error message already printed
+            return False
+
+        return True
+
 
 class RemoteVolume(Volume):
-    '''represents a remote volume in a remote archive'''
+    '''represents a remote volume in a remote archive
+    RemoteVolume inherits from Volume, and overrides dmget()/dmput()
+    so that it copies volume files from and to the remote server
+    '''
 
     def __init__(self, archive):
         '''initialise instance'''
 
         super(RemoteVolume, self).__init__(archive)
 
-    def stage(self):
-        '''get files here
+    def dmget(self):
+        '''issue remote dmget command and
+        copy the file over to local cache
         Returns True on success, False on error
         '''
 
-        if not self.dmget():
+        # issue remote dmget
+        _, ret = remote_cmd('dmget %s' % self)
+        if not ret:
             return False
 
+        # copy file to here
         if not self.remote_copy_stage():
-            return False
-
-        if not self.verify_chksum():
             return False
 
         return True
 
-    def dmget(self):
-        '''issue remote dmget command
+    def dmput(self):
+        '''copy the file over to remote server and
+        issue remote dmput command
         Returns True on success, False on error
         '''
 
-        _, ret = remote_cmd('dmget %s' % self)
+        # copy file to server
+        if not self.remote_copy_store():
+            return False
+
+        # issue remote dmput
+        _, ret = remote_cmd('dmput %s' % self)
         return ret
 
     def remote_copy_stage(self):
-        '''run remote-copy-cmd to copy files to here
+        '''run remote-copy-cmd to copy remote files to here
         Returns True on success, False on error
         '''
 
@@ -491,6 +583,57 @@ class RemoteVolume(Volume):
             debug('remote-copy error code: %d' % ret)
             return False
 
+        return True
+
+    def remote_copy_store(self):
+        '''copy volume, index, and checksum files to remote server
+        Returns True on success, False on error
+        '''
+
+        filename = '%s' % self
+        filelist = []
+        if os.path.isfile(filename):
+            filelist.append(filename)
+
+        if os.path.isfile(filename + '.idx'):
+            filelist.append(filename + '.idx')
+
+        if os.path.isfile(filename + '.chksum'):
+            filelist.append(filename + '.chksum')
+
+        if not filelist:
+            debug('Volume.remote_copy_store(): filelist is empty')
+            error('%s: no such file' % filename)
+            return False
+
+        dstdir = os.path.dirname(filename)
+        # remote mkdir -p
+        # because the destination dir has to exist
+        _, ret = remote_cmd('mkdir ' + dstdir)
+        if not ret:
+            # error message already printed
+            return False
+
+        # run remote copy
+        if OPT_QUIET:
+            opt_q = '-q'
+        else:
+            opt_q = ''
+
+        cmd_arr = CMD_RCP.replace('$QUIET', opt_q).split()
+        cmd_arr.extend(filelist)
+        cmd_arr.append(REMOTE + ':' + dstdir)
+        debug('running ' + ' '.join(cmd_arr))
+        sys.stdout.flush()
+        ret = subprocess.call(cmd_arr, shell=False)
+        if ret != 0:
+            # scp will have printed a message about this
+            return False
+
+        # remote dmput will be issued later
+
+        # on success, cleanup local cache
+        self.cleanup_cache()
         return True
 
     def cleanup_cache(self):
@@ -1328,26 +1471,20 @@ if __name__ == '__main__':
 
     arch = Archive()
     arch.init_environ()
-    vol = Volume(arch)
-    vol.init_environ()
 
     # if creating an archive ...
     if TAR_SUBCOMMAND == '-c':
-        # create index file
-        create_index()
-
-        # create checksum file
-        checksum(TAR_ARCHIVE)
+        # note that the TAR_VOLUME number is always 1 ahead
+        vol = arch.volume_bynumber(TAR_VOLUME - 1)
+        if vol is None:
+            fatal('invalid volume seq number: %d' % (TAR_VOLUME - 1))
 
         # dmget the next batch of files
         run_dmget_batch(TAR_VOLUME)
 
-        # store files on remote server
-        if not remote_copy_store_files(TAR_ARCHIVE):
+        # store files
+        if not vol.store():
             sys.exit(-1)
-
-        # dmput volume
-        run_dmput_volume(TAR_ARCHIVE)
 
     elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         # already dmget the next volume
