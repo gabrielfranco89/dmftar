@@ -959,10 +959,15 @@ def create_final_volume():
         # probably because there is only a single volume
         os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
         os.environ['TAR_ARCHIVE'] = os.path.join(DSTDIR, SRCDIR + '.tar')
-        os.environ['TAR_VOLUME'] = '0'
+        os.environ['TAR_VOLUME'] = '2'
     else:
         if not read_status_file():
             return False
+
+        # up the TAR_VOLUME number for volume-changer
+        volnum = int(os.environ['TAR_VOLUME'])
+        volnum += 1
+        os.environ['TAR_VOLUME'] = '%d' % volnum
 
     # put TAR_FD = -1 for volume-changer
     os.environ['TAR_FD'] = '-1'
