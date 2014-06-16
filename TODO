@@ -5,4 +5,5 @@ TODO
 * add option to regenerate index files
 * add option to regenerate chksum files
 * add option to only verify chksum, and nothing else
-* add option to skip chksum verification
+* should have a separate cache dir
+* option --keep-cache
