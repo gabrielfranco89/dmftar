@@ -158,6 +158,8 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
+        # FIXME this should be a method of class Batch
+
         dmget_binary = CMD_DMGET.split()[0]
         if not os.access(dmget_binary, os.X_OK):
             # dmget: command not found
