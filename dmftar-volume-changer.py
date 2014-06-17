@@ -1033,10 +1033,13 @@ def tell_tar(vol):
     return True
 
 
-
-if __name__ == '__main__':
-    if not get_vars():
-        sys.exit(-1)
+# main program
+# Note: putting it in a separate function scopes the local vars
+def change_volume():
+    '''main program for volume-changer
+    Tell tar the name of the next volume
+    Returns True on success, False on error
+    '''
 
     arch = Archive()
     arch.init_environ()
@@ -1056,14 +1059,14 @@ if __name__ == '__main__':
 
         # store files
         if not vol.store():
-            sys.exit(-1)
+            return False
 
     elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         # get volume
         vol = arch.volume_bynumber(TAR_VOLUME)
         if vol is not None:
             if not vol.stage():
-                sys.exit(-1)
+                return False
 
         # on success, cleanup local cache
         vol = arch.volume_bynumber(TAR_VOLUME - 1)
@@ -1073,6 +1076,16 @@ if __name__ == '__main__':
     # tell 'tar' name of next volume
     vol = arch.volume_bynumber(TAR_VOLUME)
     if not tell_tar(vol):
+        return False
+
+    return True
+
+
+if __name__ == '__main__':
+    if not get_vars():
+        sys.exit(-1)
+
+    if not change_volume():
         sys.exit(-1)
 
     # exit code 0
