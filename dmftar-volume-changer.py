@@ -998,25 +998,25 @@ def get_vars():
     return True
 
 
-def tell_tar(volume):
+def tell_tar(vol):
     '''tell tar name of next volume
     Returns True on success, False on error
     '''
 
-    if volume is None:
+    if vol is None:
         # this is not an error;
         # can happen at the end of a run, no more volumes
         return True
 
     # write status of next volume to status file
-    volume.update_status()
+    vol.update_status()
 
     if TAR_FD < 0:
         # no running tar, probably dmftar is just using us
         # it's OK
         return True
 
-    stdout('switching to volume #%d' % volume.number)
+    stdout('switching to volume #%d' % vol.number)
 
     # write name to TAR_FD
     # I do it like this because os.write() may return a short write count
@@ -1028,7 +1028,7 @@ def tell_tar(volume):
         return False
 
     with f:
-        f.write('%s' % volume)
+        f.write('%s' % vol)
 
     return True
 
