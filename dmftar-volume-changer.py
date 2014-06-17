@@ -432,8 +432,12 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        if not self.dmget():
-            return False
+        # prefetch: dmget the _next_ volume (if it exists)
+        next_vol = self.archive.volume_bynumber(self.number + 1)
+        if next_vol is not None:
+            if not next_vol.dmget():
+                # Note: should we ignore this error?
+                return False
 
         if not self.verify_chksum():
             return False
@@ -674,7 +678,7 @@ class Volume(object):
 
 class RemoteVolume(Volume):
     '''represents a remote volume in a remote archive
-    RemoteVolume inherits from Volume, and overrides dmget()/dmput()
+    RemoteVolume inherits from Volume, and overrides stage()/store()
     so that it copies volume files from and to the remote server
     '''
 
@@ -682,6 +686,48 @@ class RemoteVolume(Volume):
         '''initialise instance'''
 
         super(RemoteVolume, self).__init__(archive)
+
+    def stage(self):
+        '''get files here
+        Returns True on success, False on error
+        '''
+
+        # prefetch: dmget the _next_ volume (if it exists)
+        next_vol = self.archive.volume_bynumber(self.number + 1)
+        if next_vol is not None:
+            if not next_vol.dmget():
+                # Note: should we ignore this error?
+                return False
+
+        # copy file to here
+        if not self.remote_copy_stage():
+            return False
+
+        if not self.verify_chksum():
+            return False
+
+        return True
+
+    def store(self):
+        '''put files on server
+        Returns True on success, False on error
+        '''
+
+        if not self.create_index():
+            return False
+
+        if not self.create_chksum():
+            return False
+
+        # copy files to server
+        if not self.remote_copy_store():
+            return False
+
+        # issue remote dmput
+        if not self.dmput():
+            return False
+
+        return True
 
     def dmget(self):
         '''issue remote dmget command and
@@ -694,10 +740,6 @@ class RemoteVolume(Volume):
         if not ret:
             return False
 
-        # copy file to here
-        if not self.remote_copy_stage():
-            return False
-
         return True
 
     def dmput(self):
@@ -705,10 +747,6 @@ class RemoteVolume(Volume):
         issue remote dmput command
         Returns True on success, False on error
         '''
-
-        # copy file to server
-        if not self.remote_copy_store():
-            return False
 
         # issue remote dmput
         _, ret = self.archive.remote_cmd('dmput %s' % self)
