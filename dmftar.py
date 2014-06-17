@@ -28,13 +28,12 @@ import os
 import sys
 import getopt
 import subprocess
-import urllib
 import glob
 import re
 
 from dmftar import stdio
 from dmftar.stdio import stdout, error, debug
-from dmftar import bytesize, remote
+from dmftar import bytesize, remote, lib
 
 # constants
 PROG = 'dmftar'
@@ -188,27 +187,6 @@ def tarred_size(filename):
     return size
 
 
-def read_nul_strings(f):
-    '''yields nul terminated strings, read from input file f'''
-
-    buf = ''
-    while True:
-        data = f.read(4096)
-        if not data:
-            break
-
-        buf += data
-        lines = buf.split('\x00')
-
-        # take off last part, and keep it around
-        buf = lines.pop()
-
-        for line in lines:
-            yield line
-
-    yield buf
-
-
 def make_dirs():
     '''make destination and temp dirs
     Returns True on success, False on error
@@ -268,7 +246,7 @@ def prepare_work():
         # add them to this batch
         # sync the batch to disk (temp file)
 
-        for filename in read_nul_strings(f):
+        for filename in lib.read_nul_strings(f):
             if not filename:
                 continue
 
@@ -968,7 +946,7 @@ def read_status_file():
         return False
 
     with f:
-        for line in read_nul_strings(f):
+        for line in lib.read_nul_strings(f):
             if not line:
                 continue
 
