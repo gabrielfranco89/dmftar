@@ -34,7 +34,7 @@ import re
 
 from dmftar import stdio
 from dmftar.stdio import stdout, error, debug
-from dmftar import bytesize
+from dmftar import bytesize, remote
 
 # constants
 PROG = 'dmftar'
@@ -420,67 +420,8 @@ def remote_mkdir(dirname):
     Return True on success, False on failure
     '''
 
-    _, ret = remote_cmd('mkdir ' + dirname)
+    _, ret = remote.command(REMOTE, 'mkdir ' + dirname)
     return ret
-
-
-def remote_cmd(cmd):
-    '''issue a remote command
-    The command is handled by dmftar-server
-
-    Returns pair: output, ok_boolean
-    '''
-
-    if REMOTE is None:
-        # there is no remote involved;
-        # it's OK
-        return '', True
-
-    cmd_arr = CMD_RSH.split()
-    cmd_arr.append(REMOTE)
-    cmd_arr.append(CMD_REMOTE_SERVER)
-    if stdio.DEBUG:
-        cmd_arr.append('--debug')
-
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-        return None, False
-
-    # URI encode the command argument (if any)
-    arr = cmd.split(' ', 1)
-    if len(arr) > 1:
-        input_str = arr[0] + ' ' + urllib.quote(arr[1])
-    else:
-        input_str = arr[0]
-
-    debug('remote cmd = ' + input_str)
-    output, _ = proc.communicate(input_str)
-
-    # server greeted us with a line; strip it
-    arr = output.split('\n', 1)
-    if len(arr) == 1:
-        greeting = arr[0]
-        output = ''
-    else:
-        greeting = arr[0]
-        output = arr[1]
-
-    # greeting must be "dmftar-server <version>"
-    arr = greeting.split(' ', 1)
-    if arr[0] != SERVER_IDENT:
-        error('invalid server response')
-        return None, False
-
-    if proc.returncode != 0:
-        # error message will have been printed
-        return output, False
-
-    return output, True
 
 
 def count_volumes():
@@ -495,7 +436,7 @@ def count_volumes():
 
     else:
         # find out how many volumes there are
-        output, ret = remote_cmd('count ' + SRCDIR)
+        output, ret = remote.command(REMOTE, 'count ' + SRCDIR)
         if not ret:
             # error message should already have been printed
             return -1
@@ -677,7 +618,7 @@ def run_dmget_volume(volume):
 
     else:
         # else issue remote command
-        _, ret = remote_cmd('dmget ' + volume)
+        _, ret = remote.command(REMOTE, 'dmget ' + volume)
 
     return ret
 
@@ -796,7 +737,7 @@ def do_list():
 
         else:
             # list remote index
-            output, ret = remote_cmd('index ' + volume)
+            output, ret = remote.command(REMOTE, 'index ' + volume)
             if not ret:
                 # error message already printed
                 ret = -1
