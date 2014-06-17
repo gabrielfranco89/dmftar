@@ -1,0 +1,139 @@
+#
+#   dmftar remote.py  WJ114
+#   Copyright 2014 SURFsara
+#
+
+'''functions that deal with remote invocations'''
+
+import sys
+import subprocess
+import urllib
+
+from dmftar import stdio
+from dmftar.stdio import error, fatal, debug
+
+# constants
+CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
+           '-o BatchMode=yes -q --')
+CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
+           '-o BatchMode=yes -p $QUIET --')
+CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
+SERVER_IDENT = 'dmftar-server'
+
+
+def command(remote_addr, cmd):
+    '''issue a remote command
+    The command is handled by dmftar-server
+
+    Returns pair: output, ok_boolean
+    '''
+
+    debug('issue remote cmd: ' + cmd)
+    if remote_addr is None:
+        fatal('remote_addr is None')
+
+    cmd_arr = CMD_RSH.split()
+    cmd_arr.append(remote_addr)
+    cmd_arr.append(CMD_REMOTE_SERVER)
+    if stdio.DEBUG:
+        cmd_arr.append('--debug')
+
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    try:
+        proc = subprocess.Popen(cmd_arr, shell=False,
+                                stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE)
+    except OSError as err:
+        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        return None, False
+
+    # URI encode the command argument (if any)
+    arr = cmd.split(' ', 1)
+    if len(arr) > 1:
+        input_str = arr[0] + ' ' + urllib.quote(arr[1])
+    else:
+        input_str = arr[0]
+
+    debug('URI encoded remote cmd = ' + input_str)
+    output, _ = proc.communicate(input_str)
+
+    # server greeted us with a line; strip it
+    arr = output.split('\n', 1)
+    if len(arr) == 1:
+        greeting = arr[0]
+        output = ''
+    else:
+        greeting = arr[0]
+        output = arr[1]
+
+    # greeting must be "dmftar-server <version>"
+    arr = greeting.split(' ', 1)
+    if arr[0] != SERVER_IDENT:
+        debug('server responded: ' + greeting)
+        error('invalid server response')
+        return None, False
+
+    if proc.returncode != 0:
+        # error message will have been printed
+        return output, False
+
+    return output, True
+
+
+def copy_stage(remote_addr, filelist, dstdir):
+    '''remote-copy filelist from server to local destination directory
+    Returns True on success, False on error
+    '''
+
+    # Note: remote dmget is not handled here
+    # This func only does the remote-copy action
+
+    if stdio.QUIET:
+        opt_q = '-q'
+    else:
+        opt_q = ''
+
+    # make command array
+    cmd_arr = CMD_RCP.replace('$QUIET', opt_q).split()
+    for filename in filelist:
+        cmd_arr.append(remote_addr + ':' + filename)
+
+    cmd_arr.append(dstdir)      # copy files to dstdir
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    # run remote copy
+    ret = subprocess.call(cmd_arr, shell=False)
+    if ret != 0:
+        # scp will have printed a message about this
+        debug('remote-copy error code: %d' % ret)
+        return False
+
+    return True
+
+
+def copy_store(filelist, remote_addr, dstdir):
+    '''remote-copy filelist to remote destination directory'''
+
+    # Note: remote dmput is not handled here
+    # This func only does the remote-copy action
+
+    if stdio.QUIET:
+        opt_q = '-q'
+    else:
+        opt_q = ''
+
+    # make command array
+    cmd_arr = CMD_RCP.replace('$QUIET', opt_q).split()
+    cmd_arr.extend(filelist)
+    cmd_arr.append(remote_addr + ':' + dstdir)
+    debug('running ' + ' '.join(cmd_arr))
+    sys.stdout.flush()
+    ret = subprocess.call(cmd_arr, shell=False)
+    if ret != 0:
+        # scp will have printed a message about this
+        return False
+
+    return True
+
+# EOB

@@ -28,9 +28,12 @@ import os
 import sys
 import getopt
 import subprocess
-import urllib
 import glob
 import re
+
+from dmftar import stdio
+from dmftar.stdio import stdout, error, debug
+from dmftar import bytesize, remote, lib
 
 # constants
 PROG = 'dmftar'
@@ -64,37 +67,6 @@ DEFAULT_TAR_BINARY = 'tar'
 TAR_BINARY = DEFAULT_TAR_BINARY
 VOLUME_CHANGER = 'dmftar-volume-changer.py'
 
-# constants for bytesize functions
-SUFFIX_SI = 1
-SUFFIX_BINARY = 2
-
-SUFFIX_TABLE = {
-    # Note: keys are all uppercase (or parse_bytesize() won't find them)
-    # SI suffix
-    'B': 1,
-    'K': 1000,
-    'M': 1000**2,
-    'G': 1000**3,
-    'T': 1000**4,
-    'P': 1000**5,
-    'E': 1000**6,
-    'Z': 1000**7,
-    'Y': 1000**8,
-
-    # binairy
-    'KI': 1024,
-    'MI': 1024**2,
-    'GI': 1024**3,
-    'TI': 1024**4,
-    'PI': 1024**5,
-    'EI': 1024**6,
-    'ZI': 1024**7,
-    'YI': 1024**8
-}
-
-# this list is needed because dict.keys() has no correct order
-SUFFIX_LIST = ('B', 'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y')
-
 KB = 1000
 MB = 1000 * KB
 GB = 1000 * MB
@@ -105,9 +77,7 @@ VOLUME_SIZE = DEFAULT_VOLUME_SIZE
 # command-line options
 TAR_SUBCOMMAND = None
 OPT_VERBOSE = False
-OPT_QUIET = False
 OPT_NO_CHKSUM = False
-OPT_DEBUG = False
 TAR_OPTIONS = ''
 
 SRCDIR = None
@@ -115,37 +85,11 @@ DSTDIR = None
 TMPDIR = None
 
 
-def stdout(msg):
-    '''print message, if not quiet'''
-
-    if not OPT_QUIET:
-        print msg
-
-
-def stderr(msg):
-    '''print message to stderr'''
-
-    sys.stdout.flush()
-    sys.stderr.write(msg + '\n')
-    sys.stderr.flush()
-
-
-def error(msg):
-    '''print error message'''
-
-    stderr(PROG + ': error: ' + msg)
-
-
-def debug(msg):
-    '''print debug message'''
-
-    if OPT_DEBUG:
-        stderr('TD ' + PROG + ': ' + msg)
-
-
 class Batch(object):
     '''represents a list of files for a volume,
     that are to be read from tape with dmget'''
+
+    # FIXME put class Batch in a separate module
 
     TAR_HEADER_SIZE = 512
 
@@ -245,27 +189,6 @@ def tarred_size(filename):
     return size
 
 
-def read_nul_strings(f):
-    '''yields nul terminated strings, read from input file f'''
-
-    buf = ''
-    while True:
-        data = f.read(4096)
-        if not data:
-            break
-
-        buf += data
-        lines = buf.split('\x00')
-
-        # take off last part, and keep it around
-        buf = lines.pop()
-
-        for line in lines:
-            yield line
-
-    yield buf
-
-
 def make_dirs():
     '''make destination and temp dirs
     Returns True on success, False on error
@@ -325,7 +248,7 @@ def prepare_work():
         # add them to this batch
         # sync the batch to disk (temp file)
 
-        for filename in read_nul_strings(f):
+        for filename in lib.read_nul_strings(f):
             if not filename:
                 continue
 
@@ -477,67 +400,8 @@ def remote_mkdir(dirname):
     Return True on success, False on failure
     '''
 
-    _, ret = remote_cmd('mkdir ' + dirname)
+    _, ret = remote.command(REMOTE, 'mkdir ' + dirname)
     return ret
-
-
-def remote_cmd(cmd):
-    '''issue a remote command
-    The command is handled by dmftar-server
-
-    Returns pair: output, ok_boolean
-    '''
-
-    if REMOTE is None:
-        # there is no remote involved;
-        # it's OK
-        return '', True
-
-    cmd_arr = CMD_RSH.split()
-    cmd_arr.append(REMOTE)
-    cmd_arr.append(CMD_REMOTE_SERVER)
-    if OPT_DEBUG:
-        cmd_arr.append('--debug')
-
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-        return None, False
-
-    # URI encode the command argument (if any)
-    arr = cmd.split(' ', 1)
-    if len(arr) > 1:
-        input_str = arr[0] + ' ' + urllib.quote(arr[1])
-    else:
-        input_str = arr[0]
-
-    debug('remote cmd = ' + input_str)
-    output, _ = proc.communicate(input_str)
-
-    # server greeted us with a line; strip it
-    arr = output.split('\n', 1)
-    if len(arr) == 1:
-        greeting = arr[0]
-        output = ''
-    else:
-        greeting = arr[0]
-        output = arr[1]
-
-    # greeting must be "dmftar-server <version>"
-    arr = greeting.split(' ', 1)
-    if arr[0] != SERVER_IDENT:
-        error('invalid server response')
-        return None, False
-
-    if proc.returncode != 0:
-        # error message will have been printed
-        return output, False
-
-    return output, True
 
 
 def count_volumes():
@@ -552,7 +416,7 @@ def count_volumes():
 
     else:
         # find out how many volumes there are
-        output, ret = remote_cmd('count ' + SRCDIR)
+        output, ret = remote.command(REMOTE, 'count ' + SRCDIR)
         if not ret:
             # error message should already have been printed
             return -1
@@ -734,7 +598,7 @@ def run_dmget_volume(volume):
 
     else:
         # else issue remote command
-        _, ret = remote_cmd('dmget ' + volume)
+        _, ret = remote.command(REMOTE, 'dmget ' + volume)
 
     return ret
 
@@ -853,7 +717,7 @@ def do_list():
 
         else:
             # list remote index
-            output, ret = remote_cmd('index ' + volume)
+            output, ret = remote.command(REMOTE, 'index ' + volume)
             if not ret:
                 # error message already printed
                 ret = -1
@@ -986,15 +850,18 @@ def cleanup_final_volume():
 
     debug('cleanup cache of final volume')
 
-    if read_status_file():
-        try:
-            volnum = int(os.environ['TAR_VOLUME'])
-        except KeyError:
-            volnum = 0
-        except ValueError:
-            error("invalid value for TAR_VOLUME: '%s'" %
-                  os.environ['TAR_VOLUME'])
-            return False
+    if not read_status_file():
+        # error message already printed
+        return False
+
+    try:
+        volnum = int(os.environ['TAR_VOLUME'])
+    except KeyError:
+        volnum = 0
+    except ValueError:
+        error("invalid value for TAR_VOLUME: '%s'" %
+              os.environ['TAR_VOLUME'])
+        return False
 
     volume = volume_bynumber(volnum)
 
@@ -1081,7 +948,7 @@ def read_status_file():
         return False
 
     with f:
-        for line in read_nul_strings(f):
+        for line in lib.read_nul_strings(f):
             if not line:
                 continue
 
@@ -1161,92 +1028,6 @@ def cat_file(filename):
 
     sys.stdout.flush()
     return True
-
-
-def parse_bytesize(size):
-    '''parse 'size' string like '128MB'
-    Return integer value
-    raises ValueError on invalid value
-    '''
-
-    # remove all whitespace
-    size = size.replace(' ', '', -1)
-
-    m = re.match(r'(\d+)\s*(\S+)', size)
-    if not m:
-        # maybe it's just a number, no suffix
-        m = re.match(r'(\d+)', size)
-        if not m:
-            raise ValueError
-
-        str_size = m.groups()[0]
-        suffix = 'B'
-    else:
-        str_size, suffix = m.groups()
-
-    try:
-        i_size = int(str_size)
-    except ValueError:
-        raise
-
-    suffix = suffix.upper()
-
-    # if like 'MB', strip the 'B'
-    if suffix[-1] == 'B':
-        suffix = suffix[:-1]
-    if not suffix:
-        return i_size
-
-    try:
-        i_size *= SUFFIX_TABLE[suffix]
-    except KeyError:
-        raise ValueError
-
-    return i_size
-
-
-def sprint_bytesize(num, metric=SUFFIX_SI, precision=0):
-    '''format a number as '1.26 MiB'
-    Returns string value
-    '''
-
-    # dumb corner cases
-    if num == 0:
-        return '0 bytes'
-
-    if num == 1:
-        return '1 byte'
-
-    num = float(num)    # ensure floating point number
-
-    if metric == SUFFIX_SI:
-        divide = 1000.0
-    elif metric == SUFFIX_BINARY:
-        divide = 1024.0
-    else:
-        raise RuntimeError("bug: invalid suffix value")
-
-    suffix = 'B'
-    for suffix in SUFFIX_LIST:
-        if num < divide:
-            break
-
-        num /= divide
-
-    if suffix == 'B':
-        suffix = 'bytes'
-    else:
-        if metric == SUFFIX_SI:
-            suffix += 'B'
-        elif metric == SUFFIX_BINARY:
-            suffix += 'iB'
-        else:
-            raise RuntimeError("bug: invalid suffix value (again)")
-
-    if precision <= 0:
-        return '%d %s' % (num, suffix)
-
-    return '%.*f %s' % (precision, num, suffix)
 
 
 def search_path(cmd):
@@ -1395,13 +1176,13 @@ def usage():
       --debug             Show debug output
 
 Copyright 2014 SURFsara''' %
-           (sprint_bytesize(DEFAULT_VOLUME_SIZE), DEFAULT_TAR_BINARY))
+           (bytesize.sprint(DEFAULT_VOLUME_SIZE), DEFAULT_TAR_BINARY))
 
 
 def get_options():
     '''parse command-line options'''
 
-    global TAR_SUBCOMMAND, OPT_NO_CHKSUM, OPT_VERBOSE, OPT_QUIET, OPT_DEBUG
+    global TAR_SUBCOMMAND, OPT_NO_CHKSUM, OPT_VERBOSE
     global TAR_OPTIONS, VOLUME_SIZE, TAR_BINARY
 
     if len(sys.argv) <= 1:
@@ -1469,7 +1250,7 @@ def get_options():
 
         if opt in ('-L', '--tape-length'):
             try:
-                VOLUME_SIZE = parse_bytesize(optarg)
+                VOLUME_SIZE = bytesize.parse(optarg)
             except ValueError:
                 error("invalid value '%s' for tape length" % optarg)
                 sys.exit(1)
@@ -1497,13 +1278,13 @@ def get_options():
             continue
 
         if opt in ('-q', '--quiet'):
-            OPT_QUIET = True
+            stdio.QUIET = True
             # pass it on to volume-changer via environment variable
             os.environ['DMFTAR_QUIET'] = '1'
             continue
 
         if opt == '--debug':
-            OPT_DEBUG = True
+            stdio.DEBUG = True
             # pass it on to volume-changer via environment variable
             os.environ['DMFTAR_DEBUG'] = '1'
             continue
