@@ -1073,6 +1073,9 @@ def change_volume():
         if vol is not None:
             vol.cleanup_cache()
 
+    else:
+        fatal('invalid TAR_SUBCOMMAND: %s' % TAR_SUBCOMMAND)
+
     # tell 'tar' name of next volume
     vol = arch.volume_bynumber(TAR_VOLUME)
     if not tell_tar(vol):
