@@ -10,7 +10,7 @@ import os
 from dmftar.stdio import error, fatal, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
-from dmftar import env
+from dmftar import env, lib
 
 
 class Archive(object):
@@ -103,14 +103,7 @@ class Archive(object):
         '''make archive directory'''
 
         dstdir = '%s' % self
-        if not os.path.exists(dstdir):
-            try:
-                os.makedirs(dstdir, 0750)
-            except OSError as err:
-                error('failed to create dir %s: %s' % (dstdir, err.strerror))
-                return False
-
-        return True
+        return lib.mkdir_p(dstdir)
 
     def volume_bynumber(self, num, local=False):
         '''Returns Volume object, with given seq number
