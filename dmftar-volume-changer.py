@@ -214,7 +214,7 @@ class Archive(object):
             tar_archive = os.environ['TAR_ARCHIVE']
         except KeyError:
             fatal('TAR_ARCHIVE is missing from environment')
-        debug('TAR_ARCHIVE = %s' % tar_archive)
+#        debug('TAR_ARCHIVE = %s' % tar_archive)
 
         # go get 'name' part from TAR_ARCHIVE
         arr = tar_archive.split(os.sep)
@@ -919,6 +919,15 @@ def get_vars():
     global TAR_BINARY, OPT_DEBUG, OPT_QUIET, OPT_NO_CHKSUM
     global REMOTE, NUM_VOLUMES
 
+    # try setting debug mode
+    # This is done first so that debug() will work ...!!
+    try:
+        if os.environ['DMFTAR_DEBUG'] in ('1', 'yes', 'on', 'true'):
+            OPT_DEBUG = True
+            debug('start')
+    except KeyError:
+        pass
+
     errs = 0
     for var in VARS:
         if not var in os.environ:
@@ -932,23 +941,27 @@ def get_vars():
         return False
 
     TAR_SUBCOMMAND = os.environ['TAR_SUBCOMMAND']
+    debug('TAR_SUBCOMMAND = %s' % TAR_SUBCOMMAND)
     if not TAR_SUBCOMMAND in ('-c', '-t', '-x', '-d'):
         error("unknown TAR_SUBCOMMAND '%s'" % TAR_SUBCOMMAND)
         return False
 
     TAR_ARCHIVE = os.environ['TAR_ARCHIVE']
+    debug('TAR_ARCHIVE = %s' % TAR_ARCHIVE)
 
     try:
         TAR_VOLUME = int(os.environ['TAR_VOLUME'])
     except ValueError:
         error("invalid value for TAR_VOLUME '%s'" % vars['TAR_VOLUME'])
         return False
+    debug('TAR_VOLUME = %d' % TAR_VOLUME)
 
     try:
         TAR_FD = int(os.environ['TAR_FD'])
     except ValueError:
         error("invalid value for TAR_FD '%s'" % vars['TAR_FD'])
         return False
+    debug('TAR_FD = %d' % TAR_FD)
 
     # try setting tar binary
     try:
@@ -957,13 +970,7 @@ def get_vars():
         pass
     else:
         TAR_BINARY = binary
-
-    # try setting debug mode
-    try:
-        if os.environ['DMFTAR_DEBUG'] in ('1', 'yes', 'on', 'true'):
-            OPT_DEBUG = True
-    except KeyError:
-        pass
+        debug('TAR_BINARY = %s' % TAR_BINARY)
 
     # try setting quiet mode
     try:
@@ -971,6 +978,8 @@ def get_vars():
             OPT_QUIET = True
     except KeyError:
         pass
+    else:
+        debug('DMFTAR_QUIET = %s' % os.environ['DMFTAR_QUIET'])
 
     # try setting no-checksum mode
     try:
@@ -978,12 +987,15 @@ def get_vars():
             OPT_NO_CHKSUM = True
     except KeyError:
         pass
+    else:
+        debug('DMFTAR_NO_CHKSUM = %s' % os.environ['DMFTAR_NO_CHKSUM'])
 
     # set address of remote server
     if 'DMFTAR_REMOTE' in os.environ:
         REMOTE = os.environ['DMFTAR_REMOTE']
     else:
         REMOTE = None
+    debug('REMOTE = %s' % REMOTE)
 
     # max number of volumes
     if 'DMFTAR_NUMVOLS' in os.environ:
@@ -1088,9 +1100,13 @@ if __name__ == '__main__':
     if not get_vars():
         sys.exit(-1)
 
+#    debug('start')
+
     if not change_volume():
+        debug('end: error status')
         sys.exit(-1)
 
+    debug('end: success')
     # exit code 0
 
 # EOB
