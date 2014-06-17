@@ -1,0 +1,278 @@
+#
+#   dmftar batch.py  WJ114
+#   Copyright 2014 SURFsara
+#
+
+'''implements class Batch, which is a list of files that is to be
+staged online with dmget before they can be tarred
+'''
+
+import os
+import sys
+import subprocess
+
+from dmftar.stdio import stdout, error, debug
+from dmftar import lib
+
+CMD_FIND = '/usr/bin/find $SRCDIR -print0'
+CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
+CMD_DMGET = '/usr/bin/dmget -n -q'
+
+
+class Batch(object):
+    '''represents a list of files for a volume,
+    that are to be read from tape with dmget'''
+
+    TAR_HEADER_SIZE = 512
+    TEMPFILE = 'batch.tmp-'
+
+    def __init__(self, path, volume_size=-1):
+        '''initialise instance'''
+
+        self.path = path
+        self.volume_size = volume_size
+        self.volnum = 1
+        self.size = Batch.TAR_HEADER_SIZE
+        self.filelist = []
+
+    def __str__(self):
+        '''Returns string object; the filename'''
+
+        return os.path.join(self.path, '%04d' % (self.volnum / 1000),
+                            'tmp', 'batch-%d.tmp' % self.volnum)
+
+    def make(self, srcdir):
+        '''make set of 'batch' files
+        These are file lists, needed for dmget to get to work
+        Returns True on success, False on error
+        '''
+
+        if not os.path.exists(srcdir):
+            error('%s: no such directory' % srcdir)
+            return False
+
+        if not os.path.isdir(srcdir):
+            error('%s: not a directory' % srcdir)
+            return False
+
+        stdout('analyzing fileset')
+
+        # exec find -print0
+        cmd_arr = lib.make_cmd_arr(CMD_FIND, {'$SRCDIR': srcdir})
+        debug('running ' + ' '.join(cmd_arr))
+        sys.stdout.flush()
+        try:
+            proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
+                                    stdout=subprocess.PIPE)
+        except OSError as err:
+            error('failed to run command: %s: %s' % (cmd_arr[0],
+                                                     err.strerror))
+            return False
+
+        f = proc.stdout
+        with f:
+            # read nul-terminated filenames
+            # add them to this batch
+            # sync the batch to disk (temp file)
+
+            for filename in lib.read_nul_strings(f):
+                if not filename:
+                    continue
+
+                if not self.add(filename):
+                    return False
+
+            if not self.sync():
+                return False
+
+        proc.wait()
+        return proc.returncode == 0
+
+    def add(self, filename):
+        '''add filename to filelist, splitting the volume as appropriate
+        Returns True on success, False on error
+        '''
+
+        if self.volume_size < 0:
+            raise RuntimeError('illegal volume size')
+
+        # Note: it's sufficient to put only offline (OFL) files on this list
+        # but getting the migration state in Python is not efficient
+        # Luckily, dmget will not complain if state is REG or DUL
+        if os.path.isfile(filename):
+            self.filelist.append(filename)
+
+        size = tarred_size(filename)
+#        debug('%12u  %s' % (size, filename))
+
+        # split volume
+        # note that a file may stretch over multiple volumes if
+        # it is a very large file
+        self.size += size
+        while self.size >= self.volume_size:
+            if not self.sync():
+                return False
+
+            # remaining size
+            size = self.size - self.volume_size
+
+            # take tar blocks into account
+            if size % 1024 > 0:
+                n = size / 1024
+                size = (n + 1) * 1024
+
+            if len(filename) <= 100:
+                size += 512             # plus header
+            else:
+                size += 3 * 512         # extended header
+
+            # reset this batch
+            self.size = Batch.TAR_HEADER_SIZE + size
+            self.volnum += 1
+
+            # current file is continued in the next volume
+            # but no need to put it on filelist again
+            # because DMF will already dmget it
+            self.filelist = []
+
+        return True
+
+    def sync(self):
+        '''write filelist to (temp) file
+        Returns True on success, False on error
+        '''
+
+        debug('batch: volume #%d' % self.volnum)
+
+        filename = '%s' % self
+
+        # make directory
+        dirname = os.path.dirname(filename)
+        if not lib.mkdir_p(dirname):
+            return False
+
+        # write the file
+        try:
+            f = open(filename, 'w+b')
+        except OSError as err:
+            error('failed to write %s: %s' % (filename, err.strerror))
+            return False
+
+        with f:
+            for line in self.filelist:
+                # write nul-terminated filenames to file
+                f.write(line + '\x00')
+
+        # no need to keep this in memory
+        self.filelist = []
+        return True
+
+    def dmget(self, volnum):
+        '''invoke dmget for volume number to get a batch of files online
+        Returns True on success, False on error
+        '''
+
+        arr = CMD_DMGET.split()
+        if not os.access(arr[0], os.X_OK):
+            # dmget: command not found
+            # this is not a hard error; ignore it
+            return True
+
+        self.volnum = volnum
+        filename = '%s' % self
+        if not os.path.isfile(filename):
+            # no such file
+            # pretend it's OK, this is no hard error
+            return True
+
+        stdout('dmgetting batch #%d' % self.volnum)
+
+        # open the batch data file
+        try:
+            f = open(filename, 'rb')
+        except IOError as err:
+            error('failed to open %s: %s' % (filename, err.strerror))
+            return False
+
+        with f:
+            # go run xargs -0 dmget
+            # the input to xargs are nul-terminated strings from
+            # the batch data file
+
+            cmd_xargs = CMD_DMGET_BATCH.split()
+            debug('running ' + ' '.join(cmd_xargs))
+            sys.stdout.flush()
+
+            try:
+                proc = subprocess.Popen(cmd_xargs, shell=False,
+                                        stdin=subprocess.PIPE)
+            except OSError as err:
+                error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
+                return False
+
+            while True:
+                # copy data from batch file to xargs -0
+                # note that self.filelist is never used
+                data = f.read(4096)
+                if not data:
+                    break
+
+                proc.stdin.write(data)
+
+            proc.stdin.close()
+            proc.wait()
+
+        # afterwards, delete the temp file
+        # FIXME files are left behind anyway
+        # FIXME - because this method may return early
+        # FIXME - because the dmget() doesn't get called for some reason
+        self.cleanup()
+
+        return proc.returncode == 0
+
+    def cleanup(self):
+        '''delete batch file'''
+
+        filename = '%s' % self
+        debug('deleting %s' % filename)
+        try:
+            os.unlink(filename)
+        except OSError:
+            # silently ignore unlink errors
+            pass
+        else:
+            # try cleanup empty dir
+            try:
+                os.rmdir(os.path.dirname(filename))
+            except OSError:
+                # silently ignore error
+                # probably directory not empty
+                pass
+
+
+def tarred_size(filename):
+    '''Returns the size of file + tar header
+    It is a rough estimate
+    '''
+
+    size = 0
+
+    if os.path.isfile(filename) and not os.path.islink(filename):
+        try:
+            size = os.path.getsize(filename)
+        except OSError as err:
+            error('%s: %s' % (filename, err.strerror))
+
+    # tar uses blocks
+    if size % 1024 > 0:
+        n = size / 1024
+        size = (n + 1) * 1024
+
+    if len(filename) <= 100:
+        size += 512             # plus header
+    else:
+        size += 3 * 512         # extended header
+
+    return size
+
+# EOB

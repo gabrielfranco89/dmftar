@@ -14,4 +14,4 @@ TODO
 * code cleanup: get rid of module env
 * code cleanup: rewrite dmftar-server to use modules
 
-* double-check pre-staging; recode pre-staging of first volume
+* FIXME create: tmp batch files are left behind

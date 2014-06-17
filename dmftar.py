@@ -14,11 +14,6 @@
 #   - invoke tar --multivolume -F volume-changer-script
 #   - volume-changer issues dmget next volume
 #
-#
-#   * Some code is duplicated between dmftar and dmftar-volume-changer
-#     This could be improved upon, but would result in having to
-#     break the code up into many modules
-#
 
 '''tar directories on DMF dmapi filesystem
 It uses GNU tar and its multiple-volumes feature
@@ -33,15 +28,14 @@ import re
 
 from dmftar import stdio
 from dmftar.stdio import stdout, error, debug
-from dmftar import bytesize, remote, lib
+from dmftar.batch import Batch
+from dmftar import bytesize, lib, remote
 
 # constants
 PROG = 'dmftar'
 EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
-CMD_FIND = '/usr/bin/find $SRCDIR -print0'
-CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
 CMD_DMGET = '/usr/bin/dmget -n -q'
 CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $ARCHIVE '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
@@ -85,110 +79,6 @@ DSTDIR = None
 TMPDIR = None
 
 
-class Batch(object):
-    '''represents a list of files for a volume,
-    that are to be read from tape with dmget'''
-
-    # FIXME put class Batch in a separate module
-
-    TAR_HEADER_SIZE = 512
-
-    def __init__(self):
-        self.volnum = 0
-        self.size = Batch.TAR_HEADER_SIZE
-        self.filelist = []
-
-    def add(self, filename):
-        '''add filename to filelist, splitting the volume as appropriate
-        Returns True on success, False on error
-        '''
-
-        # Note: it's sufficient to put only offline (OFL) files on this list
-        # but getting the migration state in Python is not efficient
-        # Luckily, dmget will not complain if state is REG or DUL
-        if os.path.isfile(filename):
-            self.filelist.append(filename)
-
-        size = tarred_size(filename)
-#        debug('%12u  %s' % (size, filename))
-
-        # split volume
-        # note that a file may stretch over multiple volumes if
-        # it is a very large file
-        self.size += size
-        while self.size > VOLUME_SIZE:
-            if not self.sync():
-                return False
-
-            # remaining size
-            size = self.size - VOLUME_SIZE
-
-            # take tar blocks into account
-            if size % 1024 > 0:
-                n = size / 1024
-                size = (n + 1) * 1024
-
-            if len(filename) <= 100:
-                size += 512             # plus header
-            else:
-                size += 3 * 512         # extended header
-
-            # reset this batch
-            self.size = Batch.TAR_HEADER_SIZE + size
-            self.volnum += 1
-            self.filelist = []
-
-            if os.path.isfile(filename):
-                self.filelist.append(filename)
-
-        return True
-
-    def sync(self):
-        '''write filelist to (temp) file
-        Returns True on success, False on error
-        '''
-
-        debug('batch: volume #%d' % self.volnum)
-
-        filename = os.path.join(TMPDIR, TEMPFILE + '%d' % self.volnum)
-        try:
-            f = open(filename, 'w+b')
-        except OSError as err:
-            error('failed to write %s: %s' % (filename, err.strerror))
-            return False
-
-        with f:
-            for line in self.filelist:
-                # write nul-terminated filenames to file
-                f.write(line + '\x00')
-
-        return True
-
-
-def tarred_size(filename):
-    '''returns the size of file + tar header'''
-
-    size = 0
-
-    if os.path.isfile(filename) and not os.path.islink(filename):
-        try:
-            size = os.path.getsize(filename)
-        except OSError as err:
-            error('%s: %s' % (filename, err.strerror))
-
-    # tar uses blocks
-    if size % 1024 > 0:
-        n = size / 1024
-        size = (n + 1) * 1024
-
-    if len(filename) <= 100:
-        size += 512             # plus header
-    else:
-        size += 3 * 512         # extended header
-
-    return size
-
-
 def make_dirs():
     '''make destination and temp dirs
     Returns True on success, False on error
@@ -205,62 +95,11 @@ def make_dirs():
 
     # make dest dir
     if TAR_SUBCOMMAND != '-t' and not os.path.exists(DSTDIR):
-        try:
-            os.mkdir(DSTDIR, 0750)
-        except OSError as err:
-            error('failed to create dir %s: %s' % (TMPDIR, err.strerror))
+        if not lib.mkdir_p(DSTDIR):
             return False
 
     # make temp dir
-    if not os.path.exists(TMPDIR):
-        try:
-            os.makedirs(TMPDIR, 0750)
-        except OSError as err:
-            error('failed to create dir %s: %s' % (TMPDIR, err.strerror))
-            return False
-
-    return True
-
-
-def prepare_work():
-    '''make file lists; these are needed for dmget to work
-    in a reasonably efficient way
-    Returns True on success, False on error
-    '''
-
-    stdout('analyzing fileset')
-    # exec find -print0
-    cmd_arr = make_cmd_arr(CMD_FIND, {'$SRCDIR': SRCDIR})
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
-                                stdout=subprocess.PIPE)
-    except OSError as err:
-        error('failed to run command: %s: %s' % (cmd_arr[0], err.strerror))
-        return False
-
-    f = proc.stdout
-    with f:
-        batch = Batch()
-
-        # read nul-terminated filenames
-        # add them to this batch
-        # sync the batch to disk (temp file)
-
-        for filename in lib.read_nul_strings(f):
-            if not filename:
-                continue
-
-            if not batch.add(filename):
-                return False
-
-        if not batch.sync():
-            return False
-
-    proc.wait()
-    if proc.returncode != 0:
-        # error message will have been printed on stderr
+    if not lib.mkdir_p(TMPDIR):
         return False
 
     return True
@@ -278,10 +117,7 @@ def run_tar_create():
 
     # make dest dir for first volume
     dstdir = os.path.join(DSTDIR, '0000')
-    try:
-        os.mkdir(dstdir, 0750)
-    except OSError as err:
-        error('failed to create directory %s: %s' % (dstdir, err.strerror))
+    if not lib.mkdir_p(DSTDIR):
         return -1
 
     # make remote dir for first volume
@@ -303,7 +139,7 @@ def run_tar_create():
     if tape_length <= 0:
         tape_length = 1
 
-    cmd_arr = make_cmd_arr(CMD_TAR_CREATE,
+    cmd_arr = lib.make_cmd_arr(CMD_TAR_CREATE,
                            {'$TAR_BINARY': TAR_BINARY,
                             '$VERBOSE': verbose,
                             '$ARCHIVE': archive,
@@ -332,7 +168,7 @@ def run_tar_list():
     if OPT_VERBOSE:
         verbose = '-v'
 
-    cmd_arr = make_cmd_arr(CMD_TAR_LIST,
+    cmd_arr = lib.make_cmd_arr(CMD_TAR_LIST,
                            {'$TAR_BINARY': TAR_BINARY,
                             '$VERBOSE': verbose,
                             '$ARCHIVE': archive,
@@ -361,7 +197,7 @@ def run_tar_extract():
     if OPT_VERBOSE:
         verbose = '-v'
 
-    cmd_arr = make_cmd_arr(CMD_TAR_EXTRACT,
+    cmd_arr = lib.make_cmd_arr(CMD_TAR_EXTRACT,
                            {'$TAR_BINARY': TAR_BINARY,
                             '$VERBOSE': verbose,
                             '$ARCHIVE': archive,
@@ -505,67 +341,6 @@ def local_count(archive):
     return highest
 
 
-def run_dmget_batch(volnum):
-    '''invoke dmget for volume number to get a batch of files online
-    Returns exit code
-    '''
-
-    arr = CMD_DMGET.split()
-    if not os.access(arr[0], os.X_OK):
-        # dmget: command not found
-        return 1
-
-    filename = os.path.join(TMPDIR, TEMPFILE + '%d' % volnum)
-    if not os.path.isfile(filename):
-        # no such file
-        # pretend it's OK, this is no hard error
-        return 0
-
-    stdout('dmgetting batch #%d' % volnum)
-
-    # open the batch data file
-    try:
-        f = open(filename, 'rb')
-    except IOError as err:
-        error('failed to open %s: %s' % (filename, err.strerror))
-        return -1
-
-    with f:
-        # go run xargs -0 dmget
-        # the input to xargs are nul-terminated strings from
-        # the batch data file
-
-        cmd_xargs = CMD_DMGET_BATCH.split()
-        debug('running ' + ' '.join(cmd_xargs))
-        sys.stdout.flush()
-
-        try:
-            proc = subprocess.Popen(cmd_xargs, shell=False,
-                                    stdin=subprocess.PIPE)
-        except OSError as err:
-            error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
-            return -1
-
-        while True:
-            data = f.read(4096)
-            if not data:
-                break
-
-            proc.stdin.write(data)
-
-        proc.stdin.close()
-        proc.wait()
-
-    # afterwards, delete the temp file
-    try:
-        os.unlink(filename)
-    except OSError:
-        # silently ignore this error
-        pass
-
-    return proc.returncode
-
-
 def run_dmget_volume(volume):
     '''invoke dmget to get a volume file online
     Returns exit code
@@ -639,39 +414,17 @@ def volume_bynumber(volnum):
     return filename
 
 
-def make_cmd_arr(cmd, symbols):
-    '''make array with command + arguments for subprocess calls
-    Symbols is a dict like: symbols[var] => value
-    Substitutes value in place of variable
-    Returns the array
-    '''
-
-    # subst symbol in command line
-    # it's done this way to prevent probs with spaces in filenames
-    cmd_arr = []
-    for part in cmd.split():
-        for symbol in symbols:
-            if symbol in part:
-                part = part.replace(symbol, symbols[symbol])
-
-        if not part:
-            continue
-
-        cmd_arr.append(part)
-
-    return cmd_arr
-
-
 def do_create():
     '''create tar from SRCDIR'''
 
-    if not prepare_work():
+    batch = Batch(DSTDIR, VOLUME_SIZE)
+    if not batch.make(SRCDIR):
         sys.exit(-1)
 
     # dmget the first batch
-    run_dmget_batch(0)
+    batch.dmget(1)
     # run dmget for second batch, too (DMF gets a head start)
-    run_dmget_batch(1)
+    batch.dmget(2)
 
     ret = run_tar_create()
 

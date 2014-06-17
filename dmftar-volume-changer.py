@@ -22,6 +22,7 @@ import sys
 from dmftar import stdio
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
+from dmftar.batch import Batch
 from dmftar import env
 
 # const list of relevant TAR_xxx environment vars
@@ -184,11 +185,10 @@ def change_volume():
         if vol is None:
             fatal('invalid volume seq number: %d' % (env.TAR_VOLUME - 1))
 
-        # dmget the next batch of files
-        next_vol = arch.volume_bynumber(env.TAR_VOLUME)
-        if next_vol is None:
-            fatal('invalid volume seq number: %d' % env.TAR_VOLUME)
-        next_vol.dmget_batch()
+        # dmget the next-next batch of files
+        # DMF is running ahead of tar
+        batch = Batch('%s' % arch)  # use archive directory
+        batch.dmget(env.TAR_VOLUME + 1)
 
         # store files
         if not vol.store():

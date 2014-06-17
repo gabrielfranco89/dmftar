@@ -5,6 +5,11 @@
 
 '''generic functions that didn't fit elsewhere'''
 
+import os
+
+from dmftar.stdio import error
+
+
 def read_nul_strings(f):
     '''yields nul terminated strings, read from input file f'''
 
@@ -24,5 +29,53 @@ def read_nul_strings(f):
             yield line
 
     yield buf
+
+
+def make_cmd_arr(cmd, symbols):
+    '''make array with command + arguments for subprocess calls
+    Symbols is a dict like: symbols[var] => value
+    Substitutes value in place of variable
+    Returns the array
+    '''
+
+    # subst symbol in command line
+    # it's done this way to prevent probs with spaces in filenames
+    cmd_arr = []
+    for part in cmd.split():
+        for symbol in symbols:
+            if symbol in part:
+                part = part.replace(symbol, symbols[symbol])
+
+        if not part:
+            continue
+
+        cmd_arr.append(part)
+
+    return cmd_arr
+
+
+def mkdir_p(dirname, mode=0750):
+    '''make directory, like mkdir -p
+    Returns True on success, False on error
+    '''
+
+    if os.path.isdir(dirname):
+        # already exists
+        # it's OK
+        return True
+
+    # path already exists as file?
+    if os.path.exists(dirname):
+        error('%s: not a directory' % dirname)
+        return False
+
+    # make dir + leading dirs
+    try:
+        os.makedirs(dirname, mode)
+    except OSError as err:
+        error('failed to make directory %s: %s' % (dirname, err.strerror))
+        return False
+
+    return True
 
 # EOB
