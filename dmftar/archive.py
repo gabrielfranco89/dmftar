@@ -7,7 +7,7 @@
 
 import os
 
-from dmftar.stdio import error, fatal, debug
+from dmftar.stdio import fatal, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
 from dmftar import env, lib
@@ -19,20 +19,46 @@ class Archive(object):
     EXTENSION = '.archived'
     EXTENSION_LEN = len(EXTENSION)
 
-    def __init__(self):
+    def __init__(self, fullpath=None, srcdir=None, remote=None):
         '''initialise instance'''
 
-        self.name = 'x'
-        self.path = ''
-        self.num_volumes = 0
+        # define attributes; real init is done by .reset()
+        self.path = None
+        self.name = None
+        self.srcdir = None
         self.remote = None
-        self.tmpdir = None
         self.status_file = None
+        self.num_volumes = 0
+
+        self.reset(fullpath, srcdir, remote)
+
+    def reset(self, fullpath, srcdir, remote):
+        '''re-initialise instance'''
+
+        if fullpath is None:
+            self.path = self.name = self.status_file = None
+        else:
+            self.path, self.name = os.path.split(fullpath.strip(os.sep))
+            self.status_file = os.path.join(self.path, 'status.tmp')
+        self.srcdir = srcdir
+        self.remote = remote
+        self.num_volumes = 0
+
+        debug('archive.path = %s' % self.path)
+        debug('archive.name = %s' % self.name)
+        debug('archive.srcdir = %s' % self.srcdir)
+        debug('archive.remote = %s' % self.remote)
+        debug('archive.status_file = %s' % self.status_file)
+#        debug('archive.num_volumes = %d' % self.num_volumes)
 
     def __str__(self):
         '''Returns string object: archive directory'''
 
-        return os.path.join(self.path, self.name + Archive.EXTENSION)
+        # FIXME for now; it should be plain: return self.path
+        if not self.path:
+            return self.name + Archive.EXTENSION
+
+        return self.path
 
     def init_environ(self):
         '''initialise from environment variables'''
@@ -41,15 +67,14 @@ class Archive(object):
             tar_archive = os.environ['TAR_ARCHIVE']
         except KeyError:
             fatal('TAR_ARCHIVE is missing from environment')
-#        debug('TAR_ARCHIVE = %s' % tar_archive)
+        debug('archive.init_environ: TAR_ARCHIVE = ' + tar_archive)
 
-        # go get 'name' part from TAR_ARCHIVE
         arr = tar_archive.split(os.sep)
         if len(arr) < 3:
             fatal('invalid path in TAR_ARCHIVE environment variable')
 
-        # discard last filename
-        _ = arr.pop()
+        filename = arr.pop()
+        name, _ = os.path.splitext(filename)
 
         # we don't need the numbered dir path component,
         # but check that it's there
@@ -59,27 +84,18 @@ class Archive(object):
         except ValueError:
             fatal('invalid path in TAR_ARCHIVE environment variable')
 
-        # set tmpdir
-        self.tmpdir = os.path.join(os.sep.join(arr), 'tmp')
-        debug('archive.tmpdir = %s' % self.tmpdir)
+        path = os.sep.join(arr)
+        fullpath = os.path.join(path, name)
 
-        # set status_file filename
-        self.status_file = os.path.join(self.tmpdir, 'status')
-        debug('archive.status_file = %s' % self.status_file)
-
-        # get the archive name
-        name = arr.pop(0)
-        if len(name) <= Archive.EXTENSION_LEN:
-            fatal('invalid path in TAR_ARCHIVE environment variable')
-        self.name = name[:-Archive.EXTENSION_LEN]
-        debug('archive.name = %s' % self.name)
-
-        # any leading part left => archive path
-        if len(arr) > 0:
-            self.path = os.sep.join(arr)
+        if 'DMFTAR_REMOTE' in os.environ:
+            remote = os.environ['DMFTAR_REMOTE']
         else:
-            self.path = ''
-        debug('archive.path = %s' % self.path)
+            remote = None
+
+        # reset the members
+        # Note that self.srcdir is unknown at this point;
+        # srcdir is not shared in any environment vars
+        self.reset(fullpath, self.srcdir, remote)
 
         # set number of volumes (if available)
         if 'DMFTAR_NUMVOLS' in os.environ:
@@ -91,13 +107,6 @@ class Archive(object):
         else:
             self.num_volumes = 0
         debug('archive.num_volumes = %d' % self.num_volumes)
-
-        # set remote
-        if 'DMFTAR_REMOTE' in os.environ:
-            self.remote = os.environ['DMFTAR_REMOTE']
-        else:
-            self.remote = None
-        debug('archive.remote = %s' % self.remote)
 
     def mkdir(self):
         '''make archive directory'''
@@ -132,9 +141,9 @@ class Archive(object):
 
         # make path with a numbered subdirectory
         if num <= 1:
-            return os.path.join('%s' % self, '0000', self.name + '.tar')
+            return os.path.join(self.path, '0000', self.name + '.tar')
 
-        return os.path.join('%s' % self, '%04d' % (num / 1000),
+        return os.path.join(self.path, '%04d' % (num / 1000),
                             self.name + '.tar-%d' % num)
 
 # EOB

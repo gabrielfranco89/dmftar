@@ -216,7 +216,7 @@ def write_statusfile(archive):
     Returns True on success, False on error
     '''
 
-    status_file = os.path.join(TMPDIR, 'status')
+    status_file = os.path.join(TMPDIR, 'status.tmp')
     try:
         f = open(status_file, 'w+b')
     except IOError as err:
@@ -570,7 +570,7 @@ def do_download():
 def create_final_volume():
     '''call volume-changer for final volume'''
 
-    status_file = os.path.join(TMPDIR, 'status')
+    status_file = os.path.join(TMPDIR, 'status.tmp')
     if not os.path.exists(status_file):
         # there is no status file
         # probably because there is only a single volume
@@ -635,7 +635,7 @@ def cleanup():
 
     # remove status file
     try:
-        os.unlink(os.path.join(TMPDIR, 'status'))
+        os.unlink(os.path.join(TMPDIR, 'status.tmp'))
     except OSError:
         # silently ignore this error
         pass
@@ -693,7 +693,7 @@ def read_status_file():
     Returns True on success, and False on error
     '''
 
-    status_file = os.path.join(TMPDIR, 'status')
+    status_file = os.path.join(TMPDIR, 'status.tmp')
     try:
         f = open(status_file, 'rb')
     except IOError:
@@ -1140,7 +1140,7 @@ def check_args(args):
     if TAR_SUBCOMMAND == '-c':
         SRCDIR = arg
         DSTDIR = SRCDIR + EXTENSION
-        TMPDIR = os.path.join(DSTDIR, 'tmp')
+        TMPDIR = DSTDIR
     elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         # for --list and --extract, src and dst are reverse
         SRCDIR = arg
@@ -1153,7 +1153,7 @@ def check_args(args):
             error('invalid directory argument given')
             return False
 
-        TMPDIR = os.path.join(SRCDIR, 'tmp')
+        TMPDIR = SRCDIR
     else:
         raise RuntimeError("unknown TAR_SUBCOMMAND: '%s'" % TAR_SUBCOMMAND)
 
