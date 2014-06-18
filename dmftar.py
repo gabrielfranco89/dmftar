@@ -29,7 +29,6 @@ import re
 from dmftar import stdio
 from dmftar.stdio import stdout, error, debug
 from dmftar.archive import Archive
-from dmftar.batch import Batch
 from dmftar import bytesize, env, lib, remote
 
 # constants
@@ -104,53 +103,6 @@ def make_dirs():
         return False
 
     return True
-
-
-def run_tar_create():
-    '''invoke tar to create an archive
-    Returns exit code
-    '''
-
-    if REMOTE is None:
-        stdout('tarring %s to %s' % (SRCDIR, DSTDIR))
-    else:
-        stdout('tarring %s to %s:%s' % (SRCDIR, REMOTE, DSTDIR))
-
-    # make dest dir for first volume
-    dstdir = os.path.join(DSTDIR, '0000')
-    if not lib.mkdir_p(DSTDIR):
-        return -1
-
-    # make remote dir for first volume
-    if not remote_mkdir(dstdir):
-        # error message should have been printed by now ...
-        return -1
-
-    # make name of the archive
-    archive = os.path.join(dstdir, SRCDIR + '.tar')
-
-    write_statusfile(archive)
-
-    verbose = ''
-    if OPT_VERBOSE:
-        verbose = '-v'
-
-    # tar expects tape-length in KiB
-    tape_length = VOLUME_SIZE / 1024
-    if tape_length <= 0:
-        tape_length = 1
-
-    cmd_arr = lib.make_cmd_arr(CMD_TAR_CREATE,
-                           {'$TAR_BINARY': TAR_BINARY,
-                            '$VERBOSE': verbose,
-                            '$ARCHIVE': archive,
-                            '$TAR_OPTIONS': TAR_OPTIONS,
-                            '$TAPELEN': '%d' % tape_length,
-                            '$VOLUME_CHANGER': VOLUME_CHANGER,
-                            '$SRCDIR': SRCDIR})
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    return subprocess.call(cmd_arr, shell=False)
 
 
 def run_tar_list():
@@ -415,29 +367,6 @@ def volume_bynumber(volnum):
     return filename
 
 
-def do_create():
-    '''create tar from SRCDIR'''
-
-    batch = Batch(DSTDIR, VOLUME_SIZE)
-    if not batch.make(SRCDIR):
-        sys.exit(-1)
-
-    # dmget the first batch
-    batch.dmget(1)
-    # run dmget for second batch, too (DMF gets a head start)
-    batch.dmget(2)
-
-    ret = run_tar_create()
-
-    # volume-changer was not called automatically for final volume
-    # so call it now
-    if ret == 0:
-        create_final_volume()
-
-    cleanup()
-    sys.exit(ret)
-
-
 def do_list():
     '''list archive contents'''
 
@@ -517,7 +446,7 @@ def do_extract():
 
     # invoke tar -x
     ret = run_tar_extract()
-    cleanup_final_volume()
+    cleanup_final_volume(num_volumes)
     cleanup()
     sys.exit(ret)
 
@@ -568,56 +497,12 @@ def do_download():
     sys.exit(ret)
 
 
-def create_final_volume():
-    '''call volume-changer for final volume'''
-
-    status_file = os.path.join(TMPDIR, 'status.tmp')
-    if not os.path.exists(status_file):
-        # there is no status file
-        # probably because there is only a single volume
-        os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-        os.environ['TAR_ARCHIVE'] = os.path.join(DSTDIR, SRCDIR + '.tar')
-        os.environ['TAR_VOLUME'] = '2'
-    else:
-        if not read_status_file():
-            return False
-
-        # up the TAR_VOLUME number for volume-changer
-        volnum = int(os.environ['TAR_VOLUME'])
-        volnum += 1
-        os.environ['TAR_VOLUME'] = '%d' % volnum
-
-    # put TAR_FD = -1 for volume-changer
-    os.environ['TAR_FD'] = '-1'
-
-    debug('running final volume-changer')
-    sys.stdout.flush()
-    subprocess.call([VOLUME_CHANGER,], shell=False)
-
-    cleanup_environment()
-
-    return True
-
-
-def cleanup_final_volume():
+def cleanup_final_volume(num_volumes):
     '''delete final volume from local cache'''
 
     debug('cleanup cache of final volume')
 
-    if not read_status_file():
-        # error message already printed
-        return False
-
-    try:
-        volnum = int(os.environ['TAR_VOLUME'])
-    except KeyError:
-        volnum = 0
-    except ValueError:
-        error("invalid value for TAR_VOLUME: '%s'" %
-              os.environ['TAR_VOLUME'])
-        return False
-
-    volume = volume_bynumber(volnum)
+    volume = volume_bynumber(num_volumes)
 
     # clean it up
     cleanup_cache(volume)
@@ -686,44 +571,6 @@ def cleanup_environment():
             del os.environ[var]
         except KeyError:
             pass
-
-
-def read_status_file():
-    '''read TAR_xxx variables from status file
-    and put them in the environment
-    Returns True on success, and False on error
-    '''
-
-    status_file = os.path.join(TMPDIR, 'status.tmp')
-    try:
-        f = open(status_file, 'rb')
-    except IOError:
-        error('failed to open status file')
-        return False
-
-    with f:
-        for line in lib.read_nul_strings(f):
-            if not line:
-                continue
-
-            debug('status line [%s]' % line)
-            arr = line.split(' ', 1)
-            if len(arr) != 2:
-                # invalid input
-                error('invalid data in status file')
-                return False
-
-            var = arr[0]
-            val = arr[1]
-
-            if var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME'):
-                # put it in the environment
-                os.environ[var] = val
-            else:
-                error('invalid variable in status file')
-                return False
-
-    return True
 
 
 def do_dmget_idx(volume):
