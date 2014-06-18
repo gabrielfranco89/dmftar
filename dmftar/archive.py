@@ -6,12 +6,16 @@
 '''implements class Archive'''
 
 import os
+import sys
+import subprocess
 
-from dmftar.stdio import fatal, debug
+from dmftar.stdio import stdout, fatal, debug
+from dmftar.batch import Batch
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
-from dmftar import env, lib
+from dmftar import env, lib, remote
 
+# FIXME everything in module 'env' should be passed as 'options'
 
 class Archive(object):
     '''represents an archive'''
@@ -19,7 +23,14 @@ class Archive(object):
     EXTENSION = '.archived'
     EXTENSION_LEN = len(EXTENSION)
 
-    def __init__(self, fullpath=None, srcdir=None, remote=None):
+    CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $ARCHIVE '
+                      '-M -L $TAPELEN -F $VOLUME_CHANGER '
+                      '$TAR_OPTIONS $SRCDIR')
+
+    VOLUME_CHANGER = 'dmftar-volume-changer.py'
+
+    def __init__(self, fullpath=None, srcdir=None, remote_addr=None,
+                 volume_size=-1):
         '''initialise instance'''
 
         # define attributes; real init is done by .reset()
@@ -28,11 +39,12 @@ class Archive(object):
         self.srcdir = None
         self.remote = None
         self.status_file = None
+        self.volume_size = -1
         self.num_volumes = 0
 
-        self.reset(fullpath, srcdir, remote)
+        self.reset(fullpath, srcdir, remote_addr, volume_size)
 
-    def reset(self, fullpath, srcdir, remote):
+    def reset(self, fullpath, srcdir, remote_addr, volume_size=-1):
         '''re-initialise instance'''
 
         if fullpath is None:
@@ -41,7 +53,8 @@ class Archive(object):
             self.path, self.name = os.path.split(fullpath.strip(os.sep))
             self.status_file = os.path.join(self.path, 'status.tmp')
         self.srcdir = srcdir
-        self.remote = remote
+        self.remote = remote_addr
+        self.volume_size = volume_size
         self.num_volumes = 0
 
         debug('archive.path = %s' % self.path)
@@ -49,6 +62,7 @@ class Archive(object):
         debug('archive.srcdir = %s' % self.srcdir)
         debug('archive.remote = %s' % self.remote)
         debug('archive.status_file = %s' % self.status_file)
+#        debug('archive.volume_size = %d' % self.volume_size)
 #        debug('archive.num_volumes = %d' % self.num_volumes)
 
     def __str__(self):
@@ -88,14 +102,15 @@ class Archive(object):
         fullpath = os.path.join(path, name)
 
         if 'DMFTAR_REMOTE' in os.environ:
-            remote = os.environ['DMFTAR_REMOTE']
+            remote_addr = os.environ['DMFTAR_REMOTE']
         else:
-            remote = None
+            remote_addr = None
 
         # reset the members
         # Note that self.srcdir is unknown at this point;
         # srcdir is not shared in any environment vars
-        self.reset(fullpath, self.srcdir, remote)
+        # Also, volume_size is not known
+        self.reset(fullpath, self.srcdir, remote_addr)
 
         # set number of volumes (if available)
         if 'DMFTAR_NUMVOLS' in os.environ:
@@ -139,11 +154,80 @@ class Archive(object):
     def volume_filename(self, num):
         '''Returns filename for volume with seq number'''
 
+        # FIXME doesn't this belong in class Volume??
+
         # make path with a numbered subdirectory
         if num <= 1:
-            return os.path.join(self.path, '0000', self.name + '.tar')
+            return os.path.join('%s' % self, '0000', self.name + '.tar')
 
-        return os.path.join(self.path, '%04d' % (num / 1000),
+        return os.path.join('%s' % self, '%04d' % (num / 1000),
                             self.name + '.tar-%d' % num)
+
+    def create(self):
+        '''create an archive from files in source dir
+        Returns True on success, False on error
+        '''
+
+        debug('creating archive')
+
+        # first make sure the files in srcdir are online
+        # so make a batch of files and dmget them
+
+        batch = Batch('%s' % self, self.volume_size)
+        if not batch.make(self.srcdir):
+            sys.exit(-1)
+
+        # dmget the first batch
+        batch.dmget(1)
+        # run dmget for second batch, too (DMF gets a head start)
+        batch.dmget(2)
+
+        # note: dir should already exist, because Batch.make() created it
+        # but put this here anyway for good measure
+        vol = Volume(self)
+        if not vol.mkdir():
+            return False
+
+        if self.remote is not None:
+            # remote mkdir -p
+            # because the destination dir has to exist
+            first_dir = os.path.dirname('%s' % vol)
+            _, ret = remote.command(self.remote, 'mkdir ' + first_dir)
+            if not ret:
+                # error message already printed
+                return False
+
+        # write status file
+        vol.update_status()
+
+        if self.remote is None:
+            stdout('tarring %s to %s' % (self.srcdir, '%s' % self))
+        else:
+            stdout('tarring %s to %s:%s' % (self.srcdir, self.remote,
+                                            '%s' % self))
+        verbose = ''
+        if env.OPT_VERBOSE:
+            verbose = '-v'
+
+        # tar expects tape-length in KiB
+        tape_length = self.volume_size / 1024
+        if tape_length <= 0:
+            tape_length = 1
+
+        cmd_arr = lib.make_cmd_arr(Archive.CMD_TAR_CREATE,
+                               {'$TAR_BINARY': env.TAR_BINARY,
+                                '$VERBOSE': verbose,
+                                '$ARCHIVE': '%s' % vol,
+                                '$TAR_OPTIONS': env.TAR_OPTIONS,
+                                '$TAPELEN': '%d' % tape_length,
+                                '$VOLUME_CHANGER': Archive.VOLUME_CHANGER,
+                                '$SRCDIR': self.srcdir})
+        debug('running ' + ' '.join(cmd_arr))
+        sys.stdout.flush()
+        ret = subprocess.call(cmd_arr, shell=False)
+
+        # FIXME TODO final volume, cleanup status file
+
+        return ret == 0
 
 # EOB

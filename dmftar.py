@@ -28,8 +28,9 @@ import re
 
 from dmftar import stdio
 from dmftar.stdio import stdout, error, debug
+from dmftar.archive import Archive
 from dmftar.batch import Batch
-from dmftar import bytesize, lib, remote
+from dmftar import bytesize, env, lib, remote
 
 # constants
 PROG = 'dmftar'
@@ -999,6 +1000,7 @@ def get_options():
 
         if opt in ('-o', '--options'):
             TAR_OPTIONS = optarg
+            env.TAR_OPTIONS = TAR_OPTIONS
             continue
 
         if opt in ('-L', '--tape-length'):
@@ -1018,6 +1020,7 @@ def get_options():
 
             # pass it on to volume-changer via environment variable
             os.environ['DMFTAR_BINARY'] = TAR_BINARY
+            env.TAR_BINARY = TAR_BINARY
             continue
 
         if opt == '--no-chksum':
@@ -1028,6 +1031,7 @@ def get_options():
 
         if opt in ('-v', '--verbose'):
             OPT_VERBOSE = True
+            env.OPT_VERBOSE = True
             continue
 
         if opt in ('-q', '--quiet'):
@@ -1190,6 +1194,9 @@ if __name__ == '__main__':
     get_options()
     require_gnu_tar()
 
+    # FIXME change parameters, when get_options() changes
+    arch = Archive(DSTDIR[:-EXTENSION_LEN], SRCDIR, REMOTE, VOLUME_SIZE)
+
     try:
         if not make_dirs():
             sys.exit(-1)
@@ -1197,7 +1204,7 @@ if __name__ == '__main__':
         test_rsh()
 
         if TAR_SUBCOMMAND == '-c':
-            do_create()
+            arch.create()
         elif TAR_SUBCOMMAND == '-t':
             do_list()
         elif TAR_SUBCOMMAND == '-x':

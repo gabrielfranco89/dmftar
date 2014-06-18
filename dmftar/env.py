@@ -12,6 +12,8 @@ TAR_BINARY = 'tar'
 TAR_SUBCOMMAND = None
 TAR_VOLUME = None
 
+OPT_VERBOSE = False
 OPT_NO_CHKSUM = False
+TAR_OPTIONS = ''
 
 # EOB
