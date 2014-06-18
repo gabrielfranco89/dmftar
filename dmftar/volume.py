@@ -11,7 +11,7 @@ import subprocess
 
 from dmftar.stdio import stdout, warning, error, fatal, debug
 from dmftar.checksum import Checksum
-from dmftar import env
+from dmftar import lib, env
 
 # constants
 CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
@@ -255,5 +255,53 @@ class Volume(object):
                     'TAR_ARCHIVE %s\x00'
                     'TAR_VOLUME %d\x00' % (env.TAR_SUBCOMMAND, '%s' % self,
                                            self.number))
+
+    def read_status(self):
+        '''read TAR_xxx variables from status file
+        and put them in the environment
+        Returns True on success, and False on error
+        '''
+
+        try:
+            f = open(self.archive.status_file, 'rb')
+        except IOError:
+            error('failed to open: %s' % self.archive.status_file)
+            return False
+
+        self.number = -1
+        with f:
+            for line in lib.read_nul_strings(f):
+                if not line:
+                    continue
+
+                debug('status line [%s]' % line)
+                arr = line.split(' ', 1)
+                if len(arr) != 2:
+                    # invalid input
+                    error('invalid data in status file')
+                    return False
+
+                var = arr[0]
+                val = arr[1]
+
+#                if var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME'):
+#                    # put it in the environment
+#                    os.environ[var] = val
+#                else:
+#                    error('invalid variable in status file')
+#                    return False
+
+                if var == 'TAR_VOLUME':
+                    try:
+                        self.number = int(val)
+                    except ValueError:
+                        error('invalid value in status file')
+                        return False
+
+        if self.number < 1:
+            error('invalid data in status file')
+            return False
+
+        return True
 
 # EOB

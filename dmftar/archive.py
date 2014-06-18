@@ -205,6 +205,21 @@ class Archive(object):
         else:
             stdout('tarring %s to %s:%s' % (self.srcdir, self.remote,
                                             '%s' % self))
+        # exec tar
+        if self.run_tar_create(vol) != 0:
+            return False
+
+        if not self.create_final_volume():
+            return False
+
+        # FIXME TODO cleanup
+        return True
+
+    def run_tar_create(self, vol):
+        '''execute tar command to create volume
+        Returns exit code
+        '''
+
         verbose = ''
         if env.OPT_VERBOSE:
             verbose = '-v'
@@ -224,10 +239,41 @@ class Archive(object):
                                 '$SRCDIR': self.srcdir})
         debug('running ' + ' '.join(cmd_arr))
         sys.stdout.flush()
-        ret = subprocess.call(cmd_arr, shell=False)
+        return subprocess.call(cmd_arr, shell=False)
 
-        # FIXME TODO final volume, cleanup status file
+    def create_final_volume(self):
+        '''run volume-changer for the final volume
+        because tar does not run it by itself
+        Returns True on success, False on error
+        '''
 
+        vol = Volume(self)
+        # read final volume number from status file
+        # FIXME it ends with wrong volume number
+        if not vol.read_status():
+            return False
+
+        os.environ['TAR_ARCHIVE'] = '%s' % vol
+        os.environ['TAR_SUBCOMMAND'] = env.TAR_SUBCOMMAND
+        os.environ['TAR_FD'] = '-1'
+        os.environ['TAR_VOLUME'] = '%d' % (vol.number + 1)
+
+        debug('running final volume-changer')
+        sys.stdout.flush()
+        ret = subprocess.call([Archive.VOLUME_CHANGER,], shell=False)
+
+        self.cleanup_environment()
         return ret == 0
+
+    def cleanup_environment(self):
+        '''unset TAR_xxx environment variables'''
+
+        # FIXME cleanup_environment() belongs somewhere else?
+
+        for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
+            try:
+                del os.environ[var]
+            except KeyError:
+                pass
 
 # EOB

@@ -961,6 +961,7 @@ def get_options():
         if opt in ('-c', '--create'):
             if TAR_SUBCOMMAND is None:
                 TAR_SUBCOMMAND = '-c'
+                env.TAR_SUBCOMMAND = '-c'
             elif TAR_SUBCOMMAND != '-c':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
@@ -971,6 +972,7 @@ def get_options():
         if opt in ('-t', '--list'):
             if TAR_SUBCOMMAND is None:
                 TAR_SUBCOMMAND = '-t'
+                env.TAR_SUBCOMMAND = '-t'
             elif TAR_SUBCOMMAND != '-t':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
@@ -981,6 +983,7 @@ def get_options():
         if opt in ('-x', '--extract'):
             if TAR_SUBCOMMAND is None:
                 TAR_SUBCOMMAND = '-x'
+                env.TAR_SUBCOMMAND = '-x'
             elif TAR_SUBCOMMAND != '-x':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
@@ -991,6 +994,7 @@ def get_options():
         if opt in ('-d', '--download'):
             if TAR_SUBCOMMAND is None:
                 TAR_SUBCOMMAND = '-d'
+                env.TAR_SUBCOMMAND = '-d'
             elif TAR_SUBCOMMAND != '-d':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
