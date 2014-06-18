@@ -6,11 +6,12 @@
 '''implements class Archive'''
 
 import os
+import re
 
-from dmftar.stdio import fatal, debug
+from dmftar.stdio import error, fatal, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
-from dmftar import env, lib
+from dmftar import env, lib, remote
 import dmftar.create
 
 # FIXME everything in module 'env' should be passed as 'options'
@@ -20,6 +21,9 @@ class Archive(object):
 
     EXTENSION = '.archived'
     EXTENSION_LEN = len(EXTENSION)
+
+    # recognize a volume file
+    REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
     def __init__(self, fullpath=None, srcdir=None, remote_addr=None,
                  volume_size=-1):
@@ -155,6 +159,112 @@ class Archive(object):
         return os.path.join('%s' % self, '%04d' % (num / 1000),
                             self.name + '.tar-%d' % num)
 
+    def count_volumes(self):
+        '''get number of volumes
+        This initialises self.num_volumes and
+        sets environment variable DMFTAR_NUMVOLS
+        '''
+
+        if self.remote is None:
+            if not self._local_count():
+                return False
+        else:
+            if not self._remote_count():
+                return False
+
+        debug('archive.num_volumes = %d' % self.num_volumes)
+
+        # put into environment for volume-changer
+        os.environ['DMFTAR_NUMVOLS'] = '%d' % self.num_volumes
+        return True
+
+    def _remote_count(self):
+        '''get the number of remote volumes stored on the server'''
+
+        # find out how many volumes there are
+        output, ret = remote.command(self.remote, 'count %s' % self)
+        if not ret:
+            # error message should already have been printed
+            return False
+
+        try:
+            self.num_volumes = int(output)
+        except ValueError:
+            error("got invalid value from server: '%s'" % output.strip())
+            return False
+
+        if self.num_volumes <= 0:
+            error('invalid number of volumes: %d' % self.num_volumes)
+            return False
+
+        return True
+
+    def _local_count(self):
+        '''get the number of local volumes'''
+
+        if not os.path.isdir('%s' % self):
+            error('%s: no such directory' % self)
+            return False
+
+        if not os.path.isdir(os.path.join('%s' % self, '0000')):
+            error('%s: not an archive directory' % self)
+            return False
+
+        # we don't use 'find | wc -l' because it's slow for large archives
+        # try find the highest numbered subdir in archive
+        try:
+            subdirs = os.listdir('%s' % self)
+        except OSError as err:
+            error('failed to list %s: %s' % (self, err.strerror))
+            return False
+
+        sub = 0
+        for dirname in subdirs:
+            try:
+                num = int(dirname)
+            except ValueError:
+                continue
+
+            if num > sub:
+                sub = num
+
+        # sub is highest numbered subdir under archive/
+        archive_subdir = os.path.join('%s' % self, '%04d' % sub)
+        try:
+            files = os.listdir(archive_subdir)
+        except OSError as err:
+            error('failed to list %s: %s' % (archive_subdir, err.strerror))
+            return False
+
+        prog = re.compile(Archive.REGEX_VOLUME)
+
+        highest = 0
+        for filename in files:
+            m = prog.search(filename)
+            if m is None:
+                continue
+
+            _, num = m.groups()
+            if num is None:
+                num = 1
+            else:
+                try:
+                    num = int(num)
+                except ValueError:
+                    # shouldn't happen because regex has pattern \d+
+                    continue
+
+            if num > highest:
+                highest = num
+
+        if highest < 1:
+            error('%s: no volumes found' % self)
+            return False
+
+        # volume count equals the highest volume number
+        self.num_volumes = highest
+        return True
+
     def create(self):
         '''create the  archive'''
 
@@ -170,7 +280,6 @@ class Archive(object):
                 del os.environ[var]
             except KeyError:
                 pass
-
 
     def cleanup_status(self):
         '''delete status file'''
