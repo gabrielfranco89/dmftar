@@ -78,4 +78,31 @@ def mkdir_p(dirname, mode=0750):
 
     return True
 
+
+def search_path(cmd):
+    '''search the PATH for the location of cmd
+    Returns fullpath, or None when not found
+    '''
+
+    # maybe a full path was given
+    path, _ = os.path.split(cmd)
+    if path and os.path.isfile(cmd) and os.access(cmd, os.X_OK):
+        return cmd
+
+    # search the PATH environment variable
+    if not 'PATH' in os.environ:
+        return None
+
+    env_path = os.environ['PATH']
+    if not env_path:
+        return None
+
+    for path in env_path.split(os.pathsep):
+        fullpath = os.path.join(path, cmd)
+        # check that the command is an executable file
+        if os.path.isfile(fullpath) and os.access(fullpath, os.X_OK):
+            return fullpath
+
+    return None
+
 # EOB
