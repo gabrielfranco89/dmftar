@@ -249,7 +249,7 @@ class Volume(object):
             f = open(self.archive.status_file, 'w+b')
         except IOError as err:
             fatal('failed to write %s: %s' % (self.archive.status_file,
-                                              err.sterror))
+                                              err.strerror))
         with f:
             f.write('TAR_SUBCOMMAND %s\x00'
                     'TAR_ARCHIVE %s\x00'
