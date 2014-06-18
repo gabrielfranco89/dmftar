@@ -14,5 +14,3 @@ TODO
 * code cleanup: rewrite dmftar.py to use Archive+Volume classes
 * code cleanup: get rid of module env
 * code cleanup: rewrite dmftar-server to use modules
-
-* FIXME create: tmp batch files are left behind

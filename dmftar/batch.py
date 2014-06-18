@@ -142,7 +142,7 @@ class Batch(object):
         Returns True on success, False on error
         '''
 
-        debug('batch: volume #%d' % self.volnum)
+        debug('creating batch #%d' % self.volnum)
 
         filename = '%s' % self
 
@@ -172,69 +172,74 @@ class Batch(object):
         Returns True on success, False on error
         '''
 
-        arr = CMD_DMGET.split()
-        if not os.access(arr[0], os.X_OK):
-            # dmget: command not found
-            # this is not a hard error; ignore it
-            return True
-
+        debug('dmgetting batch #%d' % volnum)
         self.volnum = volnum
-        filename = '%s' % self
-        if not os.path.isfile(filename):
-            # no such file
-            # pretend it's OK, this is no hard error
-            return True
 
-        stdout('dmgetting batch #%d' % self.volnum)
+        # local function
+        # the reason for a local function is that it ensures that cleanup()
+        # is always called, whether dmget returns early or not
+        def _do_dmget(self):
+            arr = CMD_DMGET.split()
+            if not os.access(arr[0], os.X_OK):
+                # dmget: command not found
+                # this is not a hard error; ignore it
+                return True
 
-        # open the batch data file
-        try:
-            f = open(filename, 'rb')
-        except IOError as err:
-            error('failed to open %s: %s' % (filename, err.strerror))
-            return False
+            filename = '%s' % self
+            if not os.path.isfile(filename):
+                # no such file
+                # this may happen because batch.dmget() is far ahead of tar
+                # it's OK, this is no hard error
+                return True
 
-        with f:
-            # go run xargs -0 dmget
-            # the input to xargs are nul-terminated strings from
-            # the batch data file
+            stdout('dmgetting batch #%d' % self.volnum)
 
-            cmd_xargs = CMD_DMGET_BATCH.split()
-            debug('running ' + ' '.join(cmd_xargs))
-            sys.stdout.flush()
-
+            # open the batch data file
             try:
-                proc = subprocess.Popen(cmd_xargs, shell=False,
-                                        stdin=subprocess.PIPE)
-            except OSError as err:
-                error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
+                f = open(filename, 'rb')
+            except IOError as err:
+                error('failed to open %s: %s' % (filename, err.strerror))
                 return False
 
-            while True:
-                # copy data from batch file to xargs -0
-                # note that self.filelist is never used
-                data = f.read(4096)
-                if not data:
-                    break
+            with f:
+                # go run xargs -0 dmget
+                # the input to xargs are nul-terminated strings from
+                # the batch data file
 
-                proc.stdin.write(data)
+                cmd_xargs = CMD_DMGET_BATCH.split()
+                debug('running ' + ' '.join(cmd_xargs))
+                sys.stdout.flush()
 
-            proc.stdin.close()
-            proc.wait()
+                try:
+                    proc = subprocess.Popen(cmd_xargs, shell=False,
+                                            stdin=subprocess.PIPE)
+                except OSError as err:
+                    error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
+                    return False
 
+                while True:
+                    # copy data from batch file to xargs -0
+                    # note that self.filelist is never used
+                    data = f.read(4096)
+                    if not data:
+                        break
+
+                    proc.stdin.write(data)
+
+                proc.stdin.close()
+                proc.wait()
+                return proc.returncode == 0
+
+        ret = _do_dmget(self)
         # afterwards, delete the temp file
-        # FIXME files are left behind anyway
-        # FIXME - because this method may return early
-        # FIXME - because the dmget() doesn't get called for some reason
         self.cleanup()
-
-        return proc.returncode == 0
+        return ret
 
     def cleanup(self):
         '''delete batch file'''
 
         filename = '%s' % self
-        debug('deleting %s' % filename)
+        debug('cleanup: deleting %s' % filename)
         try:
             os.unlink(filename)
         except OSError:
