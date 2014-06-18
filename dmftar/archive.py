@@ -212,7 +212,7 @@ class Archive(object):
         if not self.create_final_volume():
             return False
 
-        # FIXME TODO cleanup
+        self.cleanup_status()
         return True
 
     def run_tar_create(self, vol):
@@ -249,7 +249,6 @@ class Archive(object):
 
         vol = Volume(self)
         # read final volume number from status file
-        # FIXME it ends with wrong volume number
         if not vol.read_status():
             return False
 
@@ -275,5 +274,15 @@ class Archive(object):
                 del os.environ[var]
             except KeyError:
                 pass
+
+    def cleanup_status(self):
+        '''delete status file'''
+
+        debug('deleting %s' % self.status_file)
+        try:
+            os.unlink(self.status_file)
+        except OSError:
+            # silently ignored
+            pass
 
 # EOB
