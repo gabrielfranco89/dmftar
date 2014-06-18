@@ -8,6 +8,7 @@ TODO
 * option --keep-cache
 * add to existing archive
 * add/remove ssh key
+* config module; rsh_cmd => hpn-ssh
 
 * code cleanup: make more modules
 * code cleanup: rewrite dmftar.py to use Archive+Volume classes
