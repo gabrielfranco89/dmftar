@@ -245,6 +245,7 @@ class Volume(object):
     def update_status(self):
         '''write TAR_xxx variables to status file'''
 
+        debug('writing %s' % self.archive.status_file)
         try:
             f = open(self.archive.status_file, 'w+b')
         except IOError as err:
@@ -255,6 +256,7 @@ class Volume(object):
                     'TAR_ARCHIVE %s\x00'
                     'TAR_VOLUME %d\x00' % (env.TAR_SUBCOMMAND, '%s' % self,
                                            self.number))
+            debug('update_status: TAR_VOLUME = %d' % self.number)
 
     def read_status(self):
         '''read TAR_xxx variables from status file
@@ -262,6 +264,7 @@ class Volume(object):
         Returns True on success, and False on error
         '''
 
+        debug('reading %s' % self.archive.status_file)
         try:
             f = open(self.archive.status_file, 'rb')
         except IOError:
@@ -297,6 +300,8 @@ class Volume(object):
                     except ValueError:
                         error('invalid value in status file')
                         return False
+                    else:
+                        debug('read_status: TAR_VOLUME = %d' % self.number)
 
         if self.number < 1:
             error('invalid data in status file')

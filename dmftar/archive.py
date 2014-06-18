@@ -51,7 +51,7 @@ class Archive(object):
             self.path = self.name = self.status_file = None
         else:
             self.path, self.name = os.path.split(fullpath.strip(os.sep))
-            self.status_file = os.path.join(self.path, 'status.tmp')
+            self.status_file = os.path.join('%s' % self, 'status.tmp')
         self.srcdir = srcdir
         self.remote = remote_addr
         self.volume_size = volume_size
@@ -168,7 +168,7 @@ class Archive(object):
         Returns True on success, False on error
         '''
 
-        debug('creating archive')
+        debug('creating archive: %s' % self)
 
         # first make sure the files in srcdir are online
         # so make a batch of files and dmget them
