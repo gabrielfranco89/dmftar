@@ -37,9 +37,6 @@ EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
 CMD_DMGET = '/usr/bin/dmget -n -q'
-CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $ARCHIVE '
-                  '-M -L $TAPELEN -F $VOLUME_CHANGER '
-                  '$TAR_OPTIONS $SRCDIR')
 CMD_TAR_LIST = ('$TAR_BINARY -t $VERBOSE -f $ARCHIVE '
                 '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
 CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '

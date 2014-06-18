@@ -16,4 +16,6 @@ OPT_VERBOSE = False
 OPT_NO_CHKSUM = False
 TAR_OPTIONS = ''
 
+VOLUME_CHANGER = 'dmftar-volume-changer.py'
+
 # EOB
