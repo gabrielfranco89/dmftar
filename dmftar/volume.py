@@ -6,12 +6,12 @@
 '''implements class Volume'''
 
 import os
-import sys
 import subprocess
 
 from dmftar.stdio import stdout, warning, error, fatal, debug
 from dmftar.checksum import Checksum
 from dmftar import lib, env
+import dmftar.index
 
 # constants
 CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
@@ -226,34 +226,7 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        index_file = '%s.idx' % self
-        debug('create index: %s' % index_file)
-        try:
-            f = open(index_file, 'w+b')
-        except IOError as err:
-            error('failed to write %s: %s' % (index_file, err.strerror))
-            return False
-
-        with f:
-            stdout('indexing volume #%d' % self.number)
-
-            f_devnull = open(os.devnull, 'w')
-            with f_devnull:
-                cmd_arr = [env.TAR_BINARY, '-t', '-v', '-f', '%s' % self]
-                debug('running ' + ' '.join(cmd_arr))
-                sys.stdout.flush()
-                try:
-                    # redirect output of tar tvf into the index file
-                    # redirect stderr to /dev/null; we ignore errors
-                    # because tar always prints errors for multi-volumes
-                    subprocess.call(cmd_arr, shell=False, stdout=f,
-                                    stderr=f_devnull)
-                except OSError as err:
-                    error('failed to run %s tvf: %s' % (env.TAR_BINARY,
-                                                        err.strerror))
-                    return False
-
-        return True
+        return dmftar.index.create('%s' % self, self.number)
 
     def create_chksum(self):
         '''create a checksum file for volume
