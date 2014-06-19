@@ -27,7 +27,7 @@ import subprocess
 from dmftar import stdio
 from dmftar.stdio import error, debug
 from dmftar.archive import Archive
-from dmftar import bytesize, env, lib
+from dmftar import bytesize, env, lib, remote
 
 # constants
 PROG = 'dmftar'
@@ -36,15 +36,6 @@ EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
 
 REMOTE = None
-CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
-           '-o BatchMode=yes -q --')
-CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
-SERVER_IDENT = 'dmftar-server'
-RSH_TEST_MSG = 'remote shell test'
-CMD_RSH_TEST = 'echo ' + RSH_TEST_MSG
-
-# recognize a volume file
-REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
 # Note: This must be a GNU tar command
 DEFAULT_TAR_BINARY = 'tar'
@@ -117,44 +108,6 @@ def require_gnu_tar():
 
     error('%s requires GNU tar' % PROG)
     sys.exit(-1)
-
-
-def test_rsh():
-    '''test if the remote shell is clean'''
-
-    if REMOTE is None:
-        # we are not going remote
-        return
-
-    cmd = CMD_RSH + ' ' + REMOTE + ' ' + CMD_RSH_TEST
-    cmd_arr = cmd.split()
-    debug('running %s' % ' '.join(cmd_arr))
-    sys.stdout.flush()
-    try:
-        proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
-                                stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE)
-    except OSError as err:
-        error('%s: %s' % (cmd_arr[0], err.strerror))
-        sys.exit(-1)
-
-    output, errput = proc.communicate()
-
-    output = output.rstrip()
-    errput = errput.rstrip()
-
-    debug('test_rsh output: ' + output)
-    debug('test_rsh errput: ' + errput)
-
-    proc.wait()
-
-    if proc.returncode != 0:
-        error('remote shell exited with error code %d' % proc.returncode)
-        sys.exit(-1)
-
-    if output != RSH_TEST_MSG:
-        error('remote shell is not clean')
-        sys.exit(-1)
 
 
 def set_remote(addr):
@@ -497,7 +450,8 @@ if __name__ == '__main__':
         if not make_dirs():
             sys.exit(-1)
 
-        test_rsh()
+        if not remote.test_rsh(REMOTE):
+            sys.exit(-1)
 
         if TAR_SUBCOMMAND == '-c':
             arch.create()
