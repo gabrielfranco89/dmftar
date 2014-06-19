@@ -31,6 +31,8 @@ from dmftar import bytesize, env, lib, remote
 
 # constants
 PROG = 'dmftar'
+VERSION = '0.5-beta'
+
 EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 
@@ -164,8 +166,7 @@ def usage():
   -v, --verbose           Show verbose output
   -q, --quiet             Suppress informational messages
       --debug             Show debug output
-
-Copyright 2014 SURFsara''' %
+      --version           Display version number and exit''' %
            (bytesize.sprint(DEFAULT_VOLUME_SIZE), DEFAULT_TAR_BINARY))
 
 
@@ -184,7 +185,7 @@ def get_options():
                                    ['help', 'create', 'list', 'extract',
                                     'download', 'options=', 'tape-length=',
                                     'tar=', 'no-chksum',
-                                    'verbose', 'quiet', 'debug'])
+                                    'verbose', 'quiet', 'debug', 'version'])
     except getopt.GetoptError as reason:
         print '%s: %s' % (PROG, reason)
         sys.exit(1)
@@ -285,6 +286,11 @@ def get_options():
             # pass it on to volume-changer via environment variable
             os.environ['DMFTAR_DEBUG'] = '1'
             continue
+
+        if opt == '--version':
+            print '%s version %s' % (PROG, VERSION)
+            print 'Copyright 2014 SURFsara'
+            sys.exit(0)
 
     # check that an action was given
     if TAR_SUBCOMMAND is None:
