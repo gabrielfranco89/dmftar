@@ -360,7 +360,7 @@ def do_dmgetput(cmd_getput, volume):
 
 
 def do_dmget_idx(volume):
-    '''run either dmget for volume index
+    '''run dmget for volume index
     This is used by the 'index' command to prefetch next index file
     '''
 
