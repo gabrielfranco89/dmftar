@@ -33,7 +33,6 @@ from dmftar import bytesize, env, lib, remote
 PROG = 'dmftar'
 EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
-TEMPFILE = '_dmftar_.tmp.'
 
 REMOTE = None
 
@@ -393,20 +392,6 @@ def check_args(args):
             return False
         SRCDIR = arg[:-EXTENSION_LEN]
         TMPDIR = DSTDIR
-
-#    elif TAR_SUBCOMMAND in ('-t', '-d'):
-#        # for --list, src and dst are reverse
-#        SRCDIR = arg
-#        if arg[-EXTENSION_LEN:] != EXTENSION:
-#            error("directory argument should end with '%s'" % EXTENSION)
-#            return False
-#
-#        DSTDIR = arg[:-EXTENSION_LEN]
-#        if not DSTDIR:
-#            error('invalid directory argument given')
-#            return False
-#
-#        TMPDIR = SRCDIR
     else:
         raise RuntimeError("unknown TAR_SUBCOMMAND: '%s'" % TAR_SUBCOMMAND)
 
