@@ -179,6 +179,8 @@ class Batch(object):
         # the reason for a local function is that it ensures that cleanup()
         # is always called, whether dmget returns early or not
         def _do_dmget(self):
+            '''dmget a batch of files'''
+
             arr = CMD_DMGET.split()
             if not os.access(arr[0], os.X_OK):
                 # dmget: command not found
@@ -214,7 +216,8 @@ class Batch(object):
                     proc = subprocess.Popen(cmd_xargs, shell=False,
                                             stdin=subprocess.PIPE)
                 except OSError as err:
-                    error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
+                    error('failed to start %s: %s' % (cmd_xargs[0],
+                                                      err.strerror))
                     return False
 
                 while True:
