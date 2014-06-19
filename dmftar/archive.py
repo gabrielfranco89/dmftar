@@ -260,6 +260,7 @@ class Archive(object):
         '''create the archive'''
 
         ret = dmftar.create.create(self)
+        self.cleanup_environment()
         self.cleanup_status()
         return ret
 
@@ -267,6 +268,7 @@ class Archive(object):
         '''extract the archive'''
 
         ret = dmftar.extract.extract(self)
+        self.cleanup_environment()
         self.cleanup_status()
         return ret
 
@@ -322,13 +324,12 @@ class Archive(object):
         '''download the archive'''
 
         ret = dmftar.download.download(self)
+        self.cleanup_environment()
         self.cleanup_status()
         return ret
 
     def cleanup_environment(self):
         '''unset TAR_xxx environment variables'''
-
-        # FIXME cleanup_environment() belongs somewhere else?
 
         for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
             try:

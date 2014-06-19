@@ -120,8 +120,6 @@ def create_final_volume(arch):
     debug('running final volume-changer')
     sys.stdout.flush()
     ret = subprocess.call([env.VOLUME_CHANGER,], shell=False)
-
-    arch.cleanup_environment()
     return ret == 0
 
 # EOB
