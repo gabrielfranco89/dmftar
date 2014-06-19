@@ -34,7 +34,7 @@ def create(arch):
 
     batch = Batch('%s' % arch, arch.volume_size)
     if not batch.make(arch.srcdir):
-        sys.exit(-1)
+        return False
 
     # dmget the first batch
     batch.dmget(1)
@@ -71,7 +71,6 @@ def create(arch):
     if not create_final_volume(arch):
         return False
 
-    arch.cleanup_status()
     return True
 
 

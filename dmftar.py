@@ -23,22 +23,17 @@ import os
 import sys
 import getopt
 import subprocess
-import glob
-import re
 
 from dmftar import stdio
-from dmftar.stdio import stdout, error, debug
+from dmftar.stdio import error, debug
 from dmftar.archive import Archive
-from dmftar import bytesize, env, lib, remote
+from dmftar import bytesize, env, lib
 
 # constants
 PROG = 'dmftar'
 EXTENSION = '.archived'
 EXTENSION_LEN = len(EXTENSION)
 TEMPFILE = '_dmftar_.tmp.'
-CMD_DMGET = '/usr/bin/dmget -n -q'
-CMD_TAR_LIST = ('$TAR_BINARY -t $VERBOSE -f $ARCHIVE '
-                '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
 
 REMOTE = None
 CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
@@ -95,380 +90,6 @@ def make_dirs():
 
     # make temp dir
     if not lib.mkdir_p(TMPDIR):
-        return False
-
-    return True
-
-
-def run_tar_list():
-    '''invoke tar to list an archive
-    Returns exit code
-    '''
-
-    stdout('listing ' + SRCDIR)
-
-    # make name of first volume
-    archive = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-
-    write_statusfile(archive)
-
-    verbose = ''
-    if OPT_VERBOSE:
-        verbose = '-v'
-
-    cmd_arr = lib.make_cmd_arr(CMD_TAR_LIST,
-                           {'$TAR_BINARY': TAR_BINARY,
-                            '$VERBOSE': verbose,
-                            '$ARCHIVE': archive,
-                            '$TAR_OPTIONS': TAR_OPTIONS,
-                            '$VOLUME_CHANGER': VOLUME_CHANGER})
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    return subprocess.call(cmd_arr, shell=False)
-
-
-def write_statusfile(archive):
-    '''write TAR_xxx variables to status file
-    This file is later used at the end of the run
-    to find out what the final volume is
-
-    Returns True on success, False on error
-    '''
-
-    status_file = os.path.join(TMPDIR, 'status.tmp')
-    try:
-        f = open(status_file, 'w+b')
-    except IOError as err:
-        error('failed to write %s: %s' % (status_file, err.sterror))
-        return False
-
-    with f:
-        f.write('TAR_SUBCOMMAND %s\x00'
-                'TAR_ARCHIVE %s\x00'
-                'TAR_VOLUME 0\x00' % (TAR_SUBCOMMAND, archive))
-
-    return True
-
-
-def remote_mkdir(dirname):
-    '''make directory on remote server
-    Return True on success, False on failure
-    '''
-
-    _, ret = remote.command(REMOTE, 'mkdir ' + dirname)
-    return ret
-
-
-def count_volumes():
-    '''get number of volumes
-    Returns number of volumes, or -1 on error
-    '''
-
-    if REMOTE is None:
-        num_volumes = local_count(SRCDIR)
-        if num_volumes == -1:
-            return -1
-
-    else:
-        # find out how many volumes there are
-        output, ret = remote.command(REMOTE, 'count ' + SRCDIR)
-        if not ret:
-            # error message should already have been printed
-            return -1
-
-        try:
-            num_volumes = int(output)
-        except ValueError:
-            error("got invalid value from server: '%s'" % output.strip())
-            return -1
-
-        debug('num_volumes = %d' % num_volumes)
-
-        if num_volumes <= 0:
-            error('invalid number of volumes: %d' % num_volumes)
-            return -1
-
-    # put into environment for volume-changer
-    os.environ['DMFTAR_NUMVOLS'] = '%d' % num_volumes
-
-    return num_volumes
-
-
-def local_count(archive):
-    '''duplicated from server code'''
-
-    if not os.path.isdir(archive):
-        error('%s: no such directory' % archive)
-        return -1
-
-    if not os.path.isdir(os.path.join(archive, '0000')):
-        error('%s: not an archive directory' % archive)
-        return -1
-
-    # we don't use 'find | wc -l' because it's slow for large archives
-    # try find the highest numbered subdir in archive
-    try:
-        subdirs = os.listdir(archive)
-    except OSError as err:
-        error('failed to list %s: %s' % (archive, err.strerror))
-        return -1
-
-    sub = 0
-    for dirname in subdirs:
-        try:
-            num = int(dirname)
-        except ValueError:
-            continue
-
-        if num > sub:
-            sub = num
-
-    # sub is highest numbered subdir under archive/
-    archive_subdir = os.path.join(archive, '%04d' % sub)
-    try:
-        files = os.listdir(archive_subdir)
-    except OSError as err:
-        error('failed to list %s: %s' % (archive_subdir, err.strerror))
-        return -1
-
-    prog = re.compile(REGEX_VOLUME)
-
-    highest = 0
-    for filename in files:
-        m = prog.search(filename)
-        if m is None:
-            continue
-
-        _, num = m.groups()
-        if num is None:
-            num = 1
-        else:
-            try:
-                num = int(num)
-            except ValueError:
-                # shouldn't happen because regex has pattern \d+
-                continue
-
-        if num > highest:
-            highest = num
-
-    if highest < 1:
-        error('%s: no volumes found' % archive)
-        return -1
-
-    # volume count equals the highest volume number
-    return highest
-
-
-def run_dmget_volume(volume):
-    '''invoke dmget to get a volume file online
-    Returns exit code
-    '''
-
-    stdout('dmgetting volume #%d' % volume_number(volume))
-
-    if REMOTE is None:
-        cmd_arr = CMD_DMGET.split()
-        cmd_arr.append(volume)
-
-        if not os.access(cmd_arr[0], os.X_OK):
-            # dmget/dmput command not found
-            # pretend it's OK
-            debug('%s: command not found' % cmd_arr[0])
-            return 0
-
-        # the index file too
-        volume_idx = volume + '.idx'
-        if os.path.isfile(volume_idx):
-            cmd_arr.append(volume_idx)
-
-        debug('running %s' % ' '.join(cmd_arr))
-        try:
-            # return code of dmget/dmput is ignored
-            ret = subprocess.call(cmd_arr, shell=False)
-        except OSError as err:
-            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-            return -1
-
-    else:
-        # else issue remote command
-        _, ret = remote.command(REMOTE, 'dmget ' + volume)
-
-    return ret
-
-
-def volume_number(filename):
-    '''Returns volume number tagged on filename
-    filename is expected to have format 'path/filename.tar-num'
-    '''
-
-    # this function is mostly used for pretty printing messages
-
-    idx = filename.rfind('.tar-')
-    if idx == -1:
-        return 1
-
-    try:
-        num = int(filename[idx+5:])
-    except ValueError:
-        error('%s: invalid filename format' % filename)
-        error('volume-changer is confused about volume number')
-        sys.exit(-1)
-
-    if num < 2:
-        error('%s: invalid seq number on volume filename' % filename)
-        sys.exit(-1)
-
-    return num
-
-
-def volume_bynumber(volnum):
-    '''Return volume filename, when given only a number'''
-
-    if volnum <= 1:
-        filename = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-    else:
-        filename = os.path.join(SRCDIR, '%04d' % (volnum / 1000),
-                                DSTDIR + '.tar-%d' % volnum)
-    return filename
-
-
-def do_download():
-    '''download archive to local disk'''
-
-    if REMOTE is None:
-        error('no remote address given')
-        sys.exit(1)
-
-    # first find out how many volumes there are
-    num_volumes = count_volumes()
-    if num_volumes == -1:
-        # error message already printed
-        sys.exit(-1)
-
-    # get a head start by bringing 2 volumes online
-    volume = volume_bynumber(1)
-    run_dmget_volume(volume)
-
-    if num_volumes >= 2:
-        volume = volume_bynumber(2)
-        run_dmget_volume(volume)
-
-    stdout('downloading %d volumes to %s' % (num_volumes, SRCDIR))
-
-    ret = 0
-    volnum = 1
-    while volnum <= num_volumes:
-        volume = volume_bynumber(volnum)
-
-        os.environ['TAR_ARCHIVE'] = volume
-        os.environ['TAR_VOLUME'] = '%d' % (volnum + 1)
-        os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-        os.environ['TAR_FD'] = '-1'
-
-        # run volume-changer to stage index file
-        debug('running volume-changer to stage #%d' % volnum)
-        sys.stdout.flush()
-        ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-        if ret != 0:
-            break
-
-        volnum += 1
-
-    cleanup()
-    sys.exit(ret)
-
-
-def cleanup():
-    '''cleanup any left behind temp files'''
-
-    for filename in glob.glob(os.path.join(TMPDIR, TEMPFILE + '*')):
-        try:
-            os.unlink(filename)
-        except OSError:
-            # silently ignore this error
-            pass
-
-    # remove status file
-    try:
-        os.unlink(os.path.join(TMPDIR, 'status.tmp'))
-    except OSError:
-        # silently ignore this error
-        pass
-
-    # try to remove temp dir
-    try:
-        os.rmdir(TMPDIR)
-    except OSError:
-        pass
-    else:
-        # try to remove empty destdir
-        try:
-            os.rmdir(DSTDIR)
-        except OSError:
-            pass
-
-
-def cleanup_cache(filename):
-    '''delete local cache of file'''
-
-    # TODO there should be an option to keep the cache
-
-    if REMOTE is None:
-        # do not delete volumes!!
-        return
-
-    debug('cleanup cache: deleting %s' % filename)
-    try:
-        os.unlink(filename)
-    except OSError:
-        # silently ignore any errors
-        pass
-    else:
-        # try cleanup directory
-        try:
-            os.rmdir(os.path.dirname(filename))
-        except OSError:
-            # silently ignore if dir can't be removed now
-            pass
-
-
-def cleanup_environment():
-    '''unset TAR_xxx environment variables'''
-
-    for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
-        try:
-            del os.environ[var]
-        except KeyError:
-            pass
-
-
-def do_dmget_idx(volume):
-    '''run dmget for volume index
-    This is used by do_list() to prefetch next index file
-    '''
-
-    volume_idx = volume + '.idx'
-
-    if not os.path.isfile(volume_idx):
-        error('no such file: %s' % volume_idx)
-        return False
-
-    cmd_arr = CMD_DMGET.split()
-    cmd_arr.append(volume_idx)
-
-    if not os.access(cmd_arr[0], os.X_OK):
-        # dmget/dmput command not found
-        # pretend it's OK
-        debug('%s: command not found' % cmd_arr[0])
-        return True
-
-    debug('running %s' % ' '.join(cmd_arr))
-    try:
-        # return code of dmget/dmput is ignored
-        subprocess.call(cmd_arr, shell=False)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
         return False
 
     return True
@@ -812,7 +433,7 @@ def check_args(args):
         SRCDIR = arg
         DSTDIR = SRCDIR + EXTENSION
         TMPDIR = DSTDIR
-    elif TAR_SUBCOMMAND in ('-t', '-x'):
+    elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         DSTDIR = arg
         if arg[-EXTENSION_LEN:] != EXTENSION:
             error("directory argument should end with '%s'" % EXTENSION)
@@ -820,19 +441,19 @@ def check_args(args):
         SRCDIR = arg[:-EXTENSION_LEN]
         TMPDIR = DSTDIR
 
-    elif TAR_SUBCOMMAND in ('-t', '-d'):
-        # for --list, src and dst are reverse
-        SRCDIR = arg
-        if arg[-EXTENSION_LEN:] != EXTENSION:
-            error("directory argument should end with '%s'" % EXTENSION)
-            return False
-
-        DSTDIR = arg[:-EXTENSION_LEN]
-        if not DSTDIR:
-            error('invalid directory argument given')
-            return False
-
-        TMPDIR = SRCDIR
+#    elif TAR_SUBCOMMAND in ('-t', '-d'):
+#        # for --list, src and dst are reverse
+#        SRCDIR = arg
+#        if arg[-EXTENSION_LEN:] != EXTENSION:
+#            error("directory argument should end with '%s'" % EXTENSION)
+#            return False
+#
+#        DSTDIR = arg[:-EXTENSION_LEN]
+#        if not DSTDIR:
+#            error('invalid directory argument given')
+#            return False
+#
+#        TMPDIR = SRCDIR
     else:
         raise RuntimeError("unknown TAR_SUBCOMMAND: '%s'" % TAR_SUBCOMMAND)
 
@@ -885,9 +506,8 @@ if __name__ == '__main__':
         elif TAR_SUBCOMMAND == '-x':
             arch.extract()
         elif TAR_SUBCOMMAND == '-d':
-            do_download()
+            arch.download()
     except KeyboardInterrupt:   # user hit Ctrl-C
-        cleanup()
         print
         sys.exit(127)
 

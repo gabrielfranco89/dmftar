@@ -15,6 +15,7 @@ from dmftar.remotevolume import RemoteVolume
 from dmftar import env, lib, remote
 import dmftar.create
 import dmftar.extract
+import dmftar.download
 
 # FIXME everything in module 'env' should be passed as 'options'
 
@@ -270,12 +271,16 @@ class Archive(object):
     def create(self):
         '''create the archive'''
 
-        return dmftar.create.create(self)
+        ret = dmftar.create.create(self)
+        self.cleanup_status()
+        return ret
 
     def extract(self):
         '''extract the archive'''
 
-        return dmftar.extract.extract(self)
+        ret = dmftar.extract.extract(self)
+        self.cleanup_status()
+        return ret
 
     def do_list(self):
         '''display archive contents
@@ -324,6 +329,13 @@ class Archive(object):
             volnum += 1
 
         return True
+
+    def download(self):
+        '''download the archive'''
+
+        ret = dmftar.download.download(self)
+        self.cleanup_status()
+        return ret
 
     def cleanup_environment(self):
         '''unset TAR_xxx environment variables'''

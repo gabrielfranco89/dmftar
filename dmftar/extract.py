@@ -62,9 +62,6 @@ def extract(arch):
     vol = arch.volume_bynumber(arch.num_volumes)
     vol.cleanup_cache()
 
-    # cleanup status file
-    arch.cleanup_status()
-
     return ret == 0
 
 # EOB

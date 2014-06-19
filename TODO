@@ -16,3 +16,5 @@ TODO
 * code cleanup: rewrite dmftar-server to use modules
 
 * do larger prefetches; how to manage this?
+
+* test_rsh -> remote.py
