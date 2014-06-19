@@ -39,8 +39,6 @@ TEMPFILE = '_dmftar_.tmp.'
 CMD_DMGET = '/usr/bin/dmget -n -q'
 CMD_TAR_LIST = ('$TAR_BINARY -t $VERBOSE -f $ARCHIVE '
                 '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
-CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $ARCHIVE '
-                   '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
 
 REMOTE = None
 CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
@@ -119,35 +117,6 @@ def run_tar_list():
         verbose = '-v'
 
     cmd_arr = lib.make_cmd_arr(CMD_TAR_LIST,
-                           {'$TAR_BINARY': TAR_BINARY,
-                            '$VERBOSE': verbose,
-                            '$ARCHIVE': archive,
-                            '$TAR_OPTIONS': TAR_OPTIONS,
-                            '$VOLUME_CHANGER': VOLUME_CHANGER})
-    debug('running ' + ' '.join(cmd_arr))
-    sys.stdout.flush()
-    return subprocess.call(cmd_arr, shell=False)
-
-
-def run_tar_extract():
-    '''invoke tar to extract an archive
-    Returns exit code
-    '''
-
-    # this function is almost the same as run_tar_list()
-
-    stdout('extracting ' + SRCDIR)
-
-    # make name of first volume
-    archive = os.path.join(SRCDIR, '0000', DSTDIR + '.tar')
-
-    write_statusfile(archive)
-
-    verbose = ''
-    if OPT_VERBOSE:
-        verbose = '-v'
-
-    cmd_arr = lib.make_cmd_arr(CMD_TAR_EXTRACT,
                            {'$TAR_BINARY': TAR_BINARY,
                             '$VERBOSE': verbose,
                             '$ARCHIVE': archive,
@@ -412,42 +381,6 @@ def do_list():
     sys.exit(ret)
 
 
-def do_extract():
-    '''extract archive'''
-
-    # first find out how many volumes there are
-    num_volumes = count_volumes()
-    if num_volumes == -1:
-        # error message already printed
-        sys.exit(-1)
-
-    # get a head start by bringing 2 volumes online
-    volume = volume_bynumber(1)
-    run_dmget_volume(volume)
-
-    # call volume-changer to stage files
-    os.environ['TAR_ARCHIVE'] = volume
-    os.environ['TAR_VOLUME'] = '1'
-    os.environ['TAR_SUBCOMMAND'] = TAR_SUBCOMMAND
-    os.environ['TAR_FD'] = '-1'
-
-    debug('running volume-changer to stage #1')
-    sys.stdout.flush()
-    ret = subprocess.call([VOLUME_CHANGER,], shell=False)
-    if ret != 0:
-        sys.exit(ret)
-
-    # do not confuse tar: remove TAR_xxx env vars
-    # just making sure ...
-    cleanup_environment()
-
-    # invoke tar -x
-    ret = run_tar_extract()
-    cleanup_final_volume(num_volumes)
-    cleanup()
-    sys.exit(ret)
-
-
 def do_download():
     '''download archive to local disk'''
 
@@ -492,18 +425,6 @@ def do_download():
 
     cleanup()
     sys.exit(ret)
-
-
-def cleanup_final_volume(num_volumes):
-    '''delete final volume from local cache'''
-
-    debug('cleanup cache of final volume')
-
-    volume = volume_bynumber(num_volumes)
-
-    # clean it up
-    cleanup_cache(volume)
-    return True
 
 
 def cleanup():
@@ -966,8 +887,16 @@ def check_args(args):
         SRCDIR = arg
         DSTDIR = SRCDIR + EXTENSION
         TMPDIR = DSTDIR
-    elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
-        # for --list and --extract, src and dst are reverse
+    elif TAR_SUBCOMMAND == '-x':
+        DSTDIR = arg
+        if arg[-EXTENSION_LEN:] != EXTENSION:
+            error("directory argument should end with '%s'" % EXTENSION)
+            return False
+        SRCDIR = arg[:-EXTENSION_LEN]
+        TMPDIR = DSTDIR
+
+    elif TAR_SUBCOMMAND in ('-t', '-d'):
+        # for --list, src and dst are reverse
         SRCDIR = arg
         if arg[-EXTENSION_LEN:] != EXTENSION:
             error("directory argument should end with '%s'" % EXTENSION)
@@ -1029,7 +958,7 @@ if __name__ == '__main__':
         elif TAR_SUBCOMMAND == '-t':
             do_list()
         elif TAR_SUBCOMMAND == '-x':
-            do_extract()
+            arch.extract()
         elif TAR_SUBCOMMAND == '-d':
             do_download()
     except KeyboardInterrupt:   # user hit Ctrl-C

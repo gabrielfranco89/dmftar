@@ -17,7 +17,7 @@ from dmftar.batch import Batch
 from dmftar.volume import Volume
 from dmftar import env, lib, remote
 
-CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $ARCHIVE '
+CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $FIRST_VOLUME '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
                   '$TAR_OPTIONS $SRCDIR')
 
@@ -92,7 +92,7 @@ def run_tar_create(arch, vol):
     cmd_arr = lib.make_cmd_arr(CMD_TAR_CREATE,
                            {'$TAR_BINARY': env.TAR_BINARY,
                             '$VERBOSE': verbose,
-                            '$ARCHIVE': '%s' % vol,
+                            '$FIRST_VOLUME': '%s' % vol,
                             '$TAR_OPTIONS': env.TAR_OPTIONS,
                             '$TAPELEN': '%d' % tape_length,
                             '$VOLUME_CHANGER': env.VOLUME_CHANGER,
