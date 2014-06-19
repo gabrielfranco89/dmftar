@@ -150,18 +150,6 @@ class Archive(object):
         v.number = num
         return v
 
-    def volume_filename(self, num):
-        '''Returns filename for volume with seq number'''
-
-        # FIXME doesn't this belong in class Volume??
-
-        # make path with a numbered subdirectory
-        if num <= 1:
-            return os.path.join('%s' % self, '0000', self.name + '.tar')
-
-        return os.path.join('%s' % self, '%04d' % (num / 1000),
-                            self.name + '.tar-%d' % num)
-
     def count_volumes(self):
         '''get number of volumes
         This initialises self.num_volumes and

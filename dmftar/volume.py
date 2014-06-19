@@ -32,7 +32,13 @@ class Volume(object):
     def __str__(self):
         '''Returns string object: volume filename'''
 
-        return self.archive.volume_filename(self.number)
+        if self.number <= 1:
+            return os.path.join('%s' % self.archive, '0000',
+                                self.archive.name + '.tar')
+
+        return os.path.join('%s' % self.archive,
+                            '%04d' % (self.number / 1000),
+                            self.archive.name + '.tar-%d' % self.number)
 
     def init_environ(self):
         '''initialise from environment variables'''
