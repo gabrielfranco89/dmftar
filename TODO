@@ -10,9 +10,8 @@ TODO
 * add/remove ssh key
 * config module; rsh_cmd => hpn-ssh
 
-* code cleanup: make more modules
-* code cleanup: rewrite dmftar.py to use Archive+Volume classes
+* code cleanup: get_options() -> Options class?
 * code cleanup: get rid of module env
-* code cleanup: rewrite dmftar-server to use modules
+* code cleanup: rewrite dmftar-server to use modules + classes
 
 * do larger prefetches; how to manage this?
