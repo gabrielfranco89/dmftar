@@ -15,6 +15,4 @@ TODO
 * code cleanup: get rid of module env
 * code cleanup: rewrite dmftar-server to use modules
 
-* do_list() -> class Index, RemoteIndex
-
 * do larger prefetches; how to manage this?

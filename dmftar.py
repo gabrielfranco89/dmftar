@@ -333,54 +333,6 @@ def volume_bynumber(volnum):
     return filename
 
 
-def do_list():
-    '''list archive contents'''
-
-    # first find out how many volumes or index files there are
-    num_volumes = count_volumes()
-    if num_volumes == -1:
-        # error message already printed
-        sys.exit(-1)
-
-    # cat index files
-
-    if REMOTE is None:
-        # dmget first volume.idx
-        do_dmget_idx(volume_bynumber(1))
-
-    volnum = 1
-    ret = 0
-    while volnum <= num_volumes:
-        # cat the index
-        stdout('volume #%d' % volnum)
-        volume = volume_bynumber(volnum)
-
-        if REMOTE is None:
-            if volnum + 1 <= num_volumes:
-                # dmget the next volume.idx
-                do_dmget_idx(volume_bynumber(volnum + 1))
-
-            if not cat_file(volume + '.idx'):
-                ret = -1
-                break
-
-        else:
-            # list remote index
-            output, ret = remote.command(REMOTE, 'index ' + volume)
-            if not ret:
-                # error message already printed
-                ret = -1
-                break
-
-            sys.stdout.write(output)
-            sys.stdout.flush()
-
-        volnum += 1
-
-    cleanup()
-    sys.exit(ret)
-
-
 def do_download():
     '''download archive to local disk'''
 
@@ -519,33 +471,6 @@ def do_dmget_idx(volume):
         error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
         return False
 
-    return True
-
-
-def cat_file(filename):
-    '''display file contents
-    Returns True on success, False on error
-    '''
-
-    if not os.path.isfile(filename):
-        error('%s: no such file' % filename)
-        return False
-
-    try:
-        f = open(filename, 'rb')
-    except IOError as err:
-        error('failed to open %s: %s' % (filename, err.strerror))
-        return False
-
-    with f:
-        while True:
-            data = f.read(4096)
-            if not data:
-                break
-
-            sys.stdout.write(data)
-
-    sys.stdout.flush()
     return True
 
 
@@ -887,7 +812,7 @@ def check_args(args):
         SRCDIR = arg
         DSTDIR = SRCDIR + EXTENSION
         TMPDIR = DSTDIR
-    elif TAR_SUBCOMMAND == '-x':
+    elif TAR_SUBCOMMAND in ('-t', '-x'):
         DSTDIR = arg
         if arg[-EXTENSION_LEN:] != EXTENSION:
             error("directory argument should end with '%s'" % EXTENSION)
@@ -956,7 +881,7 @@ if __name__ == '__main__':
         if TAR_SUBCOMMAND == '-c':
             arch.create()
         elif TAR_SUBCOMMAND == '-t':
-            do_list()
+            arch.do_list()
         elif TAR_SUBCOMMAND == '-x':
             arch.extract()
         elif TAR_SUBCOMMAND == '-d':

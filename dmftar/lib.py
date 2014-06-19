@@ -6,6 +6,7 @@
 '''generic functions that didn't fit elsewhere'''
 
 import os
+import sys
 
 from dmftar.stdio import error
 
@@ -104,5 +105,32 @@ def search_path(cmd):
             return fullpath
 
     return None
+
+
+def cat_file(filename):
+    '''display file contents
+    Returns True on success, False on error
+    '''
+
+    if not os.path.isfile(filename):
+        error('%s: no such file' % filename)
+        return False
+
+    try:
+        f = open(filename, 'rb')
+    except IOError as err:
+        error('failed to open %s: %s' % (filename, err.strerror))
+        return False
+
+    with f:
+        while True:
+            data = f.read(4096)
+            if not data:
+                break
+
+            sys.stdout.write(data)
+
+    sys.stdout.flush()
+    return True
 
 # EOB

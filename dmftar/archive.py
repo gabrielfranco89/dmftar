@@ -6,9 +6,10 @@
 '''implements class Archive'''
 
 import os
+import sys
 import re
 
-from dmftar.stdio import error, fatal, debug
+from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
 from dmftar import env, lib, remote
@@ -275,6 +276,54 @@ class Archive(object):
         '''extract the archive'''
 
         return dmftar.extract.extract(self)
+
+    def do_list(self):
+        '''display archive contents
+        This displays all index files
+        '''
+
+        # first find out how many volumes or index files there are
+        if not self.count_volumes():
+            return False
+
+        # cat index files
+
+        if self.remote is None:
+            # dmget first volume.idx
+            vol = self.volume_bynumber(1)
+            if not vol.dmget_idx():
+                return False
+
+        volnum = 1
+        ret = 0
+        while volnum <= self.num_volumes:
+            # cat the index
+            stdout('volume #%d' % volnum)
+            vol = self.volume_bynumber(volnum)
+
+            if self.remote is None:
+                if volnum + 1 <= self.num_volumes:
+                    # dmget the next volume.idx
+                    next_vol = self.volume_bynumber(volnum + 1)
+                    if next_vol is not None:
+                        if not next_vol.dmget_idx():
+                            return False
+
+                if not lib.cat_file('%s.idx' % vol):
+                    return False
+
+            else:
+                # list remote index
+                output, ret = remote.command(self.remote, 'index %s' % vol)
+                if not ret:
+                    return False
+
+                sys.stdout.write(output)
+                sys.stdout.flush()
+
+            volnum += 1
+
+        return True
 
     def cleanup_environment(self):
         '''unset TAR_xxx environment variables'''

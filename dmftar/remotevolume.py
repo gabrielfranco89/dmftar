@@ -88,6 +88,15 @@ class RemoteVolume(Volume):
         _, ret = remote.command(self.archive.remote, 'dmput %s' % self)
         return ret
 
+    def dmget_idx(self):
+        '''dmget only the volume index'''
+
+        # this is a no-op for remote volumes
+        # There is no purpose in issueing a remote dmget just before
+        # a remote index command. The server will prefetch any further
+        # index files locally on the remote side
+        return True
+
     def remote_copy_stage(self):
         '''run remote-copy-cmd to copy remote files to here
         Returns True on success, False on error

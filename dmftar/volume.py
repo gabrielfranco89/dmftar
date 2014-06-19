@@ -153,6 +153,35 @@ class Volume(object):
 
         return True
 
+    def dmget_idx(self):
+        '''dmget only the volume index
+        This is used by do_list() to prefetch next index file
+        '''
+
+        volume_idx = '%s.idx' % self
+        if not os.path.isfile(volume_idx):
+            error('no such file: %s' % volume_idx)
+            return False
+
+        cmd_arr = CMD_DMGET.split()
+        cmd_arr.append(volume_idx)
+
+        if not os.access(cmd_arr[0], os.X_OK):
+            # dmget/dmput command not found
+            # pretend it's OK
+            debug('%s: command not found' % cmd_arr[0])
+            return True
+
+        debug('running %s' % ' '.join(cmd_arr))
+        try:
+            # return code of dmget/dmput is ignored
+            subprocess.call(cmd_arr, shell=False)
+        except OSError as err:
+            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            return False
+
+        return True
+
     def cleanup_cache(self):
         '''delete caches'''
 
