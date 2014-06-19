@@ -8,7 +8,8 @@ TODO
 * option --keep-cache
 * add to existing archive
 * add/remove ssh key
-* config module; rsh_cmd => hpn-ssh
+* add option --version
+* config module, Config class; rsh_cmd => hpn-ssh
 
 * code cleanup: get_options() -> Options class?
 * code cleanup: get rid of module env
