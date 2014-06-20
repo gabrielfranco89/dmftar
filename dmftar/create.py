@@ -56,9 +56,6 @@ def create(arch):
             # error message already printed
             return False
 
-    # write status file
-    arch.write_status(1)
-
     if arch.remote is None:
         stdout('tarring %s to %s' % (arch.srcdir, '%s' % arch))
     else:
@@ -103,12 +100,12 @@ def run_tar_create(arch, vol):
 
 def create_final_volume(arch):
     '''run volume-changer for the final volume
-    because tar does not run it by itarch
+    because tar does not run it by itself
     Returns True on success, False on error
     '''
 
-    # read final volume number from status file
-    if not arch.read_status():
+    # how many volumes do we have?
+    if not arch.count_volumes():
         return False
 
     vol = arch.volume_bynumber(arch.num_volumes)

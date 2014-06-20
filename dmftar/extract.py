@@ -40,9 +40,6 @@ def extract(arch):
 
     stdout('extracting %s' % arch)
 
-    # write status file
-    arch.write_status(1)
-
     # make tar -x command and execute it
     verbose = ''
     if env.OPT_VERBOSE:

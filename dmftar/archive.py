@@ -37,7 +37,6 @@ class Archive(object):
         self.name = None
         self.srcdir = None
         self.remote = None
-        self.status_file = None
         self.volume_size = -1
         self.num_volumes = 0
 
@@ -133,6 +132,7 @@ class Archive(object):
         or Returns RemoteVolume object when REMOTE is set
         '''
 
+        # FIXME env.TAR_SUBCOMMAND has to go
         if env.TAR_SUBCOMMAND != '-c':
             # when not creating a new archive, disallow erroneous
             # volume numbers
@@ -261,7 +261,6 @@ class Archive(object):
 
         ret = dmftar.create.create(self)
         self.cleanup_environment()
-        self.cleanup_status()
         return ret
 
     def extract(self):
@@ -269,7 +268,6 @@ class Archive(object):
 
         ret = dmftar.extract.extract(self)
         self.cleanup_environment()
-        self.cleanup_status()
         return ret
 
     def do_list(self):
@@ -283,82 +281,7 @@ class Archive(object):
 
         ret = dmftar.download.download(self)
         self.cleanup_environment()
-        self.cleanup_status()
         return ret
-
-    def write_status(self, volnum):
-        '''write "TAR_VOLUME volnum" to status file'''
-
-        debug('writing %s' % self.status_file)
-        try:
-            f = open(self.status_file, 'w+b')
-        except IOError as err:
-            fatal('failed to write %s: %s' % (self.status_file,
-                                              err.strerror))
-        with f:
-            f.write('TAR_VOLUME %d\n' % volnum)
-            debug('update_status: TAR_VOLUME = %d' % volnum)
-
-    def read_status(self):
-        '''read number of volumes from status file
-        Returns True on success, and False on error
-        '''
-
-        debug('reading %s' % self.status_file)
-        try:
-            f = open(self.status_file, 'rb')
-        except IOError:
-            error('failed to open: %s' % self.status_file)
-            return False
-
-        self.num_volumes = -1
-        with f:
-            for line in f:
-                if not line:
-                    continue
-
-                line = line.strip()
-                if not line:
-                    continue
-
-                debug('status line [%s]' % line)
-                arr = line.split(' ', 1)
-                if len(arr) != 2:
-                    # invalid input
-                    error('invalid data in status file')
-                    return False
-
-                var = arr[0]
-                val = arr[1]
-
-                if var == 'TAR_VOLUME':
-                    try:
-                        self.num_volumes = int(val)
-                    except ValueError:
-                        error('invalid value in status file')
-                        return False
-                    else:
-                        debug('read_status: TAR_VOLUME = %d' %
-                              self.num_volumes)
-                else:
-                    error('invalid variable in status file')
-                    return False
-
-        if self.num_volumes < 1:
-            error('invalid data in status file')
-            return False
-
-        return True
-
-    def cleanup_status(self):
-        '''delete status file'''
-
-        debug('deleting %s' % self.status_file)
-        try:
-            os.unlink(self.status_file)
-        except OSError:
-            # silently ignored
-            pass
 
     def cleanup_environment(self):
         '''unset TAR_xxx environment variables'''

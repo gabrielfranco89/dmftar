@@ -128,19 +128,15 @@ def get_vars():
     return True
 
 
-def tell_tar(arch, volnum):
+def tell_tar(vol):
     '''tell tar name of next volume
     Returns True on success, False on error
     '''
 
-    vol = arch.volume_bynumber(volnum)
     if vol is None:
         # this is not an error;
         # can happen at the end of a run, no more volumes
         return True
-
-    # write status of next volume to status file
-    arch.write_status(vol.number)
 
     if TAR_FD < 0:
         # no running tar, probably dmftar is just using us
@@ -214,7 +210,8 @@ def change_volume():
         fatal('invalid TAR_SUBCOMMAND: %s' % tar_subcommand)
 
     # tell 'tar' name of next volume
-    if not tell_tar(arch, env.TAR_VOLUME):
+    vol = arch.volume_bynumber(volnum)
+    if not tell_tar(vol):
         return False
 
     return True
