@@ -14,6 +14,7 @@ import subprocess
 
 from dmftar.stdio import stdout, error, debug, fatal
 from dmftar.batch import Batch
+from dmftar.tar_env import TarEnv
 from dmftar.volume import Volume
 from dmftar import lib, remote
 
@@ -112,10 +113,13 @@ def create_final_volume(arch):
     if vol is None:
         fatal('unexpected error: volume is None')
 
-    os.environ['TAR_ARCHIVE'] = '%s' % vol
-    os.environ['TAR_SUBCOMMAND'] = '-c'
-    os.environ['TAR_FD'] = '-1'
-    os.environ['TAR_VOLUME'] = '%d' % (vol.number + 1)
+    # put params in environment variables
+    env = TarEnv()
+    env.tar_subcommand = '-c'
+    env.tar_archive = '%s' % vol
+    env.tar_volume = vol.number + 1
+    env.tar_fd = -1
+    env.putenv()
 
     debug('running final volume-changer')
     sys.stdout.flush()

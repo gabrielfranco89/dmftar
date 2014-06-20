@@ -6,13 +6,13 @@
 '''download an archive'''
 
 # this code is really an extension of class Archive,
-# rewritten as simple functions
+# rewritten as simple function
 
-import os
 import sys
 import subprocess
 
 from dmftar.stdio import stdout, error, debug
+from dmftar.tar_env import TarEnv
 
 
 def download(arch):
@@ -36,15 +36,18 @@ def download(arch):
     if not vol.stage():
         return False
 
+    env = TarEnv()
     ret = 0
     volnum = 1
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
 
-        os.environ['TAR_ARCHIVE'] = '%s' % vol
-        os.environ['TAR_VOLUME'] = '%d' % (volnum + 1)
-        os.environ['TAR_SUBCOMMAND'] = '-d'
-        os.environ['TAR_FD'] = '-1'
+        # put params in environment variables
+        env.tar_subcommand = '-d'
+        env.tar_archive = '%s' % vol
+        env.tar_volume = volnum + 1
+        env.tar_fd = -1
+        env.putenv()
 
         # run volume-changer to stage index file
         debug('running volume-changer to stage #%d' % volnum)
