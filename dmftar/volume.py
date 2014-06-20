@@ -8,7 +8,7 @@
 import os
 import subprocess
 
-from dmftar.stdio import stdout, warning, error, fatal, debug
+from dmftar.stdio import stdout, warning, error, debug
 from dmftar.checksum import Checksum
 import dmftar.index
 
@@ -38,29 +38,6 @@ class Volume(object):
         return os.path.join('%s' % self.archive,
                             '%04d' % (self.number / 1000),
                             self.archive.name + '.tar-%d' % self.number)
-
-    def init_environ(self):
-        '''initialise from environment variables'''
-
-        # TAR_ARCHIVE is path to current volume
-        # TAR_VOLUME is number of _next_ volume
-        # so we take TAR_VOLUME - 1
-
-        try:
-            tar_volume = os.environ['TAR_VOLUME']
-        except KeyError:
-            fatal('TAR_VOLUME is missing from environment')
-        debug('TAR_VOLUME = %s' % tar_volume)
-
-        try:
-            self.number = int(tar_volume) - 1
-        except ValueError:
-            fatal('invalid value in TAR_VOLUME environment variable')
-
-        if self.number < 1:
-            fatal('invalid value in TAR_VOLUME environment variable')
-
-        debug('volume.number = %d' % self.number)
 
     def mkdir(self):
         '''make directory where to put this volume'''
