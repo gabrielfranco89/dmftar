@@ -41,7 +41,7 @@ def extract(arch):
     stdout('extracting %s' % arch)
 
     # write status file
-    vol.update_status()
+    arch.write_status(1)
 
     # make tar -x command and execute it
     verbose = ''

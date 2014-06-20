@@ -12,7 +12,7 @@ import os
 import sys
 import subprocess
 
-from dmftar.stdio import stdout, debug
+from dmftar.stdio import stdout, debug, fatal
 from dmftar.batch import Batch
 from dmftar.volume import Volume
 from dmftar import env, lib, remote
@@ -57,7 +57,7 @@ def create(arch):
             return False
 
     # write status file
-    vol.update_status()
+    arch.write_status(1)
 
     if arch.remote is None:
         stdout('tarring %s to %s' % (arch.srcdir, '%s' % arch))
@@ -107,13 +107,16 @@ def create_final_volume(arch):
     Returns True on success, False on error
     '''
 
-    vol = Volume(arch)
     # read final volume number from status file
-    if not vol.read_status():
+    if not arch.read_status():
         return False
 
+    vol = arch.volume_bynumber(arch.num_volumes)
+    if vol is None:
+        fatal('unexpected error: volume is None')
+
     os.environ['TAR_ARCHIVE'] = '%s' % vol
-    os.environ['TAR_SUBCOMMAND'] = env.TAR_SUBCOMMAND
+    os.environ['TAR_SUBCOMMAND'] = '-c'
     os.environ['TAR_FD'] = '-1'
     os.environ['TAR_VOLUME'] = '%d' % (vol.number + 1)
 

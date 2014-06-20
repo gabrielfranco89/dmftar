@@ -103,14 +103,9 @@ class RemoteVolume(Volume):
         '''
 
         filename = '%s' % self
-
-        if env.TAR_SUBCOMMAND == '-t':
-            # list command only stages the index file
-            filelist = [filename + '.idx',]
-        else:
-            filelist = [filename, filename + '.idx']
-            if not env.OPT_NO_CHKSUM:
-                filelist.append(filename + '.chksum')
+        filelist = [filename, filename + '.idx']
+        if not env.OPT_NO_CHKSUM:
+            filelist.append(filename + '.chksum')
 
         # make sure directory exists
         if not self.mkdir():
@@ -164,10 +159,6 @@ class RemoteVolume(Volume):
 
     def cleanup_cache(self):
         '''delete local cache'''
-
-        if env.TAR_SUBCOMMAND == '-d':
-            # download files; keep cache
-            return
 
         filename = '%s' % self
         debug('cleanup cache: deleting %s' % filename)

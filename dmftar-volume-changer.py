@@ -60,11 +60,7 @@ def get_vars():
     if errs > 0:
         return False
 
-    env.TAR_SUBCOMMAND = os.environ['TAR_SUBCOMMAND']
-    debug('TAR_SUBCOMMAND = %s' % env.TAR_SUBCOMMAND)
-    if not env.TAR_SUBCOMMAND in ('-c', '-t', '-x', '-d'):
-        error("unknown TAR_SUBCOMMAND '%s'" % env.TAR_SUBCOMMAND)
-        return False
+    # TAR_SUBCOMMAND is not dealt with here; see change_volume()
 
 # Archive.init_environ()
 #    TAR_ARCHIVE = os.environ['TAR_ARCHIVE']
@@ -132,18 +128,19 @@ def get_vars():
     return True
 
 
-def tell_tar(vol):
+def tell_tar(arch, volnum):
     '''tell tar name of next volume
     Returns True on success, False on error
     '''
 
+    vol = arch.volume_bynumber(volnum)
     if vol is None:
         # this is not an error;
         # can happen at the end of a run, no more volumes
         return True
 
     # write status of next volume to status file
-    vol.update_status()
+    arch.write_status(vol.number)
 
     if TAR_FD < 0:
         # no running tar, probably dmftar is just using us
@@ -178,8 +175,15 @@ def change_volume():
     arch = Archive()
     arch.init_environ()
 
+    try:
+        tar_subcommand = os.environ['TAR_SUBCOMMAND']
+    except KeyError:
+        fatal('no such environment variable: TAR_SUBCOMMAND')
+    else:
+        debug('TAR_SUBCOMMAND = ' + tar_subcommand)
+
     # if creating an archive ...
-    if env.TAR_SUBCOMMAND == '-c':
+    if tar_subcommand == '-c':
         # note that the TAR_VOLUME number is always 1 ahead
         vol = arch.volume_bynumber(env.TAR_VOLUME - 1)
         if vol is None:
@@ -194,7 +198,7 @@ def change_volume():
         if not vol.store():
             return False
 
-    elif env.TAR_SUBCOMMAND in ('-t', '-x', '-d'):
+    elif tar_subcommand in ('-t', '-x', '-d'):
         # get volume
         vol = arch.volume_bynumber(env.TAR_VOLUME)
         if vol is not None:
@@ -207,11 +211,10 @@ def change_volume():
             vol.cleanup_cache()
 
     else:
-        fatal('invalid TAR_SUBCOMMAND: %s' % env.TAR_SUBCOMMAND)
+        fatal('invalid TAR_SUBCOMMAND: %s' % tar_subcommand)
 
     # tell 'tar' name of next volume
-    vol = arch.volume_bynumber(env.TAR_VOLUME)
-    if not tell_tar(vol):
+    if not tell_tar(arch, env.TAR_VOLUME):
         return False
 
     return True
