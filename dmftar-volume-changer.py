@@ -69,11 +69,17 @@ def change_volume():
     conf = Config()
     # get certain parameters from environment variables
     conf.getenv()
-    arch = Archive(conf)
-    arch.getenv()
+
     # get TAR_xxx environment variables
     env = TarEnv()
+    if not env.check():
+        return False
+
     env.getenv()
+
+    # make archive object and initialise it from environment vars
+    arch = Archive(conf)
+    arch.getenv()
 
     # if creating an archive ...
     if env.tar_subcommand == '-c':
