@@ -52,14 +52,14 @@ class Archive(object):
 
         return self.path
 
-    def init_environ(self):
-        '''initialise from environment variables'''
+    def getenv(self):
+        '''set members from environment variables'''
 
         try:
             tar_archive = os.environ['TAR_ARCHIVE']
         except KeyError:
-            fatal('TAR_ARCHIVE is missing from environment')
-        debug('archive.init_environ: TAR_ARCHIVE = ' + tar_archive)
+            fatal('environment variable TAR_ARCHIVE is not set')
+        debug('TAR_ARCHIVE = %s' % tar_archive)
 
         arr = tar_archive.split(os.sep)
         if len(arr) < 3:

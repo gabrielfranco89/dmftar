@@ -70,7 +70,7 @@ def change_volume():
     # get certain parameters from environment variables
     conf.getenv()
     arch = Archive(conf)
-    arch.init_environ()
+    arch.getenv()
     # get TAR_xxx environment variables
     env = TarEnv()
     env.getenv()
