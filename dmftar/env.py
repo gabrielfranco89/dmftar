@@ -9,6 +9,4 @@
 
 TAR_SUBCOMMAND = None
 
-VOLUME_CHANGER = 'dmftar-volume-changer.py'
-
 # EOB

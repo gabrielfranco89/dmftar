@@ -12,10 +12,10 @@ import os
 import sys
 import subprocess
 
-from dmftar.stdio import stdout, debug, fatal
+from dmftar.stdio import stdout, error, debug, fatal
 from dmftar.batch import Batch
 from dmftar.volume import Volume
-from dmftar import env, lib, remote
+from dmftar import lib, remote
 
 CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $FIRST_VOLUME '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
@@ -91,7 +91,7 @@ def run_tar_create(arch, vol):
                             '$FIRST_VOLUME': '%s' % vol,
                             '$TAR_OPTIONS': arch.config.tar_options,
                             '$TAPELEN': '%d' % tape_length,
-                            '$VOLUME_CHANGER': env.VOLUME_CHANGER,
+                            '$VOLUME_CHANGER': arch.config.volume_changer,
                             '$SRCDIR': arch.srcdir})
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
@@ -119,7 +119,13 @@ def create_final_volume(arch):
 
     debug('running final volume-changer')
     sys.stdout.flush()
-    ret = subprocess.call([env.VOLUME_CHANGER,], shell=False)
+    try:
+        ret = subprocess.call([arch.config.volume_changer,], shell=False)
+    except OSError as err:
+        error('failed to run %s: %s' % (arch.config.volume_changer,
+                                        err.strerror))
+        return False
+
     return ret == 0
 
 # EOB

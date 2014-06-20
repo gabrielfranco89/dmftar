@@ -377,13 +377,6 @@ def check_args(args):
             error('%s: not a directory' % SRCDIR)
             return False
 
-    # volume-changer should be found in same dir as dmftar.py
-    env.VOLUME_CHANGER = os.path.join(os.path.dirname(sys.argv[0]),
-                                      env.VOLUME_CHANGER)
-    if not os.path.exists(env.VOLUME_CHANGER):
-        error('volume-changer script %s not found' % env.VOLUME_CHANGER)
-        return False
-
     debug('SRCDIR = %s' % SRCDIR)
     debug('DSTDIR = %s' % DSTDIR)
     debug('TMPDIR = %s' % TMPDIR)

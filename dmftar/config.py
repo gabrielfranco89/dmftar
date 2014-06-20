@@ -27,6 +27,7 @@ class Config(object):
 
     # Note: This must be a GNU tar command
     DEFAULT_TAR_BINARY = 'tar'
+    DEFAULT_VOLUME_CHANGER = 'dmftar-volume-changer.py'
 
     def __init__(self):
         '''initialise instance'''
@@ -37,6 +38,9 @@ class Config(object):
         self.tar_binary = Config.DEFAULT_TAR_BINARY
         self.tar_options = ''
         self.volume_size = Config.DEFAULT_VOLUME_SIZE
+        # volume-changer should be found in same dir as main program
+        self.volume_changer = os.path.join(os.path.dirname(sys.argv[0]),
+                                           Config.DEFAULT_VOLUME_CHANGER)
         self.checksumming = True
 
     def load(self, filename=None):
@@ -86,6 +90,9 @@ class Config(object):
                 error('volume size is too large; maximum is %s' %
                       bytesize.sprint(Config.MAXIMUM_SIZE))
                 return False
+
+        elif var == 'volume_changer':
+            self.volume_changer = val
 
         elif var == 'checksumming':
             self.checksumming = val

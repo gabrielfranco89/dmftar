@@ -13,7 +13,6 @@ import sys
 import subprocess
 
 from dmftar.stdio import stdout, error, debug
-from dmftar import env
 
 
 def download(arch):
@@ -50,7 +49,13 @@ def download(arch):
         # run volume-changer to stage index file
         debug('running volume-changer to stage #%d' % volnum)
         sys.stdout.flush()
-        ret = subprocess.call([env.VOLUME_CHANGER,], shell=False)
+        try:
+            ret = subprocess.call([arch.config.volume_changer,], shell=False)
+        except OSError as err:
+            error('failed to run %s: %s' % (arch.config.volume_changer,
+                                            err.strerror))
+            return False
+
         if ret != 0:
             return False
 

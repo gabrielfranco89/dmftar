@@ -12,7 +12,7 @@ import sys
 import subprocess
 
 from dmftar.stdio import stdout, debug
-from dmftar import env, lib
+from dmftar import lib
 
 CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $FIRST_VOLUME '
                    '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
@@ -50,7 +50,7 @@ def extract(arch):
                             '$VERBOSE': verbose,
                             '$FIRST_VOLUME': '%s' % vol,
                             '$TAR_OPTIONS': arch.config.tar_options,
-                            '$VOLUME_CHANGER': env.VOLUME_CHANGER})
+                            '$VOLUME_CHANGER': arch.config.volume_changer})
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     ret = subprocess.call(cmd_arr, shell=False)
