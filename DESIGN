@@ -1,0 +1,41 @@
+dmftar  Copyright (c) 2014 SURFsara
+
+This (roughly) documents the class hierarchy.
+
+dmftar: main program
+dmftar-volume-changer: external program that gets invoked by 'tar'
+                       when changing volumes
+dmftar-server: helper program for server-side issues
+
+Archive: represents an archive
++ Config
+- volume_bynumber() generates either Volume or RemoteVolume
+- create() creates archive (using Batch)
+- do_list() gets archive contents
+- extract() extracts archive
+- download() downloads remote archive files (using volume-changer)
+
+Config: contains config parameters, settings
+
+Volume: an on-disk tar file
++ Archive: points to 'parent' archive
+- stage() gets file online (via dmget)
+
+RemoteVolume: a remote tar file
++ Archive: points to 'parent' archive
+- stage() copies remote file to here
+  it issues a remote dmget
+- store() copies local file to remote
+  it issues a remote dmput
+
+Batch: a batch of input files for tar --create
+- dmget() gets a batch of files online
+
+Checksum: adler32 checksumming code, as well as checksum file object
+
+TarEnv: TAR_xxx environment variables
+mostly used by volume-changer; 'tar' also uses these environment vars to
+communicate to the volume-changer
+
+
+EOB
