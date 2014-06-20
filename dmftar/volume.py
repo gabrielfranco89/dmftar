@@ -44,22 +44,22 @@ class Volume(object):
         '''initialise from environment variables'''
 
         # TAR_ARCHIVE is path to current volume
-        # env.TAR_VOLUME is number of _next_ volume
-        # so we take env.TAR_VOLUME - 1
+        # TAR_VOLUME is number of _next_ volume
+        # so we take TAR_VOLUME - 1
 
         try:
-            tar_volume = os.environ['env.TAR_VOLUME']
+            tar_volume = os.environ['TAR_VOLUME']
         except KeyError:
-            fatal('env.TAR_VOLUME is missing from environment')
-        debug('env.TAR_VOLUME = %s' % env.TAR_VOLUME)
+            fatal('TAR_VOLUME is missing from environment')
+        debug('TAR_VOLUME = %s' % tar_volume)
 
         try:
             self.number = int(tar_volume) - 1
         except ValueError:
-            fatal('invalid value in env.TAR_VOLUME environment variable')
+            fatal('invalid value in TAR_VOLUME environment variable')
 
         if self.number < 1:
-            fatal('invalid value in env.TAR_VOLUME environment variable')
+            fatal('invalid value in TAR_VOLUME environment variable')
 
         debug('volume.number = %d' % self.number)
 
