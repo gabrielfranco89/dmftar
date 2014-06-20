@@ -1,0 +1,89 @@
+#
+#   dmftar tar_env.py  WJ114
+#   Copyright 2014 SURFsara
+#
+
+'''implements class TarEnv, for TAR_xxx environment vars'''
+
+import os
+
+from dmftar.stdio import error, fatal, debug
+
+
+class TarEnv(object):
+    '''represents TAR_xxx environment variables'''
+
+    VARS = ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD')
+
+    def __init__(self, subcommand=None, archive=None, volume=1, fd=-1):
+        '''initialise instance'''
+
+        self.tar_subcommand = subcommand
+        self.tar_archive = archive
+        self.tar_volume = volume
+        self.tar_fd = fd
+
+    def check(self):
+        '''only checks if the environment vars are present at all
+        Returns True on success, False on error
+        '''
+
+        errs = 0
+        for var in TarEnv.VARS:
+            if not var in os.environ:
+                error('environment variable %s not set' % var)
+                errs += 1
+            elif not os.environ[var]:
+                error('environment variable %s is empty' % var)
+                errs += 1
+
+        return errs == 0
+
+    def getenv(self):
+        '''get variables from environment
+        Exits on error, the environment _must_ have been set up
+        '''
+
+        try:
+            self.tar_subcommand = os.environ['TAR_SUBCOMMAND']
+        except KeyError:
+            fatal('environment variable TAR_SUBCOMMAND is not set')
+        else:
+            debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
+            if not self.tar_subcommand in ('-c', '-t', '-x', '-d'):
+                fatal('invalid value in environment var TAR_SUBCOMMAND')
+
+        try:
+            self.tar_archive = os.environ['TAR_ARCHIVE']
+        except KeyError:
+            fatal('environment variable TAR_ARCHIVE is not set')
+        else:
+            debug('TAR_ARCHIVE = %s' % self.tar_archive)
+
+        try:
+            self.tar_volume = int(os.environ['TAR_VOLUME'])
+        except KeyError:
+            fatal('environment variable TAR_VOLUME is not set')
+        except ValueError:
+            fatal('invalid value in environment var TAR_VOLUME')
+        else:
+            debug('TAR_VOLUME = %d' % self.tar_volume)
+
+        try:
+            self.tar_fd = int(os.environ['TAR_FD'])
+        except KeyError:
+            fatal('environment variable TAR_FD is not set')
+        except ValueError:
+            fatal('invalid value in environment var TAR_FD')
+        else:
+            debug('TAR_FD = %d' % self.tar_fd)
+
+    def putenv(self):
+        '''put variables into environment'''
+
+        os.environ['TAR_SUBCOMMAND'] = self.tar_subcommand
+        os.environ['TAR_ARCHIVE'] = self.tar_archive
+        os.environ['TAR_VOLUME'] = '%d' % self.tar_volume
+        os.environ['TAR_FD'] = '%d' % self.tar_fd
+
+# EOB

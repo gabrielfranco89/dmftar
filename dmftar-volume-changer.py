@@ -19,72 +19,14 @@
 import os
 import sys
 
-from dmftar import stdio
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
 from dmftar.batch import Batch
 from dmftar.config import Config
-from dmftar import env
-
-# const list of relevant TAR_xxx environment vars
-VARS = ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD')
-
-# passed as environment var by GNU 'tar'
-TAR_FD = -1
+from dmftar.tar_env import TarEnv
 
 
-def get_vars():
-    '''get relevant TAR_xxx environment variables
-    Returns True on success, False on error
-    '''
-
-    global TAR_FD
-
-    # try setting debug mode
-    # This is done first so that debug() will work ...!!
-    try:
-        if os.environ['DMFTAR_DEBUG'] in ('1', 'yes', 'on', 'true'):
-            stdio.DEBUG = True
-            debug('start')
-    except KeyError:
-        pass
-
-    errs = 0
-    for var in VARS:
-        if not var in os.environ:
-            error('environment variable %s not set' % var)
-            errs += 1
-        elif not os.environ[var]:
-            error('environment variable %s is empty' % var)
-            errs += 1
-
-    if errs > 0:
-        return False
-
-    # TAR_SUBCOMMAND is not dealt with here; see change_volume()
-
-# Archive.init_environ()
-#    TAR_ARCHIVE = os.environ['TAR_ARCHIVE']
-#    debug('TAR_ARCHIVE = %s' % TAR_ARCHIVE)
-
-    try:
-        env.TAR_VOLUME = int(os.environ['TAR_VOLUME'])
-    except ValueError:
-        error("invalid value for TAR_VOLUME '%s'" % vars['TAR_VOLUME'])
-        return False
-    debug('TAR_VOLUME = %d' % env.TAR_VOLUME)
-
-    try:
-        TAR_FD = int(os.environ['TAR_FD'])
-    except ValueError:
-        error("invalid value for TAR_FD '%s'" % vars['TAR_FD'])
-        return False
-    debug('TAR_FD = %d' % TAR_FD)
-
-    return True
-
-
-def tell_tar(vol):
+def tell_tar(tar_fd, vol):
     '''tell tar name of next volume
     Returns True on success, False on error
     '''
@@ -94,20 +36,20 @@ def tell_tar(vol):
         # can happen at the end of a run, no more volumes
         return True
 
-    if TAR_FD < 0:
+    if tar_fd < 0:
         # no running tar, probably dmftar is just using us
         # it's OK
         return True
 
     stdout('switching to volume #%d' % vol.number)
 
-    # write name to TAR_FD
+    # write name to tar_fd
     # I do it like this because os.write() may return a short write count
     # (which never goes wrong really, but hey)
     try:
-        f = os.fdopen(TAR_FD, 'wb')
+        f = os.fdopen(tar_fd, 'wb')
     except OSError as err:
-        error('failed to open TAR_FD %d: %s' % (TAR_FD, err.strerror))
+        error('failed to open TAR_FD %d: %s' % (tar_fd, err.strerror))
         return False
 
     with f:
@@ -128,61 +70,52 @@ def change_volume():
     # get certain parameters from environment variables
     conf.getenv()
     arch = Archive(conf)
-    # get TAR_xxx environment variables
     arch.init_environ()
-
-    try:
-        tar_subcommand = os.environ['TAR_SUBCOMMAND']
-    except KeyError:
-        fatal('no such environment variable: TAR_SUBCOMMAND')
-    else:
-        debug('TAR_SUBCOMMAND = ' + tar_subcommand)
+    # get TAR_xxx environment variables
+    env = TarEnv()
+    env.getenv()
 
     # if creating an archive ...
-    if tar_subcommand == '-c':
+    if env.tar_subcommand == '-c':
         # note that the TAR_VOLUME number is always 1 ahead
-        vol = arch.volume_bynumber(env.TAR_VOLUME - 1)
+        vol = arch.volume_bynumber(env.tar_volume - 1)
         if vol is None:
-            fatal('invalid volume seq number: %d' % (env.TAR_VOLUME - 1))
+            fatal('invalid volume seq number: %d' % (env.tar_volume - 1))
 
         # dmget the next-next batch of files
         # DMF is running ahead of tar
         batch = Batch('%s' % arch)  # use archive directory
-        batch.dmget(env.TAR_VOLUME + 1)
+        batch.dmget(env.tar_volume + 1)
 
         # store files
         if not vol.store():
             return False
 
-    elif tar_subcommand in ('-t', '-x', '-d'):
+    elif env.tar_subcommand in ('-t', '-x', '-d'):
         # get volume
-        vol = arch.volume_bynumber(env.TAR_VOLUME)
+        vol = arch.volume_bynumber(env.tar_volume)
         if vol is not None:
             if not vol.stage():
                 return False
 
         # on success, cleanup local cache
-        vol = arch.volume_bynumber(env.TAR_VOLUME - 1)
+        vol = arch.volume_bynumber(env.tar_volume - 1)
         if vol is not None:
             vol.cleanup_cache()
 
     else:
-        fatal('invalid TAR_SUBCOMMAND: %s' % tar_subcommand)
+        fatal('invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)
 
     # tell 'tar' name of next volume
-    vol = arch.volume_bynumber(env.TAR_VOLUME)
-    if not tell_tar(vol):
+    vol = arch.volume_bynumber(env.tar_volume)
+    if not tell_tar(env.tar_fd, vol):
         return False
 
     return True
 
 
 if __name__ == '__main__':
-    if not get_vars():
-        sys.exit(-1)
-
 #    debug('start')
-
     if not change_volume():
         debug('end: error status')
         sys.exit(-1)
