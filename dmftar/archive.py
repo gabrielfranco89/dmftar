@@ -55,6 +55,13 @@ class Archive(object):
     def getenv(self):
         '''set members from environment variables'''
 
+        if 'TAR_SUBCOMMAND' in os.environ:
+            self.tar_subcommand = os.environ['TAR_SUBCOMMAND']
+            if not self.tar_subcommand in ('-c', '-t', '-x', '-d'):
+                debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
+                fatal('invalid value in TAR_SUBCOMMAND environment variable')
+        debug('archive.tar_subcommand = %s' % self.tar_subcommand)
+
         try:
             tar_archive = os.environ['TAR_ARCHIVE']
         except KeyError:
@@ -85,13 +92,6 @@ class Archive(object):
         else:
             self.remote = None
         debug('archive.remote = %s' % self.remote)
-
-        if 'TAR_SUBCOMMAND' in os.environ:
-            self.tar_subcommand = os.environ['TAR_SUBCOMMAND']
-            if not self.tar_subcommand in ('-c', '-t', '-x', '-d'):
-                debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
-                fatal('invalid value in TAR_SUBCOMMAND environment variable')
-        debug('archive.tar_subcommand = %s' % self.tar_subcommand)
 
         # set number of volumes (if available)
         if 'DMFTAR_NUMVOLS' in os.environ:
