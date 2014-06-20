@@ -10,7 +10,10 @@ TODO
 * add/remove ssh key
 
 * config module, Config class; rsh_cmd => hpn-ssh
-* code cleanup: get rid of module env
+* put command-line arguments in a class
+  - mind DMFTAR_REMOTE env var
 * code cleanup: rewrite dmftar-server to use modules + classes
 
 * do larger prefetches; how to manage this?
+
+* document class hierarchy
