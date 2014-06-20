@@ -32,7 +32,7 @@ def create(arch):
     # first make sure the files in srcdir are online
     # so make a batch of files and dmget them
 
-    batch = Batch('%s' % arch, arch.volume_size)
+    batch = Batch('%s' % arch, arch.config.volume_size)
     if not batch.make(arch.srcdir):
         return False
 
@@ -77,19 +77,19 @@ def run_tar_create(arch, vol):
     '''
 
     verbose = ''
-    if env.OPT_VERBOSE:
+    if arch.config.verbose:
         verbose = '-v'
 
     # tar expects tape-length in KiB
-    tape_length = arch.volume_size / 1024
+    tape_length = arch.config.volume_size / 1024
     if tape_length <= 0:
         tape_length = 1
 
     cmd_arr = lib.make_cmd_arr(CMD_TAR_CREATE,
-                           {'$TAR_BINARY': env.TAR_BINARY,
+                           {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
                             '$FIRST_VOLUME': '%s' % vol,
-                            '$TAR_OPTIONS': env.TAR_OPTIONS,
+                            '$TAR_OPTIONS': arch.config.tar_options,
                             '$TAPELEN': '%d' % tape_length,
                             '$VOLUME_CHANGER': env.VOLUME_CHANGER,
                             '$SRCDIR': arch.srcdir})

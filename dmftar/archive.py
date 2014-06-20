@@ -28,40 +28,33 @@ class Archive(object):
     # recognize a volume file
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-    def __init__(self, fullpath=None, srcdir=None, remote_addr=None,
-                 volume_size=-1):
+    def __init__(self, conf, fullpath=None, srcdir=None, remote_addr=None):
         '''initialise instance'''
 
+        self.config = conf
         # define attributes; real init is done by .reset()
         self.path = None
         self.name = None
         self.srcdir = None
         self.remote = None
-        self.volume_size = -1
         self.num_volumes = 0
+        self.reset(fullpath, srcdir, remote_addr)
 
-        self.reset(fullpath, srcdir, remote_addr, volume_size)
-
-    def reset(self, fullpath, srcdir, remote_addr, volume_size=-1):
+    def reset(self, fullpath, srcdir, remote_addr):
         '''re-initialise instance'''
 
         if fullpath is None:
-            self.path = self.name = self.status_file = None
+            self.path = self.name = None
         else:
             self.path, self.name = os.path.split(fullpath.strip(os.sep))
-            self.status_file = os.path.join('%s' % self, 'status.tmp')
         self.srcdir = srcdir
         self.remote = remote_addr
-        self.volume_size = volume_size
         self.num_volumes = 0
 
         debug('archive.path = %s' % self.path)
         debug('archive.name = %s' % self.name)
         debug('archive.srcdir = %s' % self.srcdir)
         debug('archive.remote = %s' % self.remote)
-        debug('archive.status_file = %s' % self.status_file)
-#        debug('archive.volume_size = %d' % self.volume_size)
-#        debug('archive.num_volumes = %d' % self.num_volumes)
 
     def __str__(self):
         '''Returns string object: archive directory'''
@@ -107,7 +100,6 @@ class Archive(object):
         # reset the members
         # Note that self.srcdir is unknown at this point;
         # srcdir is not shared in any environment vars
-        # Also, volume_size is not known
         self.reset(fullpath, self.srcdir, remote_addr)
 
         # set number of volumes (if available)

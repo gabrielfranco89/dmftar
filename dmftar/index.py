@@ -12,16 +12,20 @@ import os
 import sys
 import subprocess
 
-from dmftar.stdio import stdout, error, debug
-from dmftar import env, lib, remote
+from dmftar.stdio import stdout, error, fatal, debug
+from dmftar import lib, remote
 
 
-def create(volume_filename, volnum):
+def create(arch, volnum):
     '''create index for volume
     Returns True on success, False on error
     '''
 
-    index_file = volume_filename + '.idx'
+    vol = arch.volume_bynumber(volnum)
+    if vol is None:
+        fatal('unexpected error: volume is None')
+
+    index_file = '%s.idx' % vol
     debug('create index: %s' % index_file)
     try:
         f = open(index_file, 'w+b')
@@ -34,7 +38,7 @@ def create(volume_filename, volnum):
 
         f_devnull = open(os.devnull, 'w')
         with f_devnull:
-            cmd_arr = [env.TAR_BINARY, '-t', '-v', '-f', volume_filename]
+            cmd_arr = [arch.config.tar_binary, '-t', '-v', '-f', '%s' % vol]
             debug('running ' + ' '.join(cmd_arr))
             sys.stdout.flush()
             try:
@@ -44,7 +48,7 @@ def create(volume_filename, volnum):
                 subprocess.call(cmd_arr, shell=False, stdout=f,
                                 stderr=f_devnull)
             except OSError as err:
-                error('failed to run %s tvf: %s' % (env.TAR_BINARY,
+                error('failed to run %s tvf: %s' % (arch.config.tar_binary,
                                                     err.strerror))
                 return False
 

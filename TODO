@@ -8,9 +8,8 @@ TODO
 * option --keep-cache
 * add to existing archive
 * add/remove ssh key
-* config module, Config class; rsh_cmd => hpn-ssh
 
-* code cleanup: get_options() -> Options class?
+* config module, Config class; rsh_cmd => hpn-ssh
 * code cleanup: get rid of module env
 * code cleanup: rewrite dmftar-server to use modules + classes
 

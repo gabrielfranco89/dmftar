@@ -9,7 +9,7 @@ import os
 
 from dmftar.stdio import error, debug
 from dmftar.volume import Volume
-from dmftar import remote, env
+from dmftar import remote
 
 
 class RemoteVolume(Volume):
@@ -104,7 +104,7 @@ class RemoteVolume(Volume):
 
         filename = '%s' % self
         filelist = [filename, filename + '.idx']
-        if not env.OPT_NO_CHKSUM:
+        if self.archive.config.checksumming:
             filelist.append(filename + '.chksum')
 
         # make sure directory exists

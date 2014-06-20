@@ -42,14 +42,14 @@ def extract(arch):
 
     # make tar -x command and execute it
     verbose = ''
-    if env.OPT_VERBOSE:
+    if arch.config.verbose:
         verbose = '-v'
 
     cmd_arr = lib.make_cmd_arr(CMD_TAR_EXTRACT,
-                           {'$TAR_BINARY': env.TAR_BINARY,
+                           {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
                             '$FIRST_VOLUME': '%s' % vol,
-                            '$TAR_OPTIONS': env.TAR_OPTIONS,
+                            '$TAR_OPTIONS': arch.config.tar_options,
                             '$VOLUME_CHANGER': env.VOLUME_CHANGER})
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()

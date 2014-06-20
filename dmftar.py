@@ -22,11 +22,10 @@ It uses GNU tar and its multiple-volumes feature
 import os
 import sys
 import getopt
-import subprocess
 
-from dmftar import stdio
 from dmftar.stdio import error, debug
 from dmftar.archive import Archive
+from dmftar.config import Config
 from dmftar import bytesize, env, lib, remote
 
 # constants
@@ -38,23 +37,8 @@ EXTENSION_LEN = len(EXTENSION)
 
 REMOTE = None
 
-# Note: This must be a GNU tar command
-DEFAULT_TAR_BINARY = 'tar'
-TAR_BINARY = DEFAULT_TAR_BINARY
-VOLUME_CHANGER = 'dmftar-volume-changer.py'
-
-KB = 1000
-MB = 1000 * KB
-GB = 1000 * MB
-# default volume size
-DEFAULT_VOLUME_SIZE = 10 * GB
-VOLUME_SIZE = DEFAULT_VOLUME_SIZE
-
 # command-line options
 TAR_SUBCOMMAND = None
-OPT_VERBOSE = False
-OPT_NO_CHKSUM = False
-TAR_OPTIONS = ''
 
 SRCDIR = None
 DSTDIR = None
@@ -85,30 +69,6 @@ def make_dirs():
         return False
 
     return True
-
-
-def require_gnu_tar():
-    '''verify that we have GNU tar
-    Exit on error
-    '''
-
-    debug('running %s --version' % TAR_BINARY)
-    sys.stdout.flush()
-    try:
-        f = subprocess.Popen([TAR_BINARY, '--version'], shell=False,
-                              bufsize=4096, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT).stdout
-    except OSError as err:
-        error('%s: %s' % (TAR_BINARY, err.strerror))
-        sys.exit(-1)
-
-    with f:
-        for line in f:
-            if 'GNU ' in line:
-                return
-
-    error('%s requires GNU tar' % PROG)
-    sys.exit(-1)
 
 
 def set_remote(addr):
@@ -167,14 +127,14 @@ def usage():
   -q, --quiet             Suppress informational messages
       --debug             Show debug output
       --version           Display version number and exit''' %
-           (bytesize.sprint(DEFAULT_VOLUME_SIZE), DEFAULT_TAR_BINARY))
+           (bytesize.sprint(Config.DEFAULT_VOLUME_SIZE),
+            Config.DEFAULT_TAR_BINARY))
 
 
-def get_options():
+def get_options(conf):
     '''parse command-line options'''
 
-    global TAR_SUBCOMMAND, OPT_NO_CHKSUM, OPT_VERBOSE
-    global TAR_OPTIONS, VOLUME_SIZE, TAR_BINARY
+    global TAR_SUBCOMMAND
 
     if len(sys.argv) <= 1:
         usage()
@@ -202,7 +162,7 @@ def get_options():
             elif TAR_SUBCOMMAND != '-c':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
-                sys.exit(1)
+                return False
 
             continue
 
@@ -213,7 +173,7 @@ def get_options():
             elif TAR_SUBCOMMAND != '-t':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
-                sys.exit(1)
+                return False
 
             continue
 
@@ -224,7 +184,7 @@ def get_options():
             elif TAR_SUBCOMMAND != '-x':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
-                sys.exit(1)
+                return False
 
             continue
 
@@ -235,56 +195,56 @@ def get_options():
             elif TAR_SUBCOMMAND != '-d':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
-                sys.exit(1)
+                return False
 
             continue
 
         if opt in ('-o', '--options'):
-            TAR_OPTIONS = optarg
-            env.TAR_OPTIONS = TAR_OPTIONS
+            if not conf.set('tar_options', optarg):
+                return False
+
             continue
 
         if opt in ('-L', '--tape-length'):
             try:
-                VOLUME_SIZE = bytesize.parse(optarg)
+                volume_size = bytesize.parse(optarg)
             except ValueError:
-                error("invalid value '%s' for tape length" % optarg)
-                sys.exit(1)
+                error("invalid value '%s' for volume size" % optarg)
+                return False
+
+            if not conf.set('volume_size', volume_size):
+                return False
 
             continue
 
         if opt == '--tar':
-            TAR_BINARY = lib.search_path(optarg)
-            if TAR_BINARY is None:
-                error('invalid tar binary: %s' % optarg)
-                sys.exit(1)
+            if not conf.set('tar_binary', optarg):
+                return False
 
-            # pass it on to volume-changer via environment variable
-            os.environ['DMFTAR_BINARY'] = TAR_BINARY
-            env.TAR_BINARY = TAR_BINARY
             continue
 
         if opt == '--no-chksum':
-            OPT_NO_CHKSUM = True
-            # pass it on to volume-changer via environment variable
-            os.environ['DMFTAR_NO_CHKSUM'] = '1'
+            if not conf.set('checksumming', False):
+                return False
+
             continue
 
         if opt in ('-v', '--verbose'):
-            OPT_VERBOSE = True
-            env.OPT_VERBOSE = True
+            if not conf.set('verbose', True):
+                return False
+
             continue
 
         if opt in ('-q', '--quiet'):
-            stdio.QUIET = True
-            # pass it on to volume-changer via environment variable
-            os.environ['DMFTAR_QUIET'] = '1'
+            if not conf.set('quiet', True):
+                return False
+
             continue
 
         if opt == '--debug':
-            stdio.DEBUG = True
-            # pass it on to volume-changer via environment variable
-            os.environ['DMFTAR_DEBUG'] = '1'
+            if not conf.set('debug', True):
+                return False
+
             continue
 
         if opt == '--version':
@@ -296,10 +256,12 @@ def get_options():
     if TAR_SUBCOMMAND is None:
         print ('%s: you must select --create, --list, or --extract' %
                PROG)
-        sys.exit(1)
+        return False
 
     if not check_args(args):
-        sys.exit(1)
+        return False
+
+    return True
 
 
 def check_args(args):
@@ -307,7 +269,7 @@ def check_args(args):
     Returns True on success, False on error
     '''
 
-    global SRCDIR, DSTDIR, TMPDIR, VOLUME_CHANGER
+    global SRCDIR, DSTDIR, TMPDIR
 
     if not args:
         short_usage()
@@ -416,10 +378,10 @@ def check_args(args):
             return False
 
     # volume-changer should be found in same dir as dmftar.py
-    VOLUME_CHANGER = os.path.join(os.path.dirname(sys.argv[0]),
-                                  VOLUME_CHANGER)
-    if not os.path.exists(VOLUME_CHANGER):
-        error('volume-changer script %s not found' % VOLUME_CHANGER)
+    env.VOLUME_CHANGER = os.path.join(os.path.dirname(sys.argv[0]),
+                                      env.VOLUME_CHANGER)
+    if not os.path.exists(env.VOLUME_CHANGER):
+        error('volume-changer script %s not found' % env.VOLUME_CHANGER)
         return False
 
     debug('SRCDIR = %s' % SRCDIR)
@@ -429,13 +391,22 @@ def check_args(args):
     return True
 
 
+def main():
+    '''main program'''
 
-if __name__ == '__main__':
-    get_options()
-    require_gnu_tar()
+    conf = Config()
+    if not get_options(conf):
+        debug('get_options error return, exiting')
+        sys.exit(1)
+
+    # check that we have GNU tar
+    conf.require_gnu_tar()
+
+    # put certain settings in environment for volume-changer
+    conf.putenv()
 
     # FIXME change parameters, when get_options() changes
-    arch = Archive(DSTDIR[:-EXTENSION_LEN], SRCDIR, REMOTE, VOLUME_SIZE)
+    arch = Archive(conf, DSTDIR[:-EXTENSION_LEN], SRCDIR, REMOTE)
 
     try:
         if not make_dirs():
@@ -455,5 +426,11 @@ if __name__ == '__main__':
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
         sys.exit(127)
+
+
+if __name__ == '__main__':
+    # note: I don't like this coding style of using main(), but
+    # it does scope local vars nicely
+    main()
 
 # EOB

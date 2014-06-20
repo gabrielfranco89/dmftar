@@ -23,6 +23,7 @@ from dmftar import stdio
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
 from dmftar.batch import Batch
+from dmftar.config import Config
 from dmftar import env
 
 # const list of relevant TAR_xxx environment vars
@@ -80,51 +81,6 @@ def get_vars():
         return False
     debug('TAR_FD = %d' % TAR_FD)
 
-    # try setting tar binary
-    try:
-        binary = os.environ['DMFTAR_BINARY']
-    except KeyError:
-        pass
-    else:
-        env.TAR_BINARY = binary
-        debug('TAR_BINARY = %s' % env.TAR_BINARY)
-
-    # try setting quiet mode
-    try:
-        if os.environ['DMFTAR_QUIET'] in ('1', 'yes', 'on', 'true'):
-            stdio.QUIET = True
-    except KeyError:
-        pass
-    else:
-        debug('DMFTAR_QUIET = %s' % os.environ['DMFTAR_QUIET'])
-
-    # try setting no-checksum mode
-    try:
-        if os.environ['DMFTAR_NO_CHKSUM'] in ('1', 'yes', 'on', 'true'):
-            env.OPT_NO_CHKSUM = True
-    except KeyError:
-        pass
-    else:
-        debug('DMFTAR_NO_CHKSUM = %s' % os.environ['DMFTAR_NO_CHKSUM'])
-
-# Note: Archive.init_environ() reads this, too
-#    # set address of remote server
-#    if 'DMFTAR_REMOTE' in os.environ:
-#        REMOTE = os.environ['DMFTAR_REMOTE']
-#    else:
-#        REMOTE = None
-#    debug('REMOTE = %s' % REMOTE)
-#
-#    # max number of volumes
-#    if 'DMFTAR_NUMVOLS' in os.environ:
-#        try:
-#            NUM_VOLUMES = int(os.environ['DMFTAR_NUMVOLS'])
-#        except ValueError:
-#            error("invalid value for DMFTAR_NUMVOLS: '%s'" %
-#                  os.environ['DMFTAR_NUMVOLS'])
-#            return False
-#
-#    debug('NUM_VOLUMES = %d' % NUM_VOLUMES)
     return True
 
 
@@ -168,7 +124,11 @@ def change_volume():
     Returns True on success, False on error
     '''
 
-    arch = Archive()
+    conf = Config()
+    # get certain parameters from environment variables
+    conf.getenv()
+    arch = Archive(conf)
+    # get TAR_xxx environment variables
     arch.init_environ()
 
     try:
@@ -210,7 +170,7 @@ def change_volume():
         fatal('invalid TAR_SUBCOMMAND: %s' % tar_subcommand)
 
     # tell 'tar' name of next volume
-    vol = arch.volume_bynumber(volnum)
+    vol = arch.volume_bynumber(env.TAR_VOLUME)
     if not tell_tar(vol):
         return False
 

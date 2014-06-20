@@ -7,13 +7,7 @@
 
 # FIXME change this; eliminate module vars
 
-TAR_BINARY = 'tar'
-
 TAR_SUBCOMMAND = None
-
-OPT_VERBOSE = False
-OPT_NO_CHKSUM = False
-TAR_OPTIONS = ''
 
 VOLUME_CHANGER = 'dmftar-volume-changer.py'
 

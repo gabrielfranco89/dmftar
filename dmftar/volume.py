@@ -10,7 +10,6 @@ import subprocess
 
 from dmftar.stdio import stdout, warning, error, fatal, debug
 from dmftar.checksum import Checksum
-from dmftar import env
 import dmftar.index
 
 # constants
@@ -199,7 +198,7 @@ class Volume(object):
         Returns True if OK, or False on error
         '''
 
-        if env.OPT_NO_CHKSUM:
+        if not self.archive.config.checksumming:
             # skip checksumming because cmd-line option --no-chksum
             return True
 
@@ -226,14 +225,14 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        return dmftar.index.create('%s' % self, self.number)
+        return dmftar.index.create(self.archive, self.number)
 
     def create_chksum(self):
         '''create a checksum file for volume
         Returns True on success, False on error
         '''
 
-        if env.OPT_NO_CHKSUM:
+        if not self.archive.config.checksumming:
             # skip checksumming because cmd-line option --no-chksum
             return True
 
