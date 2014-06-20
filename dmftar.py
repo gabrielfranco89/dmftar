@@ -26,7 +26,7 @@ import getopt
 from dmftar.stdio import error, debug
 from dmftar.archive import Archive
 from dmftar.config import Config
-from dmftar import bytesize, env, lib, remote
+from dmftar import bytesize, lib, remote
 
 # constants
 PROG = 'dmftar'
@@ -158,7 +158,6 @@ def get_options(conf):
         if opt in ('-c', '--create'):
             if TAR_SUBCOMMAND is None:
                 TAR_SUBCOMMAND = '-c'
-                env.TAR_SUBCOMMAND = '-c'
             elif TAR_SUBCOMMAND != '-c':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
@@ -169,7 +168,6 @@ def get_options(conf):
         if opt in ('-t', '--list'):
             if TAR_SUBCOMMAND is None:
                 TAR_SUBCOMMAND = '-t'
-                env.TAR_SUBCOMMAND = '-t'
             elif TAR_SUBCOMMAND != '-t':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
@@ -180,7 +178,6 @@ def get_options(conf):
         if opt in ('-x', '--extract'):
             if TAR_SUBCOMMAND is None:
                 TAR_SUBCOMMAND = '-x'
-                env.TAR_SUBCOMMAND = '-x'
             elif TAR_SUBCOMMAND != '-x':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
@@ -191,7 +188,6 @@ def get_options(conf):
         if opt in ('-d', '--download'):
             if TAR_SUBCOMMAND is None:
                 TAR_SUBCOMMAND = '-d'
-                env.TAR_SUBCOMMAND = '-d'
             elif TAR_SUBCOMMAND != '-d':
                 print ("%s: options '%s' and '%s' can not be combined" %
                        PROG, opt, TAR_SUBCOMMAND)
@@ -399,8 +395,8 @@ def main():
     conf.putenv()
 
     # FIXME change parameters, when get_options() changes
-    arch = Archive(conf, DSTDIR[:-EXTENSION_LEN], SRCDIR, REMOTE)
-
+    arch = Archive(conf, TAR_SUBCOMMAND, DSTDIR[:-EXTENSION_LEN], SRCDIR,
+                   REMOTE)
     try:
         if not make_dirs():
             sys.exit(-1)

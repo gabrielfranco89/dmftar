@@ -11,13 +11,12 @@ import re
 from dmftar.stdio import error, fatal, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
-from dmftar import env, lib, remote
+from dmftar import lib, remote
 import dmftar.create
 import dmftar.index
 import dmftar.extract
 import dmftar.download
 
-# FIXME everything in module 'env' should be passed as 'options'
 
 class Archive(object):
     '''represents an archive'''
@@ -28,33 +27,21 @@ class Archive(object):
     # recognize a volume file
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-    def __init__(self, conf, fullpath=None, srcdir=None, remote_addr=None):
+    def __init__(self, conf, action=None, fullpath=None, srcdir=None,
+                 remote_addr=None):
         '''initialise instance'''
 
         self.config = conf
-        # define attributes; real init is done by .reset()
-        self.path = None
-        self.name = None
-        self.srcdir = None
-        self.remote = None
-        self.num_volumes = 0
-        self.reset(fullpath, srcdir, remote_addr)
-
-    def reset(self, fullpath, srcdir, remote_addr):
-        '''re-initialise instance'''
+        self.tar_subcommand = action
 
         if fullpath is None:
             self.path = self.name = None
         else:
             self.path, self.name = os.path.split(fullpath.strip(os.sep))
+
         self.srcdir = srcdir
         self.remote = remote_addr
         self.num_volumes = 0
-
-        debug('archive.path = %s' % self.path)
-        debug('archive.name = %s' % self.name)
-        debug('archive.srcdir = %s' % self.srcdir)
-        debug('archive.remote = %s' % self.remote)
 
     def __str__(self):
         '''Returns string object: archive directory'''
@@ -79,7 +66,7 @@ class Archive(object):
             fatal('invalid path in TAR_ARCHIVE environment variable')
 
         filename = arr.pop()
-        name, _ = os.path.splitext(filename)
+        self.name, _ = os.path.splitext(filename)
 
         # we don't need the numbered dir path component,
         # but check that it's there
@@ -89,18 +76,22 @@ class Archive(object):
         except ValueError:
             fatal('invalid path in TAR_ARCHIVE environment variable')
 
-        path = os.sep.join(arr)
-        fullpath = os.path.join(path, name)
+        self.path = os.sep.join(arr)
+        debug('archive.path = %s' % self.path)
+        debug('archive.name = %s' % self.name)
 
         if 'DMFTAR_REMOTE' in os.environ:
-            remote_addr = os.environ['DMFTAR_REMOTE']
+            self.remote = os.environ['DMFTAR_REMOTE']
         else:
-            remote_addr = None
+            self.remote = None
+        debug('archive.remote = %s' % self.remote)
 
-        # reset the members
-        # Note that self.srcdir is unknown at this point;
-        # srcdir is not shared in any environment vars
-        self.reset(fullpath, self.srcdir, remote_addr)
+        if 'TAR_SUBCOMMAND' in os.environ:
+            self.tar_subcommand = os.environ['TAR_SUBCOMMAND']
+            if not self.tar_subcommand in ('-c', '-t', '-x', '-d'):
+                debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
+                fatal('invalid value in TAR_SUBCOMMAND environment variable')
+        debug('archive.tar_subcommand = %s' % self.tar_subcommand)
 
         # set number of volumes (if available)
         if 'DMFTAR_NUMVOLS' in os.environ:
@@ -124,8 +115,7 @@ class Archive(object):
         or Returns RemoteVolume object when REMOTE is set
         '''
 
-        # FIXME env.TAR_SUBCOMMAND has to go
-        if env.TAR_SUBCOMMAND != '-c':
+        if self.tar_subcommand != '-c':
             # when not creating a new archive, disallow erroneous
             # volume numbers
             if num <= 0:
