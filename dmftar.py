@@ -361,7 +361,7 @@ def main():
 
     # FIXME change parameters
     arch = Archive(conf, args.tar_subcommand, args.dstdir[:-EXTENSION_LEN],
-                   args.srcdir, args.remote)
+                   args.remote)
     try:
         if not remote.test_rsh(args.remote):
             sys.exit(-1)
@@ -372,7 +372,7 @@ def main():
             os.environ['DMFTAR_REMOTE'] = args.remote
 
         if args.tar_subcommand == '-c':
-            arch.create()
+            arch.create(args.srcdir, args.dstdir, args.remote)
         elif args.tar_subcommand == '-t':
             arch.do_list()
         elif args.tar_subcommand == '-x':

@@ -27,20 +27,19 @@ class Archive(object):
     # recognize a volume file
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-    def __init__(self, conf, action=None, fullpath=None, srcdir=None,
+    def __init__(self, conf, action=None, fullpath=None,
                  remote_addr=None):
         '''initialise instance'''
 
         self.config = conf
-        self.tar_subcommand = action
+        self.tar_subcommand = action    # not needed?
 
         if fullpath is None:
             self.path = self.name = None
         else:
             self.path, self.name = os.path.split(fullpath.strip(os.sep))
 
-        self.srcdir = srcdir
-        self.remote = remote_addr
+        self.remote = remote_addr       # not needed?
         self.num_volumes = 0
 
     def __str__(self):
@@ -239,10 +238,11 @@ class Archive(object):
         self.num_volumes = highest
         return True
 
-    def create(self):
+    def create(self, srcdir, dstdir, remote_addr=None):
         '''create the archive'''
 
-        ret = dmftar.create.create(self)
+        self.tar_subcommand = '-c'
+        ret = dmftar.create.create(self, srcdir, dstdir, remote_addr)
         self.cleanup_environment()
         return ret
 

@@ -23,7 +23,7 @@ CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $FIRST_VOLUME '
                   '$TAR_OPTIONS $SRCDIR')
 
 
-def create(arch):
+def create(arch, srcdir, dstdir, remote_addr=None):
     '''create an archive from files in source dir
     Returns True on success, False on error
     '''
@@ -34,7 +34,7 @@ def create(arch):
     # so make a batch of files and dmget them
 
     batch = Batch('%s' % arch, arch.config.volume_size)
-    if not batch.make(arch.srcdir):
+    if not batch.make(srcdir):
         return False
 
     # dmget the first batch
@@ -48,22 +48,24 @@ def create(arch):
     if not vol.mkdir():
         return False
 
-    if arch.remote is not None:
+    if remote_addr is not None:
+        # put REMOTE in environment
+        os.environ['DMFTAR_REMOTE'] = remote_addr
+
         # remote mkdir -p
         # because the destination dir has to exist
         first_dir = os.path.dirname('%s' % vol)
-        _, ret = remote.command(arch.remote, 'mkdir ' + first_dir)
+        _, ret = remote.command(remote_addr, 'mkdir ' + first_dir)
         if not ret:
             # error message already printed
             return False
 
-    if arch.remote is None:
-        stdout('tarring %s to %s' % (arch.srcdir, '%s' % arch))
+    if remote_addr is None:
+        stdout('tarring %s to %s' % (srcdir, dstdir))
     else:
-        stdout('tarring %s to %s:%s' % (arch.srcdir, arch.remote,
-                                        '%s' % arch))
+        stdout('tarring %s to %s:%s' % (srcdir, remote_addr, dstdir))
     # exec tar
-    if run_tar_create(arch, vol) != 0:
+    if run_tar_create(arch, srcdir, vol) != 0:
         return False
 
     if not create_final_volume(arch):
@@ -72,7 +74,7 @@ def create(arch):
     return True
 
 
-def run_tar_create(arch, vol):
+def run_tar_create(arch, srcdir, vol):
     '''execute tar command to create volume
     Returns exit code
     '''
@@ -93,7 +95,7 @@ def run_tar_create(arch, vol):
                             '$TAR_OPTIONS': arch.config.tar_options,
                             '$TAPELEN': '%d' % tape_length,
                             '$VOLUME_CHANGER': arch.config.volume_changer,
-                            '$SRCDIR': arch.srcdir})
+                            '$SRCDIR': srcdir})
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     return subprocess.call(cmd_arr, shell=False)
