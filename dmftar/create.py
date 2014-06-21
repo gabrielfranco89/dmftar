@@ -23,7 +23,7 @@ CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $FIRST_VOLUME '
                   '$TAR_OPTIONS $SRCDIR')
 
 
-def create(arch, srcdir, dstdir, remote_addr=None):
+def create(arch, srcdir):
     '''create an archive from files in source dir
     Returns True on success, False on error
     '''
@@ -48,22 +48,22 @@ def create(arch, srcdir, dstdir, remote_addr=None):
     if not vol.mkdir():
         return False
 
-    if remote_addr is not None:
+    if arch.remote is not None:
         # put REMOTE in environment
-        os.environ['DMFTAR_REMOTE'] = remote_addr
+        os.environ['DMFTAR_REMOTE'] = arch.remote
 
         # remote mkdir -p
         # because the destination dir has to exist
         first_dir = os.path.dirname('%s' % vol)
-        _, ret = remote.command(remote_addr, 'mkdir ' + first_dir)
+        _, ret = remote.command(arch.remote, 'mkdir ' + first_dir)
         if not ret:
             # error message already printed
             return False
 
-    if remote_addr is None:
-        stdout('tarring %s to %s' % (srcdir, dstdir))
+    if arch.remote is None:
+        stdout('tarring %s to %s' % (srcdir, arch))
     else:
-        stdout('tarring %s to %s:%s' % (srcdir, remote_addr, dstdir))
+        stdout('tarring %s to %s:%s' % (srcdir, arch.remote, arch))
     # exec tar
     if run_tar_create(arch, srcdir, vol) != 0:
         return False

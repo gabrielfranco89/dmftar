@@ -27,19 +27,17 @@ class Archive(object):
     # recognize a volume file
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-    def __init__(self, conf, action=None, fullpath=None,
-                 remote_addr=None):
+    def __init__(self, conf, fullpath=None, remote_addr=None):
         '''initialise instance'''
 
         self.config = conf
-        self.tar_subcommand = action    # not needed?
-
         if fullpath is None:
             self.path = self.name = None
         else:
             self.path, self.name = os.path.split(fullpath.strip(os.sep))
 
-        self.remote = remote_addr       # not needed?
+        self.remote = remote_addr
+        self.tar_subcommand = None
         self.num_volumes = 0
 
     def __str__(self):
@@ -238,30 +236,33 @@ class Archive(object):
         self.num_volumes = highest
         return True
 
-    def create(self, srcdir, dstdir, remote_addr=None):
+    def create(self, srcdir):
         '''create the archive'''
 
         self.tar_subcommand = '-c'
-        ret = dmftar.create.create(self, srcdir, dstdir, remote_addr)
-        self.cleanup_environment()
-        return ret
-
-    def extract(self):
-        '''extract the archive'''
-
-        ret = dmftar.extract.extract(self)
+        ret = dmftar.create.create(self, srcdir)
         self.cleanup_environment()
         return ret
 
     def do_list(self):
         '''list archive contents'''
 
+        self.tar_subcommand = '-t'
         # no cleanup needed; only displaying index files
         return dmftar.index.do_list(self)
+
+    def extract(self):
+        '''extract the archive'''
+
+        self.tar_subcommand = '-x'
+        ret = dmftar.extract.extract(self)
+        self.cleanup_environment()
+        return ret
 
     def download(self):
         '''download the archive'''
 
+        self.tar_subcommand = '-d'
         ret = dmftar.download.download(self)
         self.cleanup_environment()
         return ret

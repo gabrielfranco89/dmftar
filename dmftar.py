@@ -353,26 +353,23 @@ def main():
         debug('get_options error return, exiting')
         sys.exit(1)
 
-    # check that we have GNU tar
-    conf.require_gnu_tar()
-
-    # put certain settings in environment for volume-changer
-    conf.putenv()
-
-    # FIXME change parameters
-    arch = Archive(conf, args.tar_subcommand, args.dstdir[:-EXTENSION_LEN],
-                   args.remote)
     try:
+        # check that we have GNU tar
+        conf.require_gnu_tar()
+
+        # put certain settings in environment for volume-changer
+        conf.putenv()
+
+        # make archive object from command-line arguments
+        arch = Archive(conf, args.dstdir[:-EXTENSION_LEN], args.remote)
+
+        # check to rsh to remote address is working
         if not remote.test_rsh(args.remote):
             sys.exit(-1)
 
-        # FIXME move this code into class Archive
-        # put REMOTE in environment
-        if args.remote is not None:
-            os.environ['DMFTAR_REMOTE'] = args.remote
-
+        # do action
         if args.tar_subcommand == '-c':
-            arch.create(args.srcdir, args.dstdir, args.remote)
+            arch.create(args.srcdir)
         elif args.tar_subcommand == '-t':
             arch.do_list()
         elif args.tar_subcommand == '-x':
