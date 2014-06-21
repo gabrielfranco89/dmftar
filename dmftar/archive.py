@@ -132,13 +132,13 @@ class Archive(object):
         v.number = num
         return v
 
-    def count_volumes(self):
+    def count_volumes(self, count_local=False):
         '''get number of volumes
         This initialises self.num_volumes and
         sets environment variable DMFTAR_NUMVOLS
         '''
 
-        if self.remote is None:
+        if count_local or self.remote is None:
             if not self._local_count():
                 return False
         else:
@@ -184,6 +184,7 @@ class Archive(object):
             return False
 
         # we don't use 'find | wc -l' because it's slow for large archives
+        # and it wouldn't work if the cached files are already removed, so
         # try find the highest numbered subdir in archive
         try:
             subdirs = os.listdir('%s' % self)

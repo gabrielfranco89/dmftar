@@ -106,7 +106,7 @@ def create_final_volume(arch):
     '''
 
     # how many volumes do we have?
-    if not arch.count_volumes():
+    if not arch.count_volumes(count_local=True):
         return False
 
     vol = arch.volume_bynumber(arch.num_volumes)
