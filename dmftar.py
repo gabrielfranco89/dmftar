@@ -42,33 +42,6 @@ TAR_SUBCOMMAND = None
 
 SRCDIR = None
 DSTDIR = None
-TMPDIR = None
-
-
-def make_dirs():
-    '''make destination and temp dirs
-    Returns True on success, False on error
-    '''
-
-    if REMOTE is None and not os.path.isdir(SRCDIR):
-        error('%s: no such directory' % SRCDIR)
-        return False
-
-    if TAR_SUBCOMMAND == '-c':
-        if os.path.exists(DSTDIR):
-            error('%s: already exists' % DSTDIR)
-            return False
-
-    # make dest dir
-    if TAR_SUBCOMMAND != '-t' and not os.path.exists(DSTDIR):
-        if not lib.mkdir_p(DSTDIR):
-            return False
-
-    # make temp dir
-    if not lib.mkdir_p(TMPDIR):
-        return False
-
-    return True
 
 
 def set_remote(addr):
@@ -265,7 +238,7 @@ def check_args(args):
     Returns True on success, False on error
     '''
 
-    global SRCDIR, DSTDIR, TMPDIR
+    global SRCDIR, DSTDIR
 
     if not args:
         short_usage()
@@ -348,14 +321,12 @@ def check_args(args):
     if TAR_SUBCOMMAND == '-c':
         SRCDIR = arg
         DSTDIR = SRCDIR + EXTENSION
-        TMPDIR = DSTDIR
     elif TAR_SUBCOMMAND in ('-t', '-x', '-d'):
         DSTDIR = arg
         if arg[-EXTENSION_LEN:] != EXTENSION:
             error("directory argument should end with '%s'" % EXTENSION)
             return False
         SRCDIR = arg[:-EXTENSION_LEN]
-        TMPDIR = DSTDIR
     else:
         raise RuntimeError("unknown TAR_SUBCOMMAND: '%s'" % TAR_SUBCOMMAND)
 
@@ -375,7 +346,6 @@ def check_args(args):
 
     debug('SRCDIR = %s' % SRCDIR)
     debug('DSTDIR = %s' % DSTDIR)
-    debug('TMPDIR = %s' % TMPDIR)
 
     return True
 
@@ -398,9 +368,6 @@ def main():
     arch = Archive(conf, TAR_SUBCOMMAND, DSTDIR[:-EXTENSION_LEN], SRCDIR,
                    REMOTE)
     try:
-        if not make_dirs():
-            sys.exit(-1)
-
         if not remote.test_rsh(REMOTE):
             sys.exit(-1)
 
