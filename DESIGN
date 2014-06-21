@@ -37,5 +37,6 @@ TarEnv: TAR_xxx environment variables
 mostly used by volume-changer; 'tar' also uses these environment vars to
 communicate to the volume-changer
 
+Args: command-line args, startup code for main program
 
 EOB
