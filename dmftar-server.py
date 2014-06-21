@@ -28,6 +28,9 @@ import subprocess
 import signal
 import re
 
+from dmftar import stdio
+from dmftar.stdio import stdout, error, debug
+
 PROG = 'dmftar-server'
 VERSION = '0.1'
 SERVER_HELLO = '%s %s' % (PROG, VERSION)
@@ -41,8 +44,6 @@ REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
 CMD_TABLE = None
 CMD_LIST = None
-
-OPT_DEBUG = False
 
 
 class ServerCommand(object):
@@ -64,33 +65,6 @@ class ServerCommand(object):
         '''execute command'''
 
         return self.func(*args)
-
-
-def stdout(msg):
-    '''print message to stdout'''
-
-    print msg
-
-
-def stderr(msg):
-    '''print message to stderr'''
-
-    sys.stdout.flush()
-    sys.stderr.write(msg + '\n')
-    sys.stderr.flush()
-
-
-def error(msg):
-    '''print error message'''
-
-    stderr(PROG + ': error: ' + msg)
-
-
-def debug(msg):
-    '''print debug message'''
-
-    if OPT_DEBUG:
-        stderr('TD ' + PROG + ': ' + msg)
 
 
 def make_cmd_arr(cmd, symbols):
@@ -638,8 +612,6 @@ def usage():
 def get_options():
     '''parse command-line options'''
 
-    global OPT_DEBUG
-
     if len(sys.argv) <= 1:
         return
 
@@ -655,7 +627,7 @@ def get_options():
             sys.exit(1)
 
         if opt == '--debug':
-            OPT_DEBUG = True
+            stdio.DEBUG = True
 
 
 
