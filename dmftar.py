@@ -32,9 +32,6 @@ from dmftar import bytesize, remote
 PROG = os.path.splitext(os.path.basename(sys.argv[0]))[0]
 VERSION = '0.5-beta'
 
-EXTENSION = '.archived'
-EXTENSION_LEN = len(EXTENSION)
-
 
 class Args(object):
     '''represents program arguments'''
@@ -54,7 +51,7 @@ class Args(object):
     or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/''' %
                (PROG,
                 PROG,
-                EXTENSION))
+                Archive.EXTENSION))
 
     def usage(self):
         '''display usage information'''
@@ -294,13 +291,14 @@ class Args(object):
         # make source and destination paths
         if self.tar_subcommand == '-c':
             self.srcdir = arg
-            self.dstdir = self.srcdir + EXTENSION
+            self.dstdir = self.srcdir + Archive.EXTENSION
         elif self.tar_subcommand in ('-t', '-x', '-d'):
             self.dstdir = arg
-            if arg[-EXTENSION_LEN:] != EXTENSION:
-                error("directory argument should end with '%s'" % EXTENSION)
+            if arg[-Archive.EXTENSION_LEN:] != Archive.EXTENSION:
+                error("directory argument should end with '%s'" %
+                      Archive.EXTENSION)
                 return False
-            self.srcdir = arg[:-EXTENSION_LEN]
+            self.srcdir = arg[:-Archive.EXTENSION_LEN]
         else:
             fatal('unknown tar command: %s' % self.tar_subcommand)
 
@@ -361,7 +359,8 @@ def main():
         conf.putenv()
 
         # make archive object from command-line arguments
-        arch = Archive(conf, args.dstdir[:-EXTENSION_LEN], args.remote)
+        arch = Archive(conf, args.dstdir[:-Archive.EXTENSION_LEN],
+                       args.remote)
 
         # check to rsh to remote address is working
         if not remote.test_rsh(args.remote):
