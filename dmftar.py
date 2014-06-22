@@ -31,7 +31,7 @@ from dmftar.config import Config
 
 # set program name
 PROG = os.path.splitext(os.path.basename(sys.argv[0]))[0]
-VERSION = '0.5-beta'
+VERSION = '0.6-beta'
 
 
 class Args(object):
