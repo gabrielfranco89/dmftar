@@ -29,7 +29,7 @@ import signal
 import re
 
 from dmftar import stdio, lib
-from dmftar.stdio import stdout, error, debug
+from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
 from dmftar.config import Config
 
@@ -268,17 +268,33 @@ def cmd_quit(arg):
 def cmd_dmget(volume):
     '''issue dmget request to get file from tape'''
 
-    return do_dmgetput(CMD_DMGET, volume)
+    if not sane_path(volume):
+        return False
+
+    if not os.path.isfile(volume):
+        error('%s: no such file' % volume)
+        return False
+
+    path = archive_path_for_volume(volume)
+    if path is None:
+        return False
+
+    # make archive object, and count the number of volumes
+    conf = Config()
+    arch = Archive(conf, path)
+
+    # make volume object
+    vol = arch.volume_bynumber(volume_number(volume))
+
+    # dmget the volume
+    if not vol.dmget():
+        return False
+
+    return True
 
 
 def cmd_dmput(volume):
     '''issue dmput request to put file on tape'''
-
-    return do_dmgetput(CMD_DMPUT, volume)
-
-
-def do_dmgetput(cmd_getput, volume):
-    '''run either dmget or dmput for volume'''
 
     if not sane_path(volume):
         return False
@@ -287,26 +303,19 @@ def do_dmgetput(cmd_getput, volume):
         error('%s: no such file' % volume)
         return False
 
-    cmd_arr = cmd_getput.split()
-    cmd_arr.append(volume)
+    path = archive_path_for_volume(volume)
+    if path is None:
+        return False
 
-    if not os.access(cmd_arr[0], os.X_OK):
-        # dmget/dmput command not found
-        # pretend it's OK
-        debug('%s: command not found' % cmd_arr[0])
-        return True
+    # make archive object, and count the number of volumes
+    conf = Config()
+    arch = Archive(conf, path)
 
-    # the index file too
-    volume_idx = volume + '.idx'
-    if os.path.isfile(volume_idx):
-        cmd_arr.append(volume_idx)
+    # make volume object
+    vol = arch.volume_bynumber(volume_number(volume))
 
-    debug('running %s' % ' '.join(cmd_arr))
-    try:
-        # return code of dmget/dmput is ignored
-        subprocess.call(cmd_arr, shell=False)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+    # dmput the volume
+    if not vol.dmput():
         return False
 
     return True
@@ -439,15 +448,47 @@ def sane_path(path):
     return True
 
 
+def archive_path_for_volume(volume):
+    '''Returns archive path for a full volume filename
+    or None on error
+    '''
+
+    arr = volume.split(os.sep)
+    if len(arr) < 3:
+        error('invalid volume path: %s' % volume)
+        return None
+
+    arr.pop()
+
+    # we don't need the numbered dir path component,
+    # but check that it's there
+    numbered_dir = arr.pop()
+    try:
+        _ = int(numbered_dir)
+    except ValueError:
+        # it's not a number
+        error("invalid volume '%s' (no numbered dir found)" % volume)
+        return None
+
+    path = os.sep.join(arr)
+
+    # strip '.archived' extension
+    if (len(path) > Archive.EXTENSION_LEN and
+        path[-Archive.EXTENSION_LEN:] == Archive.EXTENSION):
+        path = path[:-Archive.EXTENSION_LEN]
+
+    debug('archive path = %s' % path)
+    return path
+
+
 def volume_bynumber(volume, volnum):
     '''Return volume name with seq number #volnum'''
 
     arr = volume.split(os.sep)
     if len(arr) < 3:
-        error('invalid volume path: %s' % volume)
-        sys.exit(-1)
+        fatal('invalid volume path: %s' % volume)
 
-    name = arr.pop()
+    filename = arr.pop()
 
     # we don't need to have the numbered dir
     # but do check that it's there
@@ -456,17 +497,15 @@ def volume_bynumber(volume, volnum):
         _ = int(numbered_dir)
     except ValueError:
         # it's not a number
-        error("invalid volume '%s' (no numbered dir found)" % volume)
-        sys.exit(-1)
+        fatal("invalid volume '%s' (no numbered dir found)" % volume)
 
     arr.append('%04d' % (volnum / 1000))
 
     # note: volume must end with .tar or .tar-#
     try:
-        archive, _ = name.rsplit('.tar')
+        archive, _ = filename.rsplit('.tar')
     except ValueError:
-        error('invalid volume name: %s' % volume)
-        sys.exit(-1)
+        fatal('invalid volume name: %s' % volume)
 
     if volnum <= 1:
         arr.append(archive + '.tar')
@@ -481,8 +520,7 @@ def volume_number(volume):
 
     m = re.search(REGEX_VOLUME, volume)
     if not m:
-        error('invalid volume name: %s' % volume)
-        sys.exit(-1)
+        fatal('invalid volume name: %s' % volume)
 
     num_str = m.groups()[1]
     if num_str is None:
@@ -492,8 +530,7 @@ def volume_number(volume):
         volnum = int(num_str)
     except ValueError:
         # shouldn't happen, regex has pattern \d+
-        error('invalid volume number: %s' % volume)
-        sys.exit(-1)
+        fatal('invalid volume number: %s' % volume)
 
     return volnum
 
