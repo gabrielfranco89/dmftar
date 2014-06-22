@@ -17,11 +17,16 @@ class Checksum(object):
     '''
 
     IOSIZE = 4 * 1024 * 1024
+    DEFAULT_ALGORITHM = 'md5'
 
-    def __init__(self, filename, algorithm):
+    def __init__(self, filename, algorithm=None):
         '''initialise object'''
 
-        self.algorithm = algorithm
+        if algorithm is None:
+            self.algorithm = Checksum.DEFAULT_ALGORITHM
+        else:
+            self.algorithm = algorithm
+
         # 'sum' is the hex digest string
         self.sum = None
         self.filename = filename
@@ -46,6 +51,28 @@ class Checksum(object):
         '''Returns True if checksums do not match'''
 
         return not self.__eq__(other)
+
+    @staticmethod
+    def algorithms():
+        '''Returns tuple of supported algorithms'''
+
+        # Note: this function isn't even used here ...
+        # because hashlib.new(algo) will raise ValueError for unknown algo's
+        # Anyway, this function is used to print usage: list of algorithms
+
+        if hasattr(hashlib, 'algorithms'):
+            # Python >= 2.7
+            return hashlib.algorithms
+
+        # older Python version
+        # try several commonly supported algorithms
+        arr = []
+        for algo in ('md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512'):
+            if hasattr(hashlib, algo):
+                arr.append(algo)
+
+        return tuple(arr)
+
 
     def calc(self):
         '''Calculate checksum of file data

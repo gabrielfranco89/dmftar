@@ -12,5 +12,3 @@ TODO
 * config.rcp_cmd => hpn-scp
 * do larger prefetches; how to manage this?
 * what about the .archived dir, naming?
-
-* checksumming: replace adler32 by MD5, with SHA, SHA2 as extra options

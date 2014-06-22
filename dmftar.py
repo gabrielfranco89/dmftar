@@ -23,10 +23,11 @@ import os
 import sys
 import getopt
 
+from dmftar import bytesize, remote
 from dmftar.stdio import error, debug, fatal
 from dmftar.archive import Archive
+from dmftar.checksum import Checksum
 from dmftar.config import Config
-from dmftar import bytesize, remote
 
 # set program name
 PROG = os.path.splitext(os.path.basename(sys.argv[0]))[0]
@@ -57,21 +58,30 @@ class Args(object):
         '''display usage information'''
 
         self.short_usage()
-        print ('''  -h, --help              Display this information
-  -c, --create            Create a new archive
-  -t, --list              List archive contents
-  -x, --extract           Extract archive
-  -d, --download          Download archive
-  -L, --tape-length=SIZE  Set volume size (default is '%s')
-  -o, --options=OPTIONS   Pass extra options to 'tar'
-      --tar=BINARY        Set path to GNU tar binary (default is '%s')
-      --no-chksum         Skip all checksumming
-  -v, --verbose           Show verbose output
-  -q, --quiet             Suppress informational messages
-      --debug             Show debug output
-      --version           Display version number and exit''' %
+        print ('''  -h, --help               Display this information
+  -c, --create             Create a new archive
+  -t, --list               List archive contents
+  -x, --extract            Extract archive
+  -d, --download           Download archive
+  -L, --tape-length=SIZE   Set volume size (default is '%s')
+  -o, --options=OPTIONS    Pass extra options to 'tar'
+      --tar=BINARY         Set path to GNU tar binary (default is '%s')
+      --checksum=CHECKSUM  Set checksum algorithm (default is '%s')
+      --no-checksum        Skip all checksumming
+  -v, --verbose            Show verbose output
+  -q, --quiet              Suppress informational messages
+      --debug              Show debug output
+      --version            Display version number and exit
+
+Supported checksum algorithms are:''' %
                (bytesize.sprint(Config.DEFAULT_VOLUME_SIZE),
-                Config.DEFAULT_TAR_BINARY))
+                Config.DEFAULT_TAR_BINARY, Checksum.DEFAULT_ALGORITHM))
+
+        # print list of supported checksumming algorithms
+        print ' ',
+        for algo in Checksum.algorithms():
+            print algo,
+        print
 
     def get_options(self, conf):
         '''parse command-line arguments
@@ -87,7 +97,7 @@ class Args(object):
                                        ['help', 'create', 'list', 'extract',
                                         'download',
                                         'options=', 'tape-length=', 'tar=',
-                                        'no-chksum',
+                                        'checksum=', 'no-checksum',
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
@@ -163,7 +173,13 @@ class Args(object):
 
                 continue
 
-            if opt == '--no-chksum':
+            if opt == '--checksum':
+                if not conf.set('algorithm', optarg):
+                    return False
+
+                continue
+
+            if opt == '--no-checksum':
                 if not conf.set('checksumming', False):
                     return False
 
