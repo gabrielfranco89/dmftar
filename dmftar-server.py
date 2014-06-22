@@ -24,7 +24,6 @@ import os
 import sys
 import getopt
 import urllib
-import subprocess
 import signal
 import re
 
@@ -329,28 +328,23 @@ def do_dmget_idx(volume):
     if not sane_path(volume):
         return False
 
-    volume_idx = volume + '.idx'
+    if not os.path.isfile(volume):
+        error('%s: no such file' % volume)
+        return False
 
-    if not os.path.isfile(volume_idx):
-        # fail silently
-        debug('no such file: %s' % volume_idx)
-        return True
+    path = archive_path_for_volume(volume)
+    if path is None:
+        return False
 
-    cmd_arr = CMD_DMGET.split()
-    cmd_arr.append(volume_idx)
+    # make archive object, and count the number of volumes
+    conf = Config()
+    arch = Archive(conf, path)
 
-    if not os.access(cmd_arr[0], os.X_OK):
-        # dmget/dmput command not found
-        # pretend it's OK
-        debug('%s: command not found' % cmd_arr[0])
-        return True
+    # make volume object
+    vol = arch.volume_bynumber(volume_number(volume))
 
-    debug('running %s' % ' '.join(cmd_arr))
-    try:
-        # return code of dmget/dmput is ignored
-        subprocess.call(cmd_arr, shell=False)
-    except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+    # dmget the volume index
+    if not vol.dmget_idx():
         return False
 
     return True
@@ -482,7 +476,9 @@ def archive_path_for_volume(volume):
 
 
 def volume_bynumber(volume, volnum):
-    '''Return volume name with seq number #volnum'''
+    '''Return volume name with seq number #volnum
+    Note that the file may not actually exist
+    '''
 
     arr = volume.split(os.sep)
     if len(arr) < 3:
@@ -516,7 +512,7 @@ def volume_bynumber(volume, volnum):
 
 
 def volume_number(volume):
-    '''Return number of volume'''
+    '''Return seq number of volume'''
 
     m = re.search(REGEX_VOLUME, volume)
     if not m:
