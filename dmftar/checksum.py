@@ -16,7 +16,7 @@ class Checksum(object):
     (all the ones that Python's hashlib supports)
     '''
 
-    IOSIZE = 4 * 1024 * 1024
+    IOSIZE = 32 * 1024 * 1024
     DEFAULT_ALGORITHM = 'md5'
 
     def __init__(self, filename, algorithm=None):
