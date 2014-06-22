@@ -30,6 +30,8 @@ import re
 
 from dmftar import stdio, lib
 from dmftar.stdio import stdout, error, debug
+from dmftar.archive import Archive
+from dmftar.config import Config
 
 PROG = 'dmftar-server'
 VERSION = '0.1'
@@ -370,74 +372,33 @@ def cmd_chksum(volume):
     return lib.cat_file(volume + '.chksum')
 
 
-def cmd_count(archive):
+def cmd_count(archive_dir):
     '''display volume count for archive'''
 
-    if not sane_path(archive):
+    if not sane_path(archive_dir):
         return False
 
-    if not os.path.isdir(archive):
-        error('%s: no such directory' % archive)
+    if not os.path.isdir(archive_dir):
+        error('%s: no such directory' % archive_dir)
         return False
 
-    if not os.path.isdir(os.path.join(archive, '0000')):
-        error('%s: not an archive directory' % archive)
+    if not os.path.isdir(os.path.join(archive_dir, '0000')):
+        error('%s: not an archive directory' % archive_dir)
         return False
 
-    # we don't use 'find | wc -l' because it's slow for large archives
-    # try find the highest numbered subdir in archive
-    try:
-        subdirs = os.listdir(archive)
-    except OSError as err:
-        error('failed to list %s: %s' % (archive, err.strerror))
+    path = archive_dir
+    # strip '.archived' extension
+    if (len(path) > Archive.EXTENSION_LEN and
+        path[-Archive.EXTENSION_LEN:] == Archive.EXTENSION):
+        path = path[:-Archive.EXTENSION_LEN]
+
+    # make archive object, and count the number of volumes
+    conf = Config()
+    arch = Archive(conf, path)
+    if not arch.count_volumes(count_local=True):
         return False
 
-    sub = 0
-    for dirname in subdirs:
-        try:
-            num = int(dirname)
-        except ValueError:
-            continue
-
-        if num > sub:
-            sub = num
-
-    # sub is highest numbered subdir under archive/
-    archive_subdir = os.path.join(archive, '%04d' % sub)
-    try:
-        files = os.listdir(archive_subdir)
-    except OSError as err:
-        error('failed to list %s: %s' % (archive_subdir, err.strerror))
-        return False
-
-    prog = re.compile(REGEX_VOLUME)
-
-    highest = 0
-    for filename in files:
-        m = prog.search(filename)
-        if m is None:
-            continue
-
-        _, num = m.groups()
-        if num is None:
-            num = 1
-        else:
-            try:
-                num = int(num)
-            except ValueError:
-                # shouldn't happen because regex has pattern \d+
-                continue
-
-        if num > highest:
-            highest = num
-
-    if highest < 1:
-        error('%s: no volumes found' % archive)
-        return False
-
-    # volume count equals the highest volume number
-    stdout('%d' % highest)
-
+    stdout('%d' % arch.num_volumes)
     return True
 
 
