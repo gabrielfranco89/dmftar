@@ -31,6 +31,7 @@ from dmftar import stdio, lib
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
 from dmftar.config import Config
+from dmftar.volume import Volume
 
 PROG = 'dmftar-server'
 VERSION = '0.1'
@@ -278,12 +279,12 @@ def cmd_dmget(volume):
     if path is None:
         return False
 
-    # make archive object, and count the number of volumes
+    # make archive object
     conf = Config()
     arch = Archive(conf, path)
-
     # make volume object
-    vol = arch.volume_bynumber(volume_number(volume))
+    vol = Volume(arch)
+    vol.number = volume_number(volume)
 
     # dmget the volume
     if not vol.dmget():
@@ -306,12 +307,12 @@ def cmd_dmput(volume):
     if path is None:
         return False
 
-    # make archive object, and count the number of volumes
+    # make archive object
     conf = Config()
     arch = Archive(conf, path)
-
     # make volume object
-    vol = arch.volume_bynumber(volume_number(volume))
+    vol = Volume(arch)
+    vol.number = volume_number(volume)
 
     # dmput the volume
     if not vol.dmput():
@@ -339,9 +340,9 @@ def do_dmget_idx(volume):
     # make archive object, and count the number of volumes
     conf = Config()
     arch = Archive(conf, path)
-
     # make volume object
-    vol = arch.volume_bynumber(volume_number(volume))
+    vol = Volume(arch)
+    vol.number = volume_number(volume)
 
     # dmget the volume index
     if not vol.dmget_idx():
