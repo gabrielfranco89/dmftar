@@ -28,7 +28,7 @@ import subprocess
 import signal
 import re
 
-from dmftar import stdio
+from dmftar import stdio, lib
 from dmftar.stdio import stdout, error, debug
 
 PROG = 'dmftar-server'
@@ -358,7 +358,7 @@ def cmd_index(volume):
         debug('dmget next volume index: %s.idx' % next_volume)
         do_dmget_idx(next_volume)
 
-    return cat_file(volume + '.idx')
+    return lib.cat_file(volume + '.idx')
 
 
 def cmd_chksum(volume):
@@ -367,7 +367,7 @@ def cmd_chksum(volume):
     if not sane_path(volume):
         return False
 
-    return cat_file(volume + '.chksum')
+    return lib.cat_file(volume + '.chksum')
 
 
 def cmd_count(archive):
@@ -447,48 +447,9 @@ def cmd_mkdir(archive):
     if not sane_path(archive):
         return False
 
-    if os.path.exists(archive):
-        # already exists
-        if not os.path.isdir(archive):
-            error('%s: not a directory' % archive)
-            return False
-
-        return True
-
-    debug('making directory %s' % archive)
-    try:
-        os.makedirs(archive, 0750)
-    except OSError as err:
-        error('failed to create directory %s: %s' % (archive, err.strerror))
+    if not lib.mkdir_p(archive):
         return False
 
-    return True
-
-
-def cat_file(filename):
-    '''display file contents
-    Returns True on success, False on error
-    '''
-
-    if not os.path.isfile(filename):
-        error('%s: no such file' % filename)
-        return False
-
-    try:
-        f = open(filename, 'rb')
-    except IOError as err:
-        error('failed to open %s: %s' % (filename, err.strerror))
-        return False
-
-    with f:
-        while True:
-            data = f.read(4096)
-            if not data:
-                break
-
-            sys.stdout.write(data)
-
-    sys.stdout.flush()
     return True
 
 
