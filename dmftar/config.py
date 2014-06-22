@@ -8,9 +8,11 @@
 import os
 import sys
 import subprocess
+import hashlib
 
 from dmftar import stdio, lib, bytesize
 from dmftar.stdio import error, fatal, debug
+from dmftar.checksum import Checksum
 
 
 class Config(object):
@@ -42,6 +44,7 @@ class Config(object):
         self.volume_changer = os.path.join(os.path.dirname(sys.argv[0]),
                                            Config.DEFAULT_VOLUME_CHANGER)
         self.checksumming = True
+        self.algorithm = Checksum.DEFAULT_ALGORITHM
 
     def load(self, filename=None):
         '''load config file'''
@@ -97,6 +100,15 @@ class Config(object):
         elif var == 'checksumming':
             self.checksumming = val
 
+        elif var == 'algorithm':
+            try:
+                _ = hashlib.new(val)
+            except ValueError:
+                error('unsupported checksumming algorithm: %s' % val)
+                return False
+            else:
+                self.algorithm = val
+
         else:
             error('unknown config parameter: %s' % var)
             return False
@@ -135,6 +147,11 @@ class Config(object):
         except KeyError:
             pass
 
+        try:
+            self.algorithm = os.environ['DMFTAR_ALGO']
+        except KeyError:
+            self.algorithm = Checksum.DEFAULT_ALGORITHM
+
     def putenv(self):
         '''put certain config settings in the environment'''
 
@@ -154,6 +171,7 @@ class Config(object):
         boolean_setenv('DMFTAR_CHKSUM', self.checksumming)
 
         os.environ['DMFTAR_BINARY'] = self.tar_binary
+        os.environ['DMFTAR_ALGO'] = self.algorithm
 
     def require_gnu_tar(self):
         '''verify that we have GNU tar

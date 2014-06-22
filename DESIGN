@@ -31,7 +31,7 @@ RemoteVolume: a remote tar file
 Batch: a batch of input files for tar --create
 - dmget() gets a batch of files online
 
-Checksum: adler32 checksumming code, as well as checksum file object
+Checksum: checksumming code, as well as checksum file object
 
 TarEnv: TAR_xxx environment variables
 mostly used by volume-changer; 'tar' also uses these environment vars to

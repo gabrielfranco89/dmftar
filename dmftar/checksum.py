@@ -3,37 +3,44 @@
 #   Copyright 2014 SURFsara
 #
 
-'''adler32 checksums'''
+'''file checksums'''
 
-import zlib
+import hashlib
 
 from dmftar.stdio import error, debug
 
 
 class Checksum(object):
     '''represents a checksum of a file
-    Current implementation is adler32
+    Supports many algorithms, like md5, sha1, sha256
+    (all the ones that Python's hashlib supports)
     '''
 
-    IOSIZE = 4 * 1024 * 1024
+    IOSIZE = 32 * 1024 * 1024
+    DEFAULT_ALGORITHM = 'md5'
 
-    def __init__(self, filename):
+    def __init__(self, filename, algorithm=None):
         '''initialise object'''
 
-        self.type = 'adler32'
+        if algorithm is None:
+            self.algorithm = Checksum.DEFAULT_ALGORITHM
+        else:
+            self.algorithm = algorithm
+
+        # 'sum' is the hex digest string
         self.sum = None
         self.filename = filename
 
     def __str__(self):
         '''Returns string object'''
 
-        return '%s %s %s' % (self.type, self.sum, self.filename)
+        return '%s %s %s' % (self.algorithm, self.sum, self.filename)
 
     def __eq__(self, other):
         '''Returns True if checksums match'''
 
         if type(self) is type(other):
-            if self.sum == other.sum and self.type == other.type:
+            if self.sum == other.sum and self.algorithm == other.algorithm:
                 debug('checksums match')
                 return True
 
@@ -45,29 +52,63 @@ class Checksum(object):
 
         return not self.__eq__(other)
 
+    @staticmethod
+    def algorithms():
+        '''Returns tuple of supported algorithms'''
+
+        # Note: this function isn't even used here ...
+        # because hashlib.new(algo) will raise ValueError for unknown algo's
+        # Anyway, this function is used to print usage: list of algorithms
+
+        if hasattr(hashlib, 'algorithms'):
+            # Python >= 2.7
+            return hashlib.algorithms
+
+        # older Python version
+        # try several commonly supported algorithms
+        arr = []
+        for algo in ('md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512'):
+            if hasattr(hashlib, algo):
+                arr.append(algo)
+
+        return tuple(arr)
+
+
     def calc(self):
         '''Calculate checksum of file data
         Returns True on success, or False on error
         '''
 
         debug('checksumming %s' % self.filename)
+
+        # make hashlib checksum object
+        try:
+            chksum = hashlib.new(self.algorithm)
+        except ValueError:
+            error('unsupported checksum algorithm: %s' % self.algorithm)
+            return False
+
         self.sum = None
+
+        # open file
         try:
             f = open(self.filename, 'rb')
         except IOError as err:
             error('failed to open %s: %s' % (self.filename, err.strerror))
             return False
 
-        val = 1
         with f:
+            # read file data
             while True:
                 data = f.read(Checksum.IOSIZE)
                 if not data:
                     break
 
-                val = zlib.adler32(data, val) & 0xffffffff
+                # compute checksum
+                chksum.update(data)
 
-        self.sum = '%08x' % val
+        # get the hex digest
+        self.sum = chksum.hexdigest()
         return True
 
     def load(self):
@@ -90,12 +131,16 @@ class Checksum(object):
                 error('no data in checksum file: %s' % checksum_file)
                 return False
 
-            line = line.strip()
+            # strip only the last newline
+            # filename field might end with whitespace
+            if line[-1] == '\n':
+                line = line[:-1]
+
             if not line:
                 error('invalid checksum file format: %s' % checksum_file)
                 return False
 
-            # line should be "adler32 abcd volume"
+            # line should be like "md5 abcdef00 volume"
             arr = line.split(' ', 2)
             if len(arr) != 3:
                 error('invalid checksum file format: %s' % checksum_file)
@@ -105,12 +150,16 @@ class Checksum(object):
                 error('wrong filename in checksum file: %s' % checksum_file)
                 return False
 
-            if arr[0] != 'adler32':
-                # can not handle other types of encryption (yet)
-                error('unsupported checksum type: %s' % arr[0])
+            algorithm = arr[0]
+            # check if the algorithm is known
+            try:
+                _ = hashlib.new(algorithm)
+            except ValueError:
+                error('unsupported checksum algorithm: %s' % algorithm)
                 return False
+            else:
+                self.algorithm = algorithm
 
-            self.type = arr[0]
             self.sum = arr[1]
 
         return True

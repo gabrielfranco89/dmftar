@@ -170,33 +170,6 @@ class Volume(object):
         # this is a no-op for local volumes
         pass
 
-    def verify_chksum(self):
-        '''verify volume data against .chksum file
-        Returns True if OK, or False on error
-        '''
-
-        if not self.archive.config.checksumming:
-            # skip checksumming because cmd-line option --no-chksum
-            return True
-
-        stdout('verifying checksum for volume #%d' % self.number)
-
-        chksum1 = Checksum('%s' % self)
-        if not chksum1.load():
-            warning('unable to verify checksum: %s' % self)
-            return True
-
-        chksum2 = Checksum('%s' % self)
-        if not chksum2.calc():
-            # error message already printed
-            return False
-
-        if chksum1 != chksum2:
-            error('checksum failure: %s' % self)
-            return False
-
-        return True
-
     def create_index(self):
         '''create an index file for volume
         Returns True on success, False on error
@@ -215,13 +188,40 @@ class Volume(object):
 
         stdout('checksumming volume #%d' % self.number)
 
-        chksum = Checksum('%s' % self)
+        chksum = Checksum('%s' % self, self.archive.config.algorithm)
         if not chksum.calc():
             # error message already printed
             return False
 
         if not chksum.save():
             # error message already printed
+            return False
+
+        return True
+
+    def verify_chksum(self):
+        '''verify volume data against .chksum file
+        Returns True if OK, or False on error
+        '''
+
+        if not self.archive.config.checksumming:
+            # skip checksumming because cmd-line option --no-chksum
+            return True
+
+        stdout('verifying checksum for volume #%d' % self.number)
+
+        chksum1 = Checksum('%s' % self)
+        if not chksum1.load():
+            warning('unable to verify checksum: %s' % self)
+            return True
+
+        chksum2 = Checksum('%s' % self, chksum1.algorithm)
+        if not chksum2.calc():
+            # error message already printed
+            return False
+
+        if chksum1 != chksum2:
+            error('checksum failure: %s' % self)
             return False
 
         return True
