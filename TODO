@@ -9,11 +9,6 @@ TODO
 * add to existing archive
 * add/remove ssh key
 * config.rsh_cmd => hpn-ssh
-
-* code cleanup: rewrite dmftar-server to use modules + classes
-  - dmftar-server + volume -> volume must not refer to .archive;
-    use volume.path, volume.archive_name, volume.checksumming
-
+* config.rcp_cmd => hpn-scp
 * do larger prefetches; how to manage this?
-
-* document class hierarchy
+* what about the .archived dir, naming?
