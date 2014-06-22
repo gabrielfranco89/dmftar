@@ -46,7 +46,7 @@ class Config(object):
     def load(self, filename=None):
         '''load config file'''
 
-
+        # TODO implement Config.load()
         return True
 
     def set(self, var, val):
