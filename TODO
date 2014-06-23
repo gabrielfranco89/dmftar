@@ -8,8 +8,5 @@ TODO
 * option --keep-cache
 * add to existing archive
 * add/remove ssh key
-* config file loading
-* config.rsh_cmd => hpn-ssh
-* config.rcp_cmd => hpn-scp
 * do larger prefetches; how to manage this?
 * what about the .archived dir, naming?

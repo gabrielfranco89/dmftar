@@ -68,6 +68,7 @@ class Args(object):
       --tar=BINARY         Set path to GNU tar binary (default is '%s')
       --checksum=CHECKSUM  Set checksum algorithm (default is '%s')
       --no-checksum        Skip all checksumming
+      --conf=CONFIGFILE    Change config file (default is '%s')
   -v, --verbose            Show verbose output
   -q, --quiet              Suppress informational messages
       --debug              Show debug output
@@ -75,7 +76,8 @@ class Args(object):
 
 Supported checksum algorithms are:''' %
                (bytesize.sprint(Config.DEFAULT_VOLUME_SIZE),
-                Config.DEFAULT_TAR_BINARY, Checksum.DEFAULT_ALGORITHM))
+                Config.DEFAULT_TAR_BINARY, Checksum.DEFAULT_ALGORITHM,
+                Config.DEFAULT_CONFIG))
 
         # print list of supported checksumming algorithms
         print ' ',
@@ -97,17 +99,58 @@ Supported checksum algorithms are:''' %
                                        ['help', 'create', 'list', 'extract',
                                         'download',
                                         'options=', 'tape-length=', 'tar=',
-                                        'checksum=', 'no-checksum',
+                                        'checksum=', 'no-checksum', 'conf=',
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
             print '%s: %s' % (PROG, reason)
             sys.exit(1)
 
+        cfg_filename = None
+
+        # pre-parse options that exit the program or change output settings
+        # or change the config file
         for opt, optarg in opts:
             if opt in ('-h', '--help'):
                 self.usage()
                 sys.exit(1)
+
+            if opt == '--conf':
+                cfg_filename = optarg
+                continue
+
+            if opt in ('-v', '--verbose'):
+                if not conf.set('verbose', True):
+                    return False
+
+                continue
+
+            if opt in ('-q', '--quiet'):
+                if not conf.set('quiet', True):
+                    return False
+
+                continue
+
+            if opt == '--debug':
+                if not conf.set('debug', True):
+                    return False
+
+                continue
+
+            if opt == '--version':
+                print '%s version %s' % (PROG, VERSION)
+                print 'Copyright 2014 SURFsara'
+                sys.exit(0)
+
+        # load the config file
+        if not conf.load(cfg_filename, hard_fail=cfg_filename is not None):
+            return False
+
+        # parse all other options
+        for opt, optarg in opts:
+            if opt in ('-h', '--help', '--conf', '--version'):
+                # already handled by pre-parse phase
+                continue
 
             if opt in ('-c', '--create'):
                 if self.tar_subcommand is None:
@@ -202,11 +245,6 @@ Supported checksum algorithms are:''' %
                     return False
 
                 continue
-
-            if opt == '--version':
-                print '%s version %s' % (PROG, VERSION)
-                print 'Copyright 2014 SURFsara'
-                sys.exit(0)
 
         # check that an action was given
         if self.tar_subcommand is None:

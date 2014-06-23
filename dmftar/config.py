@@ -10,13 +10,16 @@ import sys
 import subprocess
 import hashlib
 
-from dmftar import stdio, lib, bytesize
+from dmftar import bytesize, lib, remote, stdio
 from dmftar.stdio import error, fatal, debug
 from dmftar.checksum import Checksum
 
 
 class Config(object):
     '''represents config parameters and options'''
+
+    DEFAULT_CONFIG = '/etc/dmftar.conf'
+    DEFAULT_RC = '.dmftar.conf'
 
     KB = 1000
     MB = 1000 * KB
@@ -46,13 +49,78 @@ class Config(object):
         self.checksumming = True
         self.algorithm = Checksum.DEFAULT_ALGORITHM
 
-    def load(self, filename=None):
+        self.cmd_rsh = remote.CMD_RSH
+        self.cmd_rcp = remote.CMD_RCP
+
+    def load(self, filename=None, hard_fail=False):
         '''load config file'''
 
-        # TODO implement Config.load()
-        return True
+        if filename is None:
+            # load system-wide config
+            if not self.load(Config.DEFAULT_CONFIG):
+                return False
 
-    def set(self, var, val):
+            try:
+                home = os.environ['HOME']
+            except KeyError:
+                return True
+
+            # load ~/.configrc
+            if not self.load(os.path.join(home, Config.DEFAULT_RC)):
+                return False
+
+            return True
+
+        debug('reading config %s' % filename)
+        try:
+            f = open(filename)
+        except IOError as err:
+            if hard_fail:
+                error('failed to open %s: %s' % (filename, err.strerror))
+                return False
+
+            # it is not a hard error
+            debug('failed to open %s: %s' % (filename, err.strerror))
+            return True
+
+        errors = 0
+        with f:
+            lineno = 0
+            for line in f:
+                lineno += 1
+                line = line.strip()
+                if not line:
+                    continue
+
+                if line[0] == '#':
+                    # skip comments
+                    continue
+
+                try:
+                    key, value = line.split('=', 1)
+                except ValueError:
+                    error('%s:%d: syntax error' % (filename, lineno))
+                    errors += 1
+                    continue
+
+                key = key.strip()
+                if not key:
+                    error('%s:%d: syntax error' % (filename, lineno))
+                    errors += 1
+                    continue
+
+                value = value.strip()
+                if not value:
+                    error('%s:%d: syntax error' % (filename, lineno))
+                    errors += 1
+                    continue
+
+                if not self.set(key, value, filename, lineno):
+                    errors += 1
+
+        return errors == 0
+
+    def set(self, var, val, filename=None, lineno=-1):
         '''set parameter or option
         Returns True on success, or False on error
         '''
@@ -62,58 +130,105 @@ class Config(object):
         # other code simple and not dependent on config
         if var == 'verbose':
             self.verbose = val
+            debug('config.verbose = %s' % self.verbose)
 
         elif var == 'quiet':
             stdio.QUIET = self.quiet = val
+            debug('config.quiet = %s' % self.quiet)
 
         elif var == 'debug':
             stdio.DEBUG = self.debug = val
+            debug('config.debug = %s' % self.debug)
 
         elif var == 'tar_binary':
             self.tar_binary = lib.search_path(val)
             if self.tar_binary is None:
-                error('invalid tar binary: %s' % val)
+                Config.error(filename, lineno, 'invalid tar binary: %s' % val)
                 return False
+
+            debug('config.tar_binary = %s' % self.tar_binary)
 
         elif var == 'tar_options':
             self.tar_options = val
+            debug('config.tar_options = %s' % self.tar_options)
 
         elif var == 'volume_size':
-            self.volume_size = val
-            if val <= 0:
-                error('invalid volume size')
+            try:
+                size = bytesize.parse(val)
+            except ValueError:
+                Config.error(filename, lineno,
+                             "invalid volume size: '%s'" % val)
                 return False
 
-            if val < Config.MINIMUM_SIZE:
-                error('volume size is too small; minimum is %s' %
-                      bytesize.sprint(Config.MINIMUM_SIZE))
+            if size <= 0:
+                Config.error(filename, lineno, 'invalid volume size')
                 return False
 
-            if val > Config.MAXIMUM_SIZE:
-                error('volume size is too large; maximum is %s' %
-                      bytesize.sprint(Config.MAXIMUM_SIZE))
+            if size < Config.MINIMUM_SIZE:
+                Config.error(filename, lineno,
+                             'volume size is too small; minimum is %s' %
+                             bytesize.sprint(Config.MINIMUM_SIZE))
                 return False
+
+            if size > Config.MAXIMUM_SIZE:
+                Config.error(filename, lineno,
+                             'volume size is too large; maximum is %s' %
+                             bytesize.sprint(Config.MAXIMUM_SIZE))
+                return False
+
+            self.volume_size = size
+            debug('config.volume_size = %d' % self.volume_size)
 
         elif var == 'volume_changer':
             self.volume_changer = val
+            debug('config.volume_changer = %s' % self.volume_changer)
 
         elif var == 'checksumming':
             self.checksumming = val
+            debug('config.checksumming = %s' % self.checksumming)
 
         elif var == 'algorithm':
             try:
                 _ = hashlib.new(val)
             except ValueError:
-                error('unsupported checksumming algorithm: %s' % val)
+                Config.error(filename, lineno,
+                             'unsupported checksumming algorithm: %s' % val)
                 return False
             else:
                 self.algorithm = val
+                debug('config.algorithm = %s' % self.algorithm)
+
+        elif var == 'cmd_rsh':
+            if not val:
+                Config.error(filename, lineno, 'invalid remote-shell command')
+                return False
+
+            remote.CMD_RSH = self.cmd_rsh = val
+            debug('config.cmd_rsh = %s' % self.cmd_rsh)
+
+        elif var == 'cmd_rcp':
+            if not val:
+                Config.error(filename, lineno, 'invalid remote-copy command')
+                return False
+
+            remote.CMD_RCP = self.cmd_rcp = val
+            debug('config.cmd_rcp = %s' % self.cmd_rcp)
 
         else:
-            error('unknown config parameter: %s' % var)
+            Config.error(filename, lineno,
+                         'unknown config parameter: %s' % var)
             return False
 
         return True
+
+    @staticmethod
+    def error(filename, lineno, msg):
+        '''print error message with filename + line number'''
+
+        if filename is None:
+            stdio.error(msg)
+        else:
+            stdio.error('%s:%d: %s' % (filename, lineno, msg))
 
     def getenv(self):
         '''get certain config settings from environment vars
