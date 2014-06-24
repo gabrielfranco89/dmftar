@@ -24,7 +24,7 @@ import sys
 import getopt
 
 from dmftar import bytesize, remote
-from dmftar.stdio import error, debug
+from dmftar.stdio import error, debug, fatal
 from dmftar.archive import Archive
 from dmftar.checksum import Checksum
 from dmftar.config import Config
@@ -310,6 +310,7 @@ Supported checksum algorithms are:''' %
             return False
 
         if self.tar_subcommand == '-c':
+            # option: create archive
             # check locally that directory exists
             if not os.path.exists(self.srcdir):
                 error('%s: no such directory' % self.srcdir)
@@ -319,13 +320,49 @@ Supported checksum algorithms are:''' %
                 error('%s: not a directory' % self.srcdir)
                 return False
 
-            # do not overwrite destination
-            if self.remote is None:
+            # do not overwrite existing archives
+            if not self.check_archive_already_exists():
+                return False
+
+            return True
+
+    def check_archive_already_exists(self):
+        '''check whether archive dir already exists
+        We want it to not exist, because we don't want to overwrite
+        existing archives on create
+        Because of that, (and because of coding style), this function
+        returns False when it already exists, and True if it doesn't
+        '''
+
+        if self.remote is None:
+            try:
                 if os.path.exists(self.archive_dir):
                     error('%s: already exists' % self.archive_dir)
                     return False
-            # TODO: check if remote archive already exists
+            except OSError as err:
+                error('stat failed %s: %s' % (self.archive_dir, err.strerror))
+                return False
 
+        else:
+            # check whether remote archive already exists
+            output, ok = remote.command(self.remote, ('exists ' +
+                                                      self.archive_dir))
+            if not ok:
+                # remote error encountered
+                return False
+
+            output = output.strip()
+            if output == 'OK':
+                # do not overwrite remote archive
+                error('%s:%s: already exists' % (self.remote,
+                                                 self.archive_dir))
+                return False
+
+            if output != 'NACK':
+                debug('server output = %s' % output)
+                fatal('unexpected message from server')
+
+        # it does not yet exist
         return True
 
 
