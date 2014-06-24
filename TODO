@@ -6,7 +6,9 @@ TODO
 * add option to only verify chksum, and nothing else
 * should have a separate cache dir
 * option --keep-cache
-* add to existing archive
 * add/remove ssh key
 * do larger prefetches; how to manage this?
-* what about the .archived dir, naming?
+* extract specific filelist
+* create specific filelist
+* add filelist to existing archive
+* option --force-local accepts colon ':' in local destination dir

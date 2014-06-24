@@ -81,6 +81,8 @@ def init_cmd_table():
         'list archive       List volumes in archive')
     CMD_TABLE['list0'] = ServerCommand('list0', cmd_list0,
         'list0 archive      List volumes in machine-readable format')
+    CMD_TABLE['exists'] = ServerCommand('exists', cmd_exists,
+        'exists archive     Check if archive directory exists')
     CMD_TABLE['count'] = ServerCommand('count', cmd_count,
         'count archive      Get volume count of archive')
     CMD_TABLE['index'] = ServerCommand('index', cmd_index,
@@ -99,8 +101,8 @@ def init_cmd_table():
         'quit               Exit program')
 
     # only used to pretty-print help text
-    CMD_LIST = ('help', 'list', 'list0', 'count', 'index', 'chksum',
-                'mkdir', 'dmget', 'dmput', 'version', 'quit')
+    CMD_LIST = ('help', 'list', 'list0', 'exists', 'count', 'index',
+                'chksum', 'mkdir', 'dmget', 'dmput', 'version', 'quit')
 
     if len(CMD_TABLE) != len(CMD_LIST):
         raise RuntimeError('bug: command missing somewhere')
@@ -252,6 +254,35 @@ def do_list(archive, human_readable=True):
     return True
 
 
+def cmd_exists(archive):
+    '''check whether archive directory exists'''
+
+    if not sane_path(archive):
+        return False
+
+    try:
+        if os.path.exists(archive):
+            if not os.path.isdir(archive):
+                error('%s: not a directory' % archive)
+                return False
+
+            if not os.path.isdir(os.path.join(archive, '0000')):
+                error('%s: not an archive directory' % archive)
+                return False
+
+            # it exists and looks like a valid archive directory
+            stdout('OK')
+            return True
+    except OSError as err:
+        error('stat failed %s: %s' % (archive, err.strerror))
+        return False
+
+    # a negative ack means that the archive dir does not exist
+    # This is not an error; it just doesn't exist
+    stdout('NACK')
+    return True
+
+
 def cmd_version(arg):
     '''print version number'''
 
@@ -390,15 +421,9 @@ def cmd_count(archive_dir):
         error('%s: not an archive directory' % archive_dir)
         return False
 
-    path = archive_dir
-    # strip '.archived' extension
-    if (len(path) > Archive.EXTENSION_LEN and
-        path[-Archive.EXTENSION_LEN:] == Archive.EXTENSION):
-        path = path[:-Archive.EXTENSION_LEN]
-
     # make archive object, and count the number of volumes
     conf = Config()
-    arch = Archive(conf, path)
+    arch = Archive(conf, archive_dir)
     if not arch.count_volumes(count_local=True):
         return False
 
@@ -466,12 +491,6 @@ def archive_path_for_volume(volume):
         return None
 
     path = os.sep.join(arr)
-
-    # strip '.archived' extension
-    if (len(path) > Archive.EXTENSION_LEN and
-        path[-Archive.EXTENSION_LEN:] == Archive.EXTENSION):
-        path = path[:-Archive.EXTENSION_LEN]
-
     debug('archive path = %s' % path)
     return path
 
