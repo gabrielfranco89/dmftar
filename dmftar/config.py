@@ -263,11 +263,15 @@ class Config(object):
         stdio.QUIET = self.quiet = boolean_getenv('DMFTAR_QUIET', self.quiet)
         stdio.DEBUG = self.debug = boolean_getenv('DMFTAR_DEBUG', self.debug)
         self.checksumming = boolean_getenv('DMFTAR_CHKSUM', self.checksumming)
-
+        self.force_local = boolean_getenv('DMFTAR_FORCE_LOCAL',
+                                          self.force_local)
         try:
             self.tar_binary = os.environ['DMFTAR_BINARY']
         except KeyError:
             pass
+
+        # FIXME what about tar_options? verbose? etc.
+        # FIXME maybe better to write to temp file?
 
         try:
             self.algorithm = os.environ['DMFTAR_ALGO']
@@ -291,6 +295,7 @@ class Config(object):
         boolean_setenv('DMFTAR_QUIET', self.quiet)
         boolean_setenv('DMFTAR_DEBUG', self.debug)
         boolean_setenv('DMFTAR_CHKSUM', self.checksumming)
+        boolean_setenv('DMFTAR_FORCE_LOCAL', self.force_local)
 
         os.environ['DMFTAR_BINARY'] = self.tar_binary
         os.environ['DMFTAR_ALGO'] = self.algorithm

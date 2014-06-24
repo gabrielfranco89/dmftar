@@ -40,7 +40,6 @@ def create(arch, volnum):
         with f_devnull:
             cmd_arr = [arch.config.tar_binary, '-t', '-v', '-f', '%s' % vol]
 
-            # FIXME dit werkt niet, is een bug
             if arch.config.force_local:
                 cmd_arr.append('--force-local')
 
