@@ -337,7 +337,7 @@ Supported checksum algorithms are:''' %
         if self.remote is None:
             try:
                 if os.path.exists(self.archive_dir):
-                    error('%s: already exists' % self.archive_dir)
+                    error('%s already exists' % self.archive_dir)
                     return False
             except OSError as err:
                 error('stat failed %s: %s' % (self.archive_dir, err.strerror))
@@ -354,8 +354,8 @@ Supported checksum algorithms are:''' %
             output = output.strip()
             if output == 'OK':
                 # do not overwrite remote archive
-                error('%s:%s: already exists' % (self.remote,
-                                                 self.archive_dir))
+                error('%s:%s already exists' % (self.remote,
+                                                self.archive_dir))
                 return False
 
             if output != 'NACK':
