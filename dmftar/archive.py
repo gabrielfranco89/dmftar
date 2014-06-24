@@ -21,20 +21,19 @@ import dmftar.download
 class Archive(object):
     '''represents an archive'''
 
-    EXTENSION = '.archived'
-    EXTENSION_LEN = len(EXTENSION)
-
     # recognize a volume file
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-    def __init__(self, conf, fullpath=None, remote_addr=None):
+    def __init__(self, conf, archive_dir=None, remote_addr=None):
         '''initialise instance'''
 
         self.config = conf
-        if fullpath is None:
+        if archive_dir is None:
             self.path = self.name = None
         else:
-            self.path, self.name = os.path.split(fullpath.strip(os.sep))
+            self.path = archive_dir
+            # name is last path element of archive_dir
+            self.name = os.path.basename(archive_dir.strip(os.sep))
 
         self.remote = remote_addr
         self.tar_subcommand = None
@@ -43,10 +42,7 @@ class Archive(object):
     def __str__(self):
         '''Returns string object: archive directory'''
 
-        # FIXME for now; it should be plain: return self.path
-        if not self.path:
-            return self.name + Archive.EXTENSION
-
+        # the 'archive' equals the path to the archive
         return self.path
 
     def getenv(self):

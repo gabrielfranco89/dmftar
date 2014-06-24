@@ -390,15 +390,9 @@ def cmd_count(archive_dir):
         error('%s: not an archive directory' % archive_dir)
         return False
 
-    path = archive_dir
-    # strip '.archived' extension
-    if (len(path) > Archive.EXTENSION_LEN and
-        path[-Archive.EXTENSION_LEN:] == Archive.EXTENSION):
-        path = path[:-Archive.EXTENSION_LEN]
-
     # make archive object, and count the number of volumes
     conf = Config()
-    arch = Archive(conf, path)
+    arch = Archive(conf, archive_dir)
     if not arch.count_volumes(count_local=True):
         return False
 
@@ -466,12 +460,6 @@ def archive_path_for_volume(volume):
         return None
 
     path = os.sep.join(arr)
-
-    # strip '.archived' extension
-    if (len(path) > Archive.EXTENSION_LEN and
-        path[-Archive.EXTENSION_LEN:] == Archive.EXTENSION):
-        path = path[:-Archive.EXTENSION_LEN]
-
     debug('archive path = %s' % path)
     return path
 

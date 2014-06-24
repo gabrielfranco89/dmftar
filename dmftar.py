@@ -24,7 +24,7 @@ import sys
 import getopt
 
 from dmftar import bytesize, remote
-from dmftar.stdio import error, debug, fatal
+from dmftar.stdio import error, debug
 from dmftar.archive import Archive
 from dmftar.checksum import Checksum
 from dmftar.config import Config
@@ -42,17 +42,14 @@ class Args(object):
 
         self.tar_subcommand = None
         self.remote = None
+        self.archive_dir = None
         self.srcdir = None
-        self.dstdir = None
 
     def short_usage(self):
         '''display short usage information'''
 
-        print ('''usage: %s -c [options] DIR/ [[USER@]REMOTE:]
-    or:    %s -t|-x|-d [options] [[USER@]REMOTE:]DIR%s/''' %
-               (PROG,
-                PROG,
-                Archive.EXTENSION))
+        print ('''usage: %s -c [options] -f [[USER@]REMOTE:]DEST/ DIR/
+or:    %s -t|-x|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG))
 
     def usage(self):
         '''display usage information'''
@@ -63,6 +60,7 @@ class Args(object):
   -t, --list               List archive contents
   -x, --extract            Extract archive
   -d, --download           Download archive
+  -f, --archive=DIR        Set local or remote archive directory
   -L, --tape-length=SIZE   Set volume size (default is '%s')
   -o, --options=OPTIONS    Pass extra options to 'tar'
       --tar=BINARY         Set path to GNU tar binary (default is '%s')
@@ -95,9 +93,9 @@ Supported checksum algorithms are:''' %
             sys.exit(1)
 
         try:
-            opts, args = getopt.getopt(sys.argv[1:], 'hctxdo:L:vq',
+            opts, args = getopt.getopt(sys.argv[1:], 'hctxdf:o:L:vq',
                                        ['help', 'create', 'list', 'extract',
-                                        'download',
+                                        'download', 'archive=',
                                         'options=', 'tape-length=', 'tar=',
                                         'checksum=', 'no-checksum', 'conf=',
                                         'verbose', 'quiet', 'debug',
@@ -192,6 +190,10 @@ Supported checksum algorithms are:''' %
 
                 continue
 
+            if opt in ('-f', '--archive'):
+                self.archive_dir = optarg
+                continue
+
             if opt in ('-o', '--options'):
                 if not conf.set('tar_options', optarg):
                     return False
@@ -252,6 +254,11 @@ Supported checksum algorithms are:''' %
                    PROG)
             return False
 
+        if self.archive_dir == None:
+            print ("%s: no archive directory given (use option '-f')" %
+                   PROG)
+            return False
+
         if not self.check_args(args):
             return False
 
@@ -263,104 +270,46 @@ Supported checksum algorithms are:''' %
         Returns True on success, False on error
         '''
 
-        if not args:
-            self.short_usage()
-            return False
-
-        if self.tar_subcommand == '-c':
-            if len(args) > 2:
-                error('too many command-line arguments given')
-                return False
-
-            # when creating, second argument is remote address
-            # and it can not have a remote path (sorry)
-            if len(args) == 2:
-                if ':' in args[1]:
-                    remote_addr, remote_path = args[1].split(':', 1)
-                    if remote_path != '':
-                        error('remote address should be given as '
-                              '[USER@]REMOTE[:]')
-                        return False
-                else:
-                    remote_addr = args[1]
-                if not self.set_remote(remote_addr):
-                    return False
-
-        elif len(args) > 1:
+        # args is only meaningful for --create (for now)
+        if len(args) > 0 and self.tar_subcommand in ('-t', '-x', '-d'):
             error('too many command-line arguments given')
             return False
 
-        # check out the given DIR argument
-        arg = args[0]
-        if not arg:
-            error('invalid directory argument given')
-            return False
+        if self.tar_subcommand == '-c':
+            if not len(args):
+                self.short_usage()
+                return False
 
-        # remove trailing slashes
-        arg = arg.rstrip(os.sep)
+            self.srcdir = args[0]
+            debug('args.srcdir = %s' % self.srcdir)
 
-        if arg == '.' or '..' in arg or not arg:
-            error('invalid directory argument given')
-            return False
+        # get remote address from self.archive_dir
+        # TODO support option --force-local
+        if ':' in self.archive_dir:
+            remote_addr, remote_path = self.archive_dir.split(':', 1)
+            if not remote_addr:
+                error('invalid remote address')
+                return False
 
-        # starting the archive filename with '-' is evil and thus illegal
-        # as it's bound to give problems when passing to external commands
-        if arg[0] == '-':
+            if not remote_path:
+                error('remote path is missing')
+                return False
+
+            # It can be "USER@REMOTE", but no need to break that up
+            # any further
+            self.remote = remote_addr
+            debug('args.remote = ' + self.remote)
+
+            self.archive_dir = remote_path
+        debug('args.archive_dir = %s' % self.archive_dir)
+
+        # check out the given arguments
+        if self.archive_dir[0] == '-' or (self.srcdir is not None and
+                                          self.srcdir[0] == '-'):
             error("path can not start with a hyphen '-' character")
             return False
 
-        if ':' in arg and self.tar_subcommand in ('-t', '-x', '-d'):
-            # remote path given
-            remote_addr, path = arg.split(':', 1)
-            if not self.set_remote(remote_addr):
-                return False
-
-            arg = path
-            # check it _again_
-            if not arg:
-                error('no remote directory given')
-                return False
-
-            # remove trailing slashes
-            arg = arg.rstrip(os.sep)
-
-            if arg == '.' or '..' in arg or not arg:
-                error('invalid remote directory given')
-                return False
-
-            # starting the archive filename with '-' is evil and thus illegal
-            # as it's bound to give problems when passing to external commands
-            if arg[0] == '-':
-                error("path can not start with a hyphen '-' character")
-                return False
-
-        if ':' in arg:
-            # consider ":" illegal
-            # because GNU tar interprets it as remote archive
-            # BSD tar treats it as a drive letter (?!)
-            # ie. it gives problems
-            error('invalid colon character ":" in path')
-            return False
-
-        # make source and destination paths
         if self.tar_subcommand == '-c':
-            self.srcdir = arg
-            self.dstdir = self.srcdir + Archive.EXTENSION
-        elif self.tar_subcommand in ('-t', '-x', '-d'):
-            self.dstdir = arg
-            if arg[-Archive.EXTENSION_LEN:] != Archive.EXTENSION:
-                error("directory argument should end with '%s'" %
-                      Archive.EXTENSION)
-                return False
-            self.srcdir = arg[:-Archive.EXTENSION_LEN]
-        else:
-            fatal('unknown tar command: %s' % self.tar_subcommand)
-
-        if self.remote is None:
-            if self.tar_subcommand == '-d':
-                error('no remote address given')
-                return False
-
             # check locally that directory exists
             if not os.path.exists(self.srcdir):
                 error('%s: no such directory' % self.srcdir)
@@ -370,29 +319,13 @@ Supported checksum algorithms are:''' %
                 error('%s: not a directory' % self.srcdir)
                 return False
 
-        debug('args.srcdir = %s' % self.srcdir)
-        debug('args.dstdir = %s' % self.dstdir)
-        return True
+            # do not overwrite destination
+            if self.remote is None:
+                if os.path.exists(self.archive_dir):
+                    error('%s: already exists' % self.archive_dir)
+                    return False
+            # TODO: check if remote archive already exists
 
-    def set_remote(self, addr):
-        '''sets self.remote
-        and sets the DMFTAR_REMOTE environment var
-        '''
-
-        # get remote address
-        if not addr:
-            error('invalid remote address given')
-            return False
-
-        # strip ending colon(s)
-        self.remote = addr.rstrip(':')
-        if not self.remote:
-            error('invalid remote address given')
-            return False
-
-        # It can be "USER@REMOTE", but no need to break that up
-        # any further
-        debug('args.remote = ' + self.remote)
         return True
 
 
@@ -413,8 +346,7 @@ def main():
         conf.putenv()
 
         # make archive object from command-line arguments
-        arch = Archive(conf, args.dstdir[:-Archive.EXTENSION_LEN],
-                       args.remote)
+        arch = Archive(conf, args.archive_dir, args.remote)
 
         # check to rsh to remote address is working
         if not remote.test_rsh(args.remote):
