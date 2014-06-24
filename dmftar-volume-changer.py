@@ -104,10 +104,12 @@ def change_volume():
             if not vol.stage():
                 return False
 
-        # on success, cleanup local cache
-        vol = arch.volume_bynumber(env.tar_volume - 1)
-        if vol is not None:
-            vol.cleanup_cache()
+        # when not downloading, cleanup local cache
+        if env.tar_subcommand != '-d':
+            # on success, cleanup local cache
+            vol = arch.volume_bynumber(env.tar_volume - 1)
+            if vol is not None:
+                vol.cleanup_cache()
 
     else:
         fatal('invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)
