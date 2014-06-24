@@ -20,7 +20,7 @@ from dmftar import lib, remote
 
 CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $FIRST_VOLUME '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
-                  '$TAR_OPTIONS $SRCDIR')
+                  '$FORCE_LOCAL $TAR_OPTIONS $SRCDIR')
 
 
 def create(arch, srcdir):
@@ -83,6 +83,10 @@ def run_tar_create(arch, srcdir, vol):
     if arch.config.verbose:
         verbose = '-v'
 
+    force_local = ''
+    if arch.config.force_local:
+        force_local = '--force-local'
+
     # tar expects tape-length in KiB
     tape_length = arch.config.volume_size / 1024
     if tape_length <= 0:
@@ -92,9 +96,10 @@ def run_tar_create(arch, srcdir, vol):
                            {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
                             '$FIRST_VOLUME': '%s' % vol,
-                            '$TAR_OPTIONS': arch.config.tar_options,
                             '$TAPELEN': '%d' % tape_length,
                             '$VOLUME_CHANGER': arch.config.volume_changer,
+                            '$FORCE_LOCAL': force_local,
+                            '$TAR_OPTIONS': arch.config.tar_options,
                             '$SRCDIR': srcdir})
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()

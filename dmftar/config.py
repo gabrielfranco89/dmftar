@@ -51,6 +51,7 @@ class Config(object):
 
         self.cmd_rsh = remote.CMD_RSH
         self.cmd_rcp = remote.CMD_RCP
+        self.force_local = False
 
     def load(self, filename=None, hard_fail=False):
         '''load config file'''
@@ -124,6 +125,8 @@ class Config(object):
         '''set parameter or option
         Returns True on success, or False on error
         '''
+
+        # FIXME what about booleans?
 
         # some settings are mirrored elsewhere
         # btw, this is both clumsy and practical; it keeps the
@@ -213,6 +216,10 @@ class Config(object):
 
             remote.CMD_RCP = self.cmd_rcp = val
             debug('config.cmd_rcp = %s' % self.cmd_rcp)
+
+        elif var == 'force_local':
+            self.force_local = val
+            debug('config.force_local = %s' % self.force_local)
 
         else:
             Config.error(filename, lineno,

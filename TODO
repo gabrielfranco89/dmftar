@@ -12,3 +12,4 @@ TODO
 * create specific filelist
 * add filelist to existing archive
 * option --force-local accepts colon ':' in local destination dir
+* FIXME config boolean settings

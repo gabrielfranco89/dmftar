@@ -44,6 +44,7 @@ class Args(object):
         self.remote = None
         self.archive_dir = None
         self.srcdir = None
+        self.force_local = False
 
     def short_usage(self):
         '''display short usage information'''
@@ -61,6 +62,7 @@ or:    %s -t|-x|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG))
   -x, --extract            Extract archive
   -d, --download           Download archive
   -f, --archive=DIR        Set local or remote archive directory
+      --force-local        Archive dir is local even if it has a colon
   -L, --tape-length=SIZE   Set volume size (default is '%s')
   -o, --options=OPTIONS    Pass extra options to 'tar'
       --tar=BINARY         Set path to GNU tar binary (default is '%s')
@@ -93,10 +95,10 @@ Supported checksum algorithms are:''' %
             sys.exit(1)
 
         try:
-            opts, args = getopt.getopt(sys.argv[1:], 'hctxdf:o:L:vq',
+            opts, args = getopt.getopt(sys.argv[1:], 'hctxdf:L:o:vq',
                                        ['help', 'create', 'list', 'extract',
-                                        'download', 'archive=',
-                                        'options=', 'tape-length=', 'tar=',
+                                        'download', 'archive=', 'force-local',
+                                        'tape-length=', 'options=', 'tar=',
                                         'checksum=', 'no-checksum', 'conf=',
                                         'verbose', 'quiet', 'debug',
                                         'version'])
@@ -194,6 +196,13 @@ Supported checksum algorithms are:''' %
                 self.archive_dir = optarg
                 continue
 
+            if opt == '--force-local':
+                if not conf.set('force_local', True):
+                    return False
+
+                self.force_local = True
+                continue
+
             if opt in ('-o', '--options'):
                 if not conf.set('tar_options', optarg):
                     return False
@@ -284,8 +293,8 @@ Supported checksum algorithms are:''' %
             debug('args.srcdir = %s' % self.srcdir)
 
         # get remote address from self.archive_dir
-        # TODO support option --force-local
-        if ':' in self.archive_dir:
+        # if force-local, then do not assume that ':' is a remote archive
+        if not self.force_local and ':' in self.archive_dir:
             remote_addr, remote_path = self.archive_dir.split(':', 1)
             if not remote_addr:
                 error('invalid remote address')

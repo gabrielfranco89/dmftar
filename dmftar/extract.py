@@ -16,7 +16,7 @@ from dmftar.stdio import stdout, debug
 from dmftar import lib
 
 CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $FIRST_VOLUME '
-                   '-M -F $VOLUME_CHANGER $TAR_OPTIONS')
+                   '-M -F $VOLUME_CHANGER $FORCE_LOCAL $TAR_OPTIONS')
 
 
 def extract(arch):
@@ -50,10 +50,15 @@ def extract(arch):
     if arch.config.verbose:
         verbose = '-v'
 
+    force_local = ''
+    if arch.config.force_local:
+        force_local = '--force-local'
+
     cmd_arr = lib.make_cmd_arr(CMD_TAR_EXTRACT,
                            {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
                             '$FIRST_VOLUME': '%s' % vol,
+                            '$FORCE_LOCAL': force_local,
                             '$TAR_OPTIONS': arch.config.tar_options,
                             '$VOLUME_CHANGER': arch.config.volume_changer})
     debug('running ' + ' '.join(cmd_arr))
