@@ -126,21 +126,30 @@ class Config(object):
         Returns True on success, or False on error
         '''
 
-        # FIXME what about booleans?
-
         # some settings are mirrored elsewhere
         # btw, this is both clumsy and practical; it keeps the
-        # other code simple and not dependent on config
+        # other code simple and not everything dependent on config
         if var == 'verbose':
-            self.verbose = val
+            self.verbose, ok = Config.set_boolean(var, val, filename, lineno)
+            if not ok:
+                return False
+
             debug('config.verbose = %s' % self.verbose)
 
         elif var == 'quiet':
-            stdio.QUIET = self.quiet = val
+            self.quiet, ok = Config.set_boolean(var, val, filename, lineno)
+            if not ok:
+                return False
+
+            stdio.QUIET = self.quiet
             debug('config.quiet = %s' % self.quiet)
 
         elif var == 'debug':
-            stdio.DEBUG = self.debug = val
+            self.debug, ok = Config.set_boolean(var, val, filename, lineno)
+            if not ok:
+                return False
+
+            stdio.DEBUG = self.debug
             debug('config.debug = %s' % self.debug)
 
         elif var == 'tar_binary':
@@ -187,7 +196,11 @@ class Config(object):
             debug('config.volume_changer = %s' % self.volume_changer)
 
         elif var == 'checksumming':
-            self.checksumming = val
+            self.checksumming, ok = Config.set_boolean(var, val, filename,
+                                                       lineno)
+            if not ok:
+                return False
+
             debug('config.checksumming = %s' % self.checksumming)
 
         elif var == 'algorithm':
@@ -218,7 +231,11 @@ class Config(object):
             debug('config.cmd_rcp = %s' % self.cmd_rcp)
 
         elif var == 'force_local':
-            self.force_local = val
+            self.force_local, ok = Config.set_boolean(var, val, filename,
+                                                      lineno)
+            if not ok:
+                return False
+
             debug('config.force_local = %s' % self.force_local)
 
         else:
@@ -227,6 +244,30 @@ class Config(object):
             return False
 
         return True
+
+    @staticmethod
+    def set_boolean(var, value, filename=None, lineno=-1):
+        '''Interpret string value as boolean parameter
+        Returns pair: bool, ok
+        '''
+
+        if type(value) == type(True):
+            # value already is a boolean
+            return value, True
+
+        value = value.lower()
+        if value in ('1', 'yes', 'on', 'true'):
+            return True, True
+
+        if value in ('0', 'no', 'off', 'false'):
+            return False, True
+
+        if filename is None:
+            stdio.error('invalid boolean value: %s = %s' % (var, value))
+        else:
+            Config.error(filename, lineno,
+                         'invalid boolean value: %s = %s' % (var, value))
+        return False, False
 
     @staticmethod
     def error(filename, lineno, msg):
