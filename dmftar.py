@@ -277,6 +277,7 @@ Supported checksum algorithms are:''' %
             return False
 
         if not self.check_args(args):
+            debug('check_args() error')
             return False
 
         return True
@@ -339,6 +340,7 @@ Supported checksum algorithms are:''' %
 
             # do not overwrite existing archives
             if not self.check_archive_already_exists():
+                debug('archive already exists')
                 return False
 
         return True
@@ -366,6 +368,7 @@ Supported checksum algorithms are:''' %
                                                       self.archive_dir))
             if not ok:
                 # remote error encountered
+                debug('remote error encountered')
                 return False
 
             output = output.strip()
