@@ -389,7 +389,8 @@ def main():
         conf.require_gnu_tar()
 
         # put certain settings in environment for volume-changer
-        conf.putenv()
+        if not conf.putenv():
+            sys.exit(-1)
 
         # make archive object from command-line arguments
         arch = Archive(conf, args.archive_dir, args.remote)
@@ -407,6 +408,9 @@ def main():
             arch.extract()
         elif args.tar_subcommand == '-d':
             arch.download()
+
+        # delete temp file (if any)
+        conf.cleanup()
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
         sys.exit(127)

@@ -8,6 +8,7 @@
 import os
 import sys
 import subprocess
+import tempfile
 import hashlib
 
 from dmftar import bytesize, lib, remote, stdio
@@ -52,6 +53,8 @@ class Config(object):
         self.cmd_rsh = remote.CMD_RSH
         self.cmd_rcp = remote.CMD_RCP
         self.force_local = False
+
+        self.tmpfile = None
 
     def load(self, filename=None, hard_fail=False):
         '''load config file'''
@@ -279,67 +282,92 @@ class Config(object):
             stdio.error('%s:%d: %s' % (filename, lineno, msg))
 
     def getenv(self):
-        '''get certain config settings from environment vars
+        '''get config via tempfile, pointed at by environment var
         Exits on errors
         '''
 
-        # this is a local function, just for scoping
-        def boolean_getenv(var, default_value):
-            '''get boolean value from environment variable'''
-
-            if not var in os.environ:
-                return default_value
-
-            val = os.environ[var]
-            val = val.lower()
-            if val in ('1', 'yes', 'on', 'true'):
-                return True
-
-            if val in ('0', 'no', 'off', 'false'):
-                return False
-
-            debug('%s = %s' % (var, val))
-            fatal('invalid value in environment variable %s' % var)
-
-        stdio.QUIET = self.quiet = boolean_getenv('DMFTAR_QUIET', self.quiet)
-        stdio.DEBUG = self.debug = boolean_getenv('DMFTAR_DEBUG', self.debug)
-        self.checksumming = boolean_getenv('DMFTAR_CHKSUM', self.checksumming)
-        self.force_local = boolean_getenv('DMFTAR_FORCE_LOCAL',
-                                          self.force_local)
         try:
-            self.tar_binary = os.environ['DMFTAR_BINARY']
+            filename = os.environ['DMFTAR_TMPFILE']
         except KeyError:
-            pass
+            fatal('environment variable DMFTAR_TMPFILE is not set')
 
-        # FIXME what about tar_options? verbose? etc.
-        # FIXME maybe better to write to temp file?
+        if not filename:
+            fatal('environment variable DMFTAR_TMPFILE is not set')
 
-        try:
-            self.algorithm = os.environ['DMFTAR_ALGO']
-        except KeyError:
-            self.algorithm = Checksum.DEFAULT_ALGORITHM
+        if not self.load(filename, hard_fail=True):
+            sys.exit(-1)
+
+        self.tmpfile = filename
 
     def putenv(self):
         '''put certain config settings in the environment'''
 
-        # this is a local function, just for scoping
-        def boolean_setenv(var, val):
-            '''put boolean variable in the environment'''
+        # make temp file
+        fd, filename = tempfile.mkstemp(suffix='.tmp', prefix='dmftar-')
+        if fd < 0 or filename is None:
+            error('failed to create temp file')
+            return False
 
-            if val:
-                env_val = '1'
-            else:
-                env_val = '0'
+        # make file object
+        try:
+            f = os.fdopen(fd, 'w+b')
+        except OSError as err:
+            error('failed to make temp file: %s' % err.strerror)
 
-            os.environ[var] = env_val
+            try:
+                os.close(fd)
+            except OSError:
+                pass
 
-        boolean_setenv('DMFTAR_QUIET', self.quiet)
-        boolean_setenv('DMFTAR_DEBUG', self.debug)
-        boolean_setenv('DMFTAR_CHKSUM', self.checksumming)
-        boolean_setenv('DMFTAR_FORCE_LOCAL', self.force_local)
+            try:
+                os.unlink(filename)
+            except OSError:
+                pass
+            return False
 
-        os.environ['DMFTAR_BINARY'] = self.tar_binary
-        os.environ['DMFTAR_ALGO'] = self.algorithm
+        debug('writing temp file %s' % filename)
+        with f:
+            f.write('''# generated temp file
+verbose = %s
+quiet = %s
+debug = %s
+tar_binary = %s
+tar_options = %s
+volume_size = %d
+volume_changer = %s
+checksumming = %s
+algorithm = %s
+cmd_rsh = %s
+cmd_rcp = %s
+force_local = %s
+''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
+       self.tar_options, self.volume_size, self.volume_changer,
+       self.checksumming, self.algorithm, self.cmd_rsh, self.cmd_rcp,
+       self.force_local))
+
+        os.environ['DMFTAR_TMPFILE'] = filename
+        self.tmpfile = filename
+        return True
+
+    def cleanup(self):
+        '''delete temp file'''
+
+        if self.tmpfile is None:
+            return
+
+        debug('deleting temp file %s' % self.tmpfile)
+        try:
+            os.unlink(self.tmpfile)
+        except OSError:
+            pass
+
+        self.tmpfile = None
+
+        # remove environment variable
+        try:
+            del os.environ['DMFTAR_TMPFILE']
+        except KeyError:
+            pass
 
     def require_gnu_tar(self):
         '''verify that we have GNU tar
