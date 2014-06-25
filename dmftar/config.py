@@ -53,6 +53,7 @@ class Config(object):
         self.cmd_rsh = remote.CMD_RSH
         self.cmd_rcp = remote.CMD_RCP
         self.force_local = False
+        self.keep_cache = False
 
         self.tmpfile = None
 
@@ -241,6 +242,14 @@ class Config(object):
 
             debug('config.force_local = %s' % self.force_local)
 
+        elif var == 'keep_cache':
+            self.keep_cache, ok = Config.set_boolean(var, val, filename,
+                                                     lineno)
+            if not ok:
+                return False
+
+            debug('config.keep_cache = %s' % self.keep_cache)
+
         else:
             Config.error(filename, lineno,
                          'unknown config parameter: %s' % var)
@@ -340,10 +349,11 @@ algorithm = %s
 cmd_rsh = %s
 cmd_rcp = %s
 force_local = %s
+keep_cache = %s
 ''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
        self.tar_options, self.volume_size, self.volume_changer,
        self.checksumming, self.algorithm, self.cmd_rsh, self.cmd_rcp,
-       self.force_local))
+       self.force_local, self.keep_cache))
 
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename

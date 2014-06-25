@@ -68,6 +68,7 @@ or:    %s -t|-x|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG))
       --tar=BINARY         Set path to GNU tar binary (default is '%s')
       --checksum=CHECKSUM  Set checksum algorithm (default is '%s')
       --no-checksum        Skip all checksumming
+      --keep-cache         Do not delete any downloaded volumes
       --conf=CONFIGFILE    Change config file (default is '%s')
   -v, --verbose            Show verbose output
   -q, --quiet              Suppress informational messages
@@ -99,7 +100,8 @@ Supported checksum algorithms are:''' %
                                        ['help', 'create', 'list', 'extract',
                                         'download', 'archive=', 'force-local',
                                         'tape-length=', 'options=', 'tar=',
-                                        'checksum=', 'no-checksum', 'conf=',
+                                        'checksum=', 'no-checksum',
+                                        'keep-cache', 'conf=',
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
@@ -235,6 +237,12 @@ Supported checksum algorithms are:''' %
 
             if opt == '--no-checksum':
                 if not conf.set('checksumming', False):
+                    return False
+
+                continue
+
+            if opt == '--keep-cache':
+                if not conf.set('keep_cache', True):
                     return False
 
                 continue

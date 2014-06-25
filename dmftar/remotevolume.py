@@ -161,18 +161,43 @@ class RemoteVolume(Volume):
         '''delete local cache'''
 
         filename = '%s' % self
+
+        if self.archive.config.keep_cache:
+            debug('keep-cache, not deleting %s' % filename)
+            return
+
         debug('cleanup cache: deleting %s' % filename)
         try:
             os.unlink(filename)
         except OSError:
             # silently ignore any errors
             pass
+
+        filename_idx = filename + '.idx'
+        try:
+            os.unlink(filename_idx)
+        except OSError:
+            # silently ignore any errors
+            pass
         else:
-            # try cleanup directory
-            try:
-                os.rmdir(os.path.dirname(filename))
-            except OSError:
-                # silently ignore if dir can't be removed now
-                pass
+            debug('cleanup cache: deleting %s' % filename_idx)
+
+        filename_chksum = filename + '.chksum'
+        try:
+            os.unlink(filename_chksum)
+        except OSError:
+            # silently ignore any errors
+            pass
+        else:
+            debug('cleanup cache: deleting %s' % filename_chksum)
+
+        # try cleanup directory
+        try:
+            os.rmdir(os.path.dirname(filename))
+        except OSError:
+            # silently ignore if dir can't be removed now
+            pass
+        else:
+            debug('cleanup cache: rmdir %s' % os.path.dirname(filename))
 
 # EOB
