@@ -341,7 +341,7 @@ Supported checksum algorithms are:''' %
             if not self.check_archive_already_exists():
                 return False
 
-            return True
+        return True
 
     def check_archive_already_exists(self):
         '''check whether archive dir already exists
