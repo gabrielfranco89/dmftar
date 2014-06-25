@@ -45,20 +45,19 @@ def parse(size):
     raises ValueError on invalid value
     '''
 
-    # remove all whitespace
-    size = size.replace(' ', '', -1)
+    size = size.strip()
 
-    m = re.match(r'(\d+)\s*(\S+)', size)
-    if not m:
-        # maybe it's just a number, no suffix
-        m = re.match(r'(\d+)', size)
-        if not m:
+    m = re.match(r'(\d+)$', size)
+    if m is None:
+        m = re.match(r'(\d+)\s*(\S+)$', size)
+        if m is None:
             raise ValueError
 
-        str_size = m.groups()[0]
-        suffix = 'B'
-    else:
         str_size, suffix = m.groups()
+    else:
+        # only digits
+        str_size = size
+        suffix = 'B'
 
     try:
         i_size = int(str_size)
@@ -68,7 +67,7 @@ def parse(size):
     suffix = suffix.upper()
 
     # if like 'MB', strip the 'B'
-    if suffix[-1] == 'B':
+    if len(suffix) > 1 and suffix[-1] == 'B':
         suffix = suffix[:-1]
     if not suffix:
         return i_size

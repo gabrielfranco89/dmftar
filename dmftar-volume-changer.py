@@ -67,7 +67,7 @@ def change_volume():
     '''
 
     conf = Config()
-    # get certain parameters from environment variables
+    # get parameters from tempfile in environment var
     conf.getenv()
 
     # get TAR_xxx environment variables
