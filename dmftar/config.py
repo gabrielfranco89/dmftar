@@ -13,7 +13,6 @@ import hashlib
 
 from dmftar import bytesize, lib, remote, stdio
 from dmftar.stdio import error, fatal, debug
-from dmftar.checksum import Checksum
 
 
 class Config(object):
@@ -34,6 +33,11 @@ class Config(object):
     # Note: This must be a GNU tar command
     DEFAULT_TAR_BINARY = 'tar'
     DEFAULT_VOLUME_CHANGER = 'dmftar-volume-changer.py'
+    DEFAULT_ALGORITHM = 'md5'
+    DEFAULT_CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
+                       '-o BatchMode=yes -q --')
+    DEFAULT_CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
+                       '-o BatchMode=yes -p $QUIET --')
 
     def __init__(self):
         '''initialise instance'''
@@ -48,10 +52,9 @@ class Config(object):
         self.volume_changer = os.path.join(os.path.dirname(sys.argv[0]),
                                            Config.DEFAULT_VOLUME_CHANGER)
         self.checksumming = True
-        self.algorithm = Checksum.DEFAULT_ALGORITHM
-
-        self.cmd_rsh = remote.CMD_RSH
-        self.cmd_rcp = remote.CMD_RCP
+        self.algorithm = Config.DEFAULT_ALGORITHM
+        self.cmd_rsh = Config.DEFAULT_CMD_RSH
+        self.cmd_rcp = Config.DEFAULT_CMD_RCP
         self.force_local = False
         self.keep_cache = False
 
@@ -115,11 +118,6 @@ class Config(object):
                     continue
 
                 value = value.strip()
-                if not value:
-                    error('%s:%d: syntax error' % (filename, lineno))
-                    errors += 1
-                    continue
-
                 if not self.set(key, value, filename, lineno):
                     errors += 1
 
@@ -157,24 +155,36 @@ class Config(object):
             debug('config.debug = %s' % self.debug)
 
         elif var == 'tar_binary':
+            if not val:
+                val = Config.DEFAULT_TAR_BINARY
+
             self.tar_binary = lib.search_path(val)
             if self.tar_binary is None:
-                Config.error(filename, lineno, 'invalid tar binary: %s' % val)
+                Config.error(filename, lineno,
+                             'invalid tar binary: %s' % val)
                 return False
 
             debug('config.tar_binary = %s' % self.tar_binary)
 
         elif var == 'tar_options':
-            self.tar_options = val
+            if not val:
+                self.tar_options = None
+            else:
+                self.tar_options = val
+
             debug('config.tar_options = %s' % self.tar_options)
 
         elif var == 'volume_size':
-            try:
-                size = bytesize.parse(val)
-            except ValueError:
-                Config.error(filename, lineno,
-                             "invalid volume size: '%s'" % val)
-                return False
+            size = 0
+            if not val:
+                size = Config.DEFAULT_VOLUME_SIZE
+            else:
+                try:
+                    size = bytesize.parse(val)
+                except ValueError:
+                    Config.error(filename, lineno,
+                                 "invalid volume size: '%s'" % val)
+                    return False
 
             if size <= 0:
                 Config.error(filename, lineno, 'invalid volume size')
@@ -196,6 +206,9 @@ class Config(object):
             debug('config.volume_size = %d' % self.volume_size)
 
         elif var == 'volume_changer':
+            if not val:
+                val = Config.DEFAULT_VOLUME_CHANGER
+
             self.volume_changer = val
             debug('config.volume_changer = %s' % self.volume_changer)
 
@@ -208,6 +221,9 @@ class Config(object):
             debug('config.checksumming = %s' % self.checksumming)
 
         elif var == 'algorithm':
+            if not val:
+                val = Config.DEFAULT_ALGORITHM
+
             try:
                 _ = hashlib.new(val)
             except ValueError:
@@ -220,16 +236,14 @@ class Config(object):
 
         elif var == 'cmd_rsh':
             if not val:
-                Config.error(filename, lineno, 'invalid remote-shell command')
-                return False
+                val = Config.DEFAULT_CMD_RSH
 
             remote.CMD_RSH = self.cmd_rsh = val
             debug('config.cmd_rsh = %s' % self.cmd_rsh)
 
         elif var == 'cmd_rcp':
             if not val:
-                Config.error(filename, lineno, 'invalid remote-copy command')
-                return False
+                val = Config.DEFAULT_CMD_RCP
 
             remote.CMD_RCP = self.cmd_rcp = val
             debug('config.cmd_rcp = %s' % self.cmd_rcp)
@@ -262,6 +276,10 @@ class Config(object):
         '''Interpret string value as boolean parameter
         Returns pair: bool, ok
         '''
+
+        if value is None:
+            stdio.error('parameter %s is not set' % var)
+            return False, False
 
         if type(value) == type(True):
             # value already is a boolean

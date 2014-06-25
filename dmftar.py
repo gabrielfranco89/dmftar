@@ -77,7 +77,7 @@ or:    %s -t|-x|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG))
 
 Supported checksum algorithms are:''' %
                (bytesize.sprint(Config.DEFAULT_VOLUME_SIZE),
-                Config.DEFAULT_TAR_BINARY, Checksum.DEFAULT_ALGORITHM,
+                Config.DEFAULT_TAR_BINARY, Config.DEFAULT_ALGORITHM,
                 Config.DEFAULT_CONFIG))
 
         # print list of supported checksumming algorithms

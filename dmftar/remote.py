@@ -12,7 +12,7 @@ import urllib
 from dmftar import stdio
 from dmftar.stdio import error, fatal, debug
 
-# constants
+# Note: these commands may be changed by module 'config'
 CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -q --')
 CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
