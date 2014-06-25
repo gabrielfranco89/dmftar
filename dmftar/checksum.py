@@ -17,15 +17,12 @@ class Checksum(object):
     '''
 
     IOSIZE = 32 * 1024 * 1024
-    DEFAULT_ALGORITHM = 'md5'
 
     def __init__(self, filename, algorithm=None):
         '''initialise object'''
 
-        if algorithm is None:
-            self.algorithm = Checksum.DEFAULT_ALGORITHM
-        else:
-            self.algorithm = algorithm
+        # Note that algorithm can be None
+        self.algorithm = algorithm
 
         # 'sum' is the hex digest string
         self.sum = None
@@ -38,6 +35,10 @@ class Checksum(object):
 
     def __eq__(self, other):
         '''Returns True if checksums match'''
+
+        if self.algorithm is None or other.algorithm is None:
+            debug('checksums do not match (algorithm is None)')
+            return False
 
         if type(self) is type(other):
             if self.sum == other.sum and self.algorithm == other.algorithm:
