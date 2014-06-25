@@ -11,4 +11,3 @@ TODO
 * extract specific filelist
 * create specific filelist
 * add filelist to existing archive
-* option --force-local accepts colon ':' in local destination dir
