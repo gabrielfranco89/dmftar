@@ -10,3 +10,5 @@ TODO
 * extract specific filelist
 * create specific filelist
 * add filelist to existing archive
+
+* config cmd CMD_DMGET_BATCH, CMD_FIND

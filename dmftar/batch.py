@@ -11,12 +11,11 @@ import os
 import sys
 import subprocess
 
-from dmftar.stdio import stdout, error, debug
+from dmftar.stdio import stdout, error, fatal, debug
 from dmftar import lib
 
 CMD_FIND = '/usr/bin/find $SRCDIR -print0'
 CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
-CMD_DMGET = '/usr/bin/dmget -n -q'
 
 
 class Batch(object):
@@ -26,11 +25,11 @@ class Batch(object):
     TAR_HEADER_SIZE = 512
     TEMPFILE = 'batch.tmp-'
 
-    def __init__(self, path, volume_size=-1):
+    def __init__(self, path, conf):
         '''initialise instance'''
 
         self.path = path
-        self.volume_size = volume_size
+        self.config = conf
         self.volnum = 1
         self.size = Batch.TAR_HEADER_SIZE
         self.filelist = []
@@ -93,8 +92,8 @@ class Batch(object):
         Returns True on success, False on error
         '''
 
-        if self.volume_size < 0:
-            raise RuntimeError('illegal volume size')
+        if self.config.volume_size < 0:
+            fatal('illegal volume size: %d' % self.config.volume_size)
 
         # Note: it's sufficient to put only offline (OFL) files on this list
         # but getting the migration state in Python is not efficient
@@ -109,12 +108,12 @@ class Batch(object):
         # note that a file may stretch over multiple volumes if
         # it is a very large file
         self.size += size
-        while self.size >= self.volume_size:
+        while self.size >= self.config.volume_size:
             if not self.sync():
                 return False
 
             # remaining size
-            size = self.size - self.volume_size
+            size = self.size - self.config.volume_size
 
             # take tar blocks into account
             if size % 1024 > 0:
@@ -181,7 +180,7 @@ class Batch(object):
         def _do_dmget(self):
             '''dmget a batch of files'''
 
-            arr = CMD_DMGET.split()
+            arr = self.config.cmd_dmget.split()
             if not os.access(arr[0], os.X_OK):
                 # dmget: command not found
                 # this is not a hard error; ignore it

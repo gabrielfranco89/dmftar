@@ -33,7 +33,7 @@ def create(arch, srcdir):
     # first make sure the files in srcdir are online
     # so make a batch of files and dmget them
 
-    batch = Batch('%s' % arch, arch.config.volume_size)
+    batch = Batch('%s' % arch, arch.config)
     if not batch.make(srcdir):
         return False
 

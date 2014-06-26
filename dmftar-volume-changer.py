@@ -90,7 +90,7 @@ def change_volume():
 
         # dmget the next-next batch of files
         # DMF is running ahead of tar
-        batch = Batch('%s' % arch)  # use archive directory
+        batch = Batch('%s' % arch, conf)    # use archive directory
         batch.dmget(env.tar_volume + 1)
 
         # store files

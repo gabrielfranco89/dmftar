@@ -38,6 +38,8 @@ class Config(object):
                        '-o BatchMode=yes -q --')
     DEFAULT_CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
                        '-o BatchMode=yes -p $QUIET --')
+    DEFAULT_CMD_DMGET = '/usr/bin/dmget -n -q'
+    DEFAULT_CMD_DMPUT = '/usr/bin/dmput -n'
 
     def __init__(self):
         '''initialise instance'''
@@ -55,6 +57,8 @@ class Config(object):
         self.algorithm = Config.DEFAULT_ALGORITHM
         self.cmd_rsh = Config.DEFAULT_CMD_RSH
         self.cmd_rcp = Config.DEFAULT_CMD_RCP
+        self.cmd_dmget = Config.DEFAULT_CMD_DMGET
+        self.cmd_dmput = Config.DEFAULT_CMD_DMPUT
         self.force_local = False
         self.keep_cache = False
 
@@ -247,6 +251,20 @@ class Config(object):
 
             remote.CMD_RCP = self.cmd_rcp = val
             debug('config.cmd_rcp = %s' % self.cmd_rcp)
+
+        elif var == 'cmd_dmget':
+            if not val:
+                val = Config.DEFAULT_CMD_DMGET
+
+            self.cmd_dmget = val
+            debug('config.cmd_dmget = %s' % self.cmd_dmget)
+
+        elif var == 'cmd_dmput':
+            if not val:
+                val = Config.DEFAULT_CMD_DMPUT
+
+            self.cmd_dmput = val
+            debug('config.cmd_dmput = %s' % self.cmd_dmput)
 
         elif var == 'force_local':
             self.force_local, ok = Config.set_boolean(var, val, filename,

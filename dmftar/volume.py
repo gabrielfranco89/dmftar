@@ -12,12 +12,6 @@ from dmftar.stdio import stdout, warning, error, debug
 from dmftar.checksum import Checksum
 import dmftar.index
 
-# constants
-CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
-CMD_DMGET = '/usr/bin/dmget -n -q'
-CMD_DMPUT = '/usr/bin/dmput -n'
-TEMPFILE = '_dmftar_.tmp.'
-
 
 class Volume(object):
     '''represents a single volume in an archive'''
@@ -90,14 +84,14 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        return self._dmputget(CMD_DMGET)
+        return self._dmputget(self.archive.config.cmd_dmget)
 
     def dmput(self):
         '''put files to tape
         Returns True on success, False on error
         '''
 
-        return self._dmputget(CMD_DMPUT)
+        return self._dmputget(self.archive.config.cmd_dmput)
 
     def _dmputget(self, cmd_putget):
         '''dmput or dmget a volume + index file
@@ -145,7 +139,7 @@ class Volume(object):
             error('no such file: %s' % volume_idx)
             return False
 
-        cmd_arr = CMD_DMGET.split()
+        cmd_arr = self.archive.config.cmd_dmget.split()
         cmd_arr.append(volume_idx)
 
         if not os.access(cmd_arr[0], os.X_OK):
