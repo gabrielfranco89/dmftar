@@ -40,6 +40,8 @@ class Config(object):
                        '-o BatchMode=yes -p $QUIET --')
     DEFAULT_CMD_DMGET = '/usr/bin/dmget -n -q'
     DEFAULT_CMD_DMPUT = '/usr/bin/dmput -n'
+    DEFAULT_PIPE_CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
+    DEFAULT_CMD_FIND_BATCH = '/usr/bin/find $SRCDIR -print0'
 
     def __init__(self):
         '''initialise instance'''
@@ -59,6 +61,8 @@ class Config(object):
         self.cmd_rcp = Config.DEFAULT_CMD_RCP
         self.cmd_dmget = Config.DEFAULT_CMD_DMGET
         self.cmd_dmput = Config.DEFAULT_CMD_DMPUT
+        self.pipe_cmd_dmget_batch = Config.DEFAULT_PIPE_CMD_DMGET_BATCH
+        self.cmd_find_batch = Config.DEFAULT_CMD_FIND_BATCH
         self.force_local = False
         self.keep_cache = False
 
@@ -265,6 +269,21 @@ class Config(object):
 
             self.cmd_dmput = val
             debug('config.cmd_dmput = %s' % self.cmd_dmput)
+
+        elif var == 'pipe_cmd_dmget_batch':
+            if not val:
+                val = Config.DEFAULT_PIPE_CMD_DMGET_BATCH
+
+            self.pipe_cmd_dmget_batch = val
+            debug('config.pipe_cmd_dmget_batch = %s' %
+                  self.pipe_cmd_dmget_batch)
+
+        elif var == 'cmd_find_batch':
+            if not val:
+                val = Config.DEFAULT_CMD_FIND_BATCH
+
+            self.cmd_find_batch = val
+            debug('config.cmd_find_batch = %s' % self.cmd_find_batch)
 
         elif var == 'force_local':
             self.force_local, ok = Config.set_boolean(var, val, filename,

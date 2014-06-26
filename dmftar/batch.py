@@ -14,9 +14,6 @@ import subprocess
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar import lib
 
-CMD_FIND = '/usr/bin/find $SRCDIR -print0'
-CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
-
 
 class Batch(object):
     '''represents a list of files for a volume,
@@ -56,7 +53,8 @@ class Batch(object):
         stdout('analyzing fileset')
 
         # exec find -print0
-        cmd_arr = lib.make_cmd_arr(CMD_FIND, {'$SRCDIR': srcdir})
+        cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch, {'$SRCDIR':
+                                                                srcdir})
         debug('running ' + ' '.join(cmd_arr))
         sys.stdout.flush()
         try:
@@ -206,7 +204,7 @@ class Batch(object):
                 # the input to xargs are nul-terminated strings from
                 # the batch data file
 
-                cmd_xargs = CMD_DMGET_BATCH.split()
+                cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
                 debug('running ' + ' '.join(cmd_xargs))
                 sys.stdout.flush()
 
