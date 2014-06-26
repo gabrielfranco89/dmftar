@@ -23,7 +23,6 @@ class Batch(object):
     that are to be read from tape with dmget'''
 
     TAR_HEADER_SIZE = 512
-    TEMPFILE = 'batch.tmp-'
 
     def __init__(self, path, conf):
         '''initialise instance'''
