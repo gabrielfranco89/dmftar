@@ -1,0 +1,7 @@
+#!/bin/bash
+
+PYTHONPATH=/usr/local/python/dmftar
+export PYTHONPATH
+
+exec /usr/local/sbin/dmftar-server.py "$@"
+
