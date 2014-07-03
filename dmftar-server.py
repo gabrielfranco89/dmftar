@@ -38,9 +38,6 @@ VERSION = '0.1'
 SERVER_HELLO = '%s %s' % (PROG, VERSION)
 MAX_LINE = 32 * 1024
 
-CMD_DMGET = '/usr/bin/dmget -n -q'
-CMD_DMPUT = '/usr/bin/dmput -n'
-
 # recognize a volume file
 REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
