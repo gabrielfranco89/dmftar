@@ -18,7 +18,7 @@ CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
 CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
            '-o BatchMode=yes -p $QUIET --')
 
-CMD_REMOTE_SERVER = 'src/python/dmftar/dmftar-server.py'
+CMD_REMOTE_SERVER = 'dmftar-server'
 SERVER_IDENT = 'dmftar-server'
 
 RSH_TEST_MSG = 'remote shell test'

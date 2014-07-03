@@ -32,7 +32,7 @@ class Config(object):
 
     # Note: This must be a GNU tar command
     DEFAULT_TAR_BINARY = 'tar'
-    DEFAULT_VOLUME_CHANGER = 'dmftar-volume-changer.py'
+    DEFAULT_VOLUME_CHANGER = 'dmftar-volume-changer'
     DEFAULT_ALGORITHM = 'md5'
     DEFAULT_CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
                        '-o BatchMode=yes -q --')
