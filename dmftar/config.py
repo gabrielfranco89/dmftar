@@ -38,8 +38,8 @@ class Config(object):
                        '-o BatchMode=yes -q --')
     DEFAULT_CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
                        '-o BatchMode=yes -p $QUIET --')
-    DEFAULT_CMD_DMGET = '/usr/bin/dmget -n -q'
-    DEFAULT_CMD_DMPUT = '/usr/bin/dmput -n'
+    DEFAULT_DMGET_OPTIONS = '-n -q'
+    DEFAULT_DMPUT_OPTIONS = '-n'
     DEFAULT_PIPE_CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
     DEFAULT_CMD_FIND_BATCH = '/usr/bin/find $SRCDIR -print0'
 
@@ -59,8 +59,15 @@ class Config(object):
         self.algorithm = Config.DEFAULT_ALGORITHM
         self.cmd_rsh = Config.DEFAULT_CMD_RSH
         self.cmd_rcp = Config.DEFAULT_CMD_RCP
-        self.cmd_dmget = Config.DEFAULT_CMD_DMGET
-        self.cmd_dmput = Config.DEFAULT_CMD_DMPUT
+
+        self.cmd_dmget = lib.search_path('dmget')
+        if self.cmd_dmget != None:
+            self.cmd_dmget += ' ' + Config.DEFAULT_DMGET_OPTIONS
+
+        self.cmd_dmput = lib.search_path('dmput')
+        if self.cmd_dmput != None:
+            self.cmd_dmput += ' ' + Config.DEFAULT_DMPUT_OPTIONS
+
         self.pipe_cmd_dmget_batch = Config.DEFAULT_PIPE_CMD_DMGET_BATCH
         self.cmd_find_batch = Config.DEFAULT_CMD_FIND_BATCH
         self.force_local = False
@@ -258,14 +265,18 @@ class Config(object):
 
         elif var == 'cmd_dmget':
             if not val:
-                val = Config.DEFAULT_CMD_DMGET
+                val = lib.search_path('dmget')
+                if val != None:
+                    val += ' ' + Config.DEFAULT_DMGET_OPTIONS
 
             self.cmd_dmget = val
             debug('config.cmd_dmget = %s' % self.cmd_dmget)
 
         elif var == 'cmd_dmput':
             if not val:
-                val = Config.DEFAULT_CMD_DMPUT
+                val = lib.search_path('dmput')
+                if val != None:
+                    val += ' ' + Config.DEFAULT_DMPUT_OPTIONS
 
             self.cmd_dmput = val
             debug('config.cmd_dmput = %s' % self.cmd_dmput)
