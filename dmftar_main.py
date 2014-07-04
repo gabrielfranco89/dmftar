@@ -30,7 +30,7 @@ from dmftar.checksum import Checksum
 from dmftar.config import Config
 
 # set program name
-PROG = os.path.splitext(os.path.basename(sys.argv[0]))[0]
+PROG = 'dmftar'
 VERSION = '0.6-beta'
 
 
