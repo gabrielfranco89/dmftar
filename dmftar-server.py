@@ -33,6 +33,9 @@ from dmftar.archive import Archive
 from dmftar.config import Config
 from dmftar.volume import Volume
 
+import dmftar.stdio
+dmftar.stdio.PROG = 'dmftar-server'
+
 PROG = 'dmftar-server'
 VERSION = '0.1'
 SERVER_HELLO = '%s %s' % (PROG, VERSION)

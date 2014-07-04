@@ -29,6 +29,9 @@ from dmftar.archive import Archive
 from dmftar.checksum import Checksum
 from dmftar.config import Config
 
+import dmftar.stdio
+dmftar.stdio.PROG = 'dmftar'
+
 # set program name
 PROG = 'dmftar'
 VERSION = '0.6-beta'

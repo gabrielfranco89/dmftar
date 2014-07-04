@@ -25,6 +25,9 @@ from dmftar.batch import Batch
 from dmftar.config import Config
 from dmftar.tar_env import TarEnv
 
+import dmftar.stdio
+dmftar.stdio.PROG = 'dmftar-volume-changer'
+
 
 def tell_tar(tar_fd, vol):
     '''tell tar name of next volume
