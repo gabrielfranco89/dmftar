@@ -1,6 +1,6 @@
 #!/bin/bash
 
-PYTHONPATH=/usr/local/python/dmftar
+PYTHONPATH=/usr/local/lib/python
 export PYTHONPATH
 
 exec /usr/local/sbin/dmftar_main.py "$@"
