@@ -1,13 +1,17 @@
 #! /bin/sh
 
-install -d -o root -g root -m 0755 /usr/local/bin
-install -d -o root -g root -m 0755 /usr/local/sbin
-install -d -o root -g root -m 0755 /usr/local/lib/python/dmftar
+PREFIX=/usr/local
+echo "installing dmftar under $PREFIX"
+
+BIN=$PREFIX/bin
+SBIN=$PREFIX/sbin
+LIB=$PREFIX/lib/python/dmftar
+
+install -d -o root -g root -m 0755 $BIN
+install -d -o root -g root -m 0755 $SBIN
+install -d -o root -g root -m 0755 $LIB
 
 INSTALL="install -o root -g root -m 0755"
-BIN=/usr/local/bin
-SBIN=/usr/local/sbin
-LIB=/usr/local/lib/python/dmftar
 
 $INSTALL scripts/dmftar $BIN
 $INSTALL scripts/dmftar-server $SBIN
