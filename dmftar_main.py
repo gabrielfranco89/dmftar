@@ -215,13 +215,7 @@ Supported checksum algorithms are:''' %
                 continue
 
             if opt in ('-L', '--tape-length'):
-                try:
-                    volume_size = bytesize.parse(optarg)
-                except ValueError:
-                    error("invalid value '%s' for volume size" % optarg)
-                    return False
-
-                if not conf.set('volume_size', volume_size):
+                if not conf.set('volume_size', optarg):
                     return False
 
                 continue
