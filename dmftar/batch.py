@@ -190,6 +190,18 @@ class Batch(object):
                 # it's OK, this is no hard error
                 return True
 
+            try:
+                filesize = os.path.getsize(filename)
+            except OSError:
+                # permission denied, or whatever
+                # just ignore; not a hard error
+                return True
+
+            if filesize <= 0:
+                # This batch is empty
+                # do not run dmget, or else it would print an error message
+                return True
+
             stdout('dmgetting batch #%d' % self.volnum)
 
             # open the batch data file
