@@ -10,6 +10,7 @@
 
 import os
 import sys
+import shutil
 import subprocess
 
 from dmftar.stdio import stdout, error, debug, fatal
@@ -28,6 +29,36 @@ def create(arch, srcdir):
     Returns True on success, False on error
     '''
 
+    # first, define a local cleanup function
+    def _delete_broken_archive(arch):
+        '''delete (broken) archive
+        This will delete the entire archive directory,
+        even if the archive is not actually broken
+        You have been warned
+
+        Returns True if removal succeeds, or False on error
+        '''
+
+        if arch.path is None:
+            return True
+
+        if not os.path.isdir(arch.path):
+            return True
+
+        if arch.path == '/' or arch.path == '.':
+            error("cowardly refusing to delete '%s'" % arch.path)
+            return False
+
+        # delete entire tree
+        debug('deleting broken archive: %s' % arch.path)
+        try:
+            shutil.rmtree(arch.path)
+        except OSError as err:
+            error(err.strerror)
+            return False
+
+        return True
+
     debug('creating archive: %s' % arch)
 
     # first make sure the files in srcdir are online
@@ -35,6 +66,7 @@ def create(arch, srcdir):
 
     batch = Batch('%s' % arch, arch.config)
     if not batch.make(srcdir):
+        _delete_broken_archive(arch)
         return False
 
     # dmget the first batch
@@ -46,6 +78,7 @@ def create(arch, srcdir):
     # but put this here anyway for good measure
     vol = Volume(arch)
     if not vol.mkdir():
+        _delete_broken_archive(arch)
         return False
 
     if arch.remote is not None:
@@ -58,6 +91,7 @@ def create(arch, srcdir):
         _, ret = remote.command(arch.remote, 'mkdir ' + first_dir)
         if not ret:
             # error message already printed
+            _delete_broken_archive(arch)
             return False
 
     if arch.remote is None:
@@ -66,9 +100,11 @@ def create(arch, srcdir):
         stdout('tarring %s to %s:%s' % (srcdir, arch.remote, arch))
     # exec tar
     if run_tar_create(arch, srcdir, vol) != 0:
+        # do not delete broken archive in this case
         return False
 
     if not create_final_volume(arch):
+        # do not delete broken archive in this case
         return False
 
     return True
