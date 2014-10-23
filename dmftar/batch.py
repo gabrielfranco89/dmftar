@@ -65,6 +65,8 @@ class Batch(object):
                                                      err.strerror))
             return False
 
+        access_errors = 0
+
         f = proc.stdout
         with f:
             # read nul-terminated filenames
@@ -75,6 +77,10 @@ class Batch(object):
                 if not filename:
                     continue
 
+                if not self.access(filename):
+                    # register error, but continue for now
+                    access_errors += 1
+
                 if not self.add(filename):
                     return False
 
@@ -82,7 +88,35 @@ class Batch(object):
                 return False
 
         proc.wait()
+
+        if access_errors != 0:
+            # there were (a number of) Permission denied errors
+            return False
+
         return proc.returncode == 0
+
+    def access(self, filename):
+        '''check access to file or directory
+        Returns True if OK, or False on error
+        '''
+
+        # check readability of the file
+        # No access to a file or directory is an error
+        if os.path.isdir(filename):
+            if not os.access(filename, os.R_OK|os.X_OK):
+                error('%s: Permission denied' % filename)
+                return False
+        elif os.path.islink(filename):
+            # ignore mode on symbolic links
+            # In Linux, the mode of the symlink is always 0777
+            # Also note that it may be a dead symlink
+            pass
+        else:
+            if not os.access(filename, os.R_OK):
+                error('%s: Permission denied' % filename)
+                return False
+
+        return True
 
     def add(self, filename):
         '''add filename to filelist, splitting the volume as appropriate
