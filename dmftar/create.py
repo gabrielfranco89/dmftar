@@ -13,7 +13,7 @@ import sys
 import shutil
 import subprocess
 
-from dmftar.stdio import stdout, error, debug, fatal
+from dmftar.stdio import stdout, error, debug, fatal, warning
 from dmftar.batch import Batch
 from dmftar.tar_env import TarEnv
 from dmftar.volume import Volume
@@ -101,10 +101,12 @@ def create(arch, srcdir):
     # exec tar
     if run_tar_create(arch, srcdir, vol) != 0:
         # do not delete broken archive in this case
+        warning('leaving behind a half-finished archive in %s' % arch.path)
         return False
 
     if not create_final_volume(arch):
         # do not delete broken archive in this case
+        warning('leaving behind a half-finished archive in %s' % arch.path)
         return False
 
     return True
