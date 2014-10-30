@@ -19,7 +19,7 @@ from dmftar.tar_env import TarEnv
 from dmftar.volume import Volume
 from dmftar import lib, remote
 
-CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -f $FIRST_VOLUME '
+CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -p -f $FIRST_VOLUME '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
                   '$FORCE_LOCAL $TAR_OPTIONS $SRCDIR')
 

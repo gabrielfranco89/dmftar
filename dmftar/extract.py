@@ -15,7 +15,7 @@ import subprocess
 from dmftar.stdio import stdout, debug
 from dmftar import lib
 
-CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -f $FIRST_VOLUME '
+CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
                    '-M -F $VOLUME_CHANGER $FORCE_LOCAL $TAR_OPTIONS')
 
 
