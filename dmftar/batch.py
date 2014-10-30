@@ -211,6 +211,10 @@ class Batch(object):
         def _do_dmget(self):
             '''dmget a batch of files'''
 
+            if self.config.cmd_dmget is None:
+                # no dmget command on this system
+                return True
+
             arr = self.config.cmd_dmget.split()
             if not os.access(arr[0], os.X_OK):
                 # dmget: command not found

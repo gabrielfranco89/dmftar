@@ -143,6 +143,10 @@ class Volume(object):
             error('no such file: %s' % volume_idx)
             return False
 
+        if self.archive.config.cmd_dmget is None:
+            # no dmget command on this system
+            return True
+
         cmd_arr = self.archive.config.cmd_dmget.split()
         cmd_arr.append(volume_idx)
 
