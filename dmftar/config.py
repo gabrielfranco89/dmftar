@@ -61,11 +61,15 @@ class Config(object):
         self.cmd_rcp = Config.DEFAULT_CMD_RCP
 
         self.cmd_dmget = lib.search_path('dmget')
-        if self.cmd_dmget != None:
+        if self.cmd_dmget is None:
+            debug('cmd_dmget is None')
+        else:
             self.cmd_dmget += ' ' + Config.DEFAULT_DMGET_OPTIONS
 
         self.cmd_dmput = lib.search_path('dmput')
-        if self.cmd_dmput != None:
+        if self.cmd_dmput is None:
+            debug('cmd_dmput is None')
+        else:
             self.cmd_dmput += ' ' + Config.DEFAULT_DMPUT_OPTIONS
 
         self.pipe_cmd_dmget_batch = Config.DEFAULT_PIPE_CMD_DMGET_BATCH
@@ -266,7 +270,9 @@ class Config(object):
         elif var == 'cmd_dmget':
             if not val:
                 val = lib.search_path('dmget')
-                if val != None:
+                if val is None:
+                    debug('cmd_dmget is None')
+                else:
                     val += ' ' + Config.DEFAULT_DMGET_OPTIONS
 
             self.cmd_dmget = val
@@ -275,7 +281,9 @@ class Config(object):
         elif var == 'cmd_dmput':
             if not val:
                 val = lib.search_path('dmput')
-                if val != None:
+                if val is None:
+                    debug('cmd_dmput is None')
+                else:
                     val += ' ' + Config.DEFAULT_DMPUT_OPTIONS
 
             self.cmd_dmput = val

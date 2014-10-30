@@ -103,6 +103,10 @@ class Volume(object):
             error('no such file: %s' % filename)
             return False
 
+        if cmd_putget is None:
+            # no dmput/dmget command found on this system
+            return True
+
         cmd_arr = cmd_putget.split()
         cmd_arr.append(filename)
 
