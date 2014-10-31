@@ -47,13 +47,15 @@ class Args(object):
         self.remote = None
         self.archive_dir = None
         self.srcdir = None
+        self.patterns = None
         self.force_local = False
 
     def short_usage(self):
         '''display short usage information'''
 
-        print ('''usage: %s -c [options] -f [[USER@]REMOTE:]DEST/ DIR/
-or:    %s -t|-x|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG))
+        print ('''usage: %s -c    [options] -f [[USER@]REMOTE:]DEST/ DIR/
+or:    %s -x    [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
+or:    %s -t|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
 
     def usage(self):
         '''display usage information'''
@@ -279,14 +281,13 @@ Supported checksum algorithms are:''' %
 
         return True
 
-
     def check_args(self, args):
         '''check command-line arguments
         Returns True on success, False on error
         '''
 
-        # args is only meaningful for --create (for now)
-        if len(args) > 0 and self.tar_subcommand in ('-t', '-x', '-d'):
+        # args is only meaningful for --create and --extract (for now)
+        if len(args) > 0 and self.tar_subcommand in ('-t', '-d'):
             error('too many command-line arguments given')
             return False
 
@@ -297,6 +298,11 @@ Supported checksum algorithms are:''' %
 
             self.srcdir = args[0]
             debug('args.srcdir = %s' % self.srcdir)
+
+        elif self.tar_subcommand == '-x':
+            # TODO spellcheck patterns?
+            self.patterns = args
+            debug('args.patterns = %s' % ' '.join(self.patterns))
 
         # get remote address from self.archive_dir
         # if force-local, then do not assume that ':' is a remote archive
@@ -413,7 +419,7 @@ def main():
         elif args.tar_subcommand == '-t':
             arch.do_list()
         elif args.tar_subcommand == '-x':
-            arch.extract()
+            arch.extract(args.patterns)
         elif args.tar_subcommand == '-d':
             arch.download()
 

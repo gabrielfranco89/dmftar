@@ -19,8 +19,9 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
                    '-M -F $VOLUME_CHANGER $FORCE_LOCAL $TAR_OPTIONS')
 
 
-def extract(arch):
+def extract(arch, patterns=None):
     '''extract an archive
+    patterns can be a list of globbing patterns to extract
     Returns True on success, False on error
     '''
 
@@ -61,6 +62,10 @@ def extract(arch):
                             '$FORCE_LOCAL': force_local,
                             '$TAR_OPTIONS': arch.config.tar_options,
                             '$VOLUME_CHANGER': arch.config.volume_changer})
+    if not patterns is None:
+        if len(patterns) > 0:
+            cmd_arr.extend(patterns)
+
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     ret = subprocess.call(cmd_arr, shell=False)

@@ -247,11 +247,14 @@ class Archive(object):
         # no cleanup needed; only displaying index files
         return dmftar.index.do_list(self)
 
-    def extract(self):
-        '''extract the archive'''
+    def extract(self, patterns=None):
+        '''extract the archive
+        patterns can be a list of globbing patterns to extract
+        Returns True on success, False on error
+        '''
 
         self.tar_subcommand = '-x'
-        ret = dmftar.extract.extract(self)
+        ret = dmftar.extract.extract(self, patterns)
         self.cleanup_environment()
         return ret
 
