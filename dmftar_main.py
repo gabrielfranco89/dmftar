@@ -46,14 +46,14 @@ class Args(object):
         self.tar_subcommand = None
         self.remote = None
         self.archive_dir = None
-        self.srcdir = None
         self.patterns = None
         self.force_local = False
 
     def short_usage(self):
         '''display short usage information'''
 
-        print ('''usage: %s -c    [options] -f [[USER@]REMOTE:]DEST/ DIR/
+        print (
+'''usage: %s -c    [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
 or:    %s -x    [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
 or:    %s -t|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
 
@@ -296,13 +296,20 @@ Supported checksum algorithms are:''' %
                 self.short_usage()
                 return False
 
-            self.srcdir = args[0]
-            debug('args.srcdir = %s' % self.srcdir)
+            self.patterns = args
+            debug('args.patterns = %s' % ' '.join(self.patterns))
 
         elif self.tar_subcommand == '-x':
             # TODO spellcheck patterns?
             self.patterns = args
             debug('args.patterns = %s' % ' '.join(self.patterns))
+
+        # check given patterns
+        if not args.patterns is None:
+            for pattern in args.patterns:
+                if pattern[0] == '-':
+                    error("pattern can not start with a hyphen '-' character")
+                    return False
 
         # get remote address from self.archive_dir
         # if force-local, then do not assume that ':' is a remote archive
@@ -325,22 +332,12 @@ Supported checksum algorithms are:''' %
         debug('args.archive_dir = %s' % self.archive_dir)
 
         # check out the given arguments
-        if self.archive_dir[0] == '-' or (self.srcdir is not None and
-                                          self.srcdir[0] == '-'):
+        if self.archive_dir[0] == '-':
             error("path can not start with a hyphen '-' character")
             return False
 
         if self.tar_subcommand == '-c':
             # option: create archive
-            # check locally that directory exists
-            if not os.path.exists(self.srcdir):
-                error('%s: no such directory' % self.srcdir)
-                return False
-
-            if not os.path.isdir(self.srcdir):
-                error('%s: not a directory' % self.srcdir)
-                return False
-
             # do not overwrite existing archives
             if not self.check_archive_already_exists():
                 debug('archive already exists')
@@ -415,7 +412,7 @@ def main():
 
         # do action
         if args.tar_subcommand == '-c':
-            arch.create(args.srcdir)
+            arch.create(args.patterns)
         elif args.tar_subcommand == '-t':
             arch.do_list()
         elif args.tar_subcommand == '-x':

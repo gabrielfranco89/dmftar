@@ -21,11 +21,11 @@ from dmftar import lib, remote
 
 CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -p -f $FIRST_VOLUME '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
-                  '$FORCE_LOCAL $TAR_OPTIONS $SRCDIR')
+                  '$FORCE_LOCAL $TAR_OPTIONS')
 
 
-def create(arch, srcdir):
-    '''create an archive from files in source dir
+def create(arch, patterns):
+    '''create an archive from files or directory
     Returns True on success, False on error
     '''
 
@@ -61,11 +61,11 @@ def create(arch, srcdir):
 
     debug('creating archive: %s' % arch)
 
-    # first make sure the files in srcdir are online
+    # first make sure the files/directories are online
     # so make a batch of files and dmget them
 
     batch = Batch('%s' % arch, arch.config)
-    if not batch.make(srcdir):
+    if not batch.make(patterns):
         _delete_broken_archive(arch)
         return False
 
@@ -95,11 +95,12 @@ def create(arch, srcdir):
             return False
 
     if arch.remote is None:
-        stdout('tarring %s to %s' % (srcdir, arch))
+        stdout('tarring %s to %s' % (' '.join(patterns), arch))
     else:
-        stdout('tarring %s to %s:%s' % (srcdir, arch.remote, arch))
+        stdout('tarring %s to %s:%s' % (' '.join(patterns), arch.remote,
+                                        arch))
     # exec tar
-    if run_tar_create(arch, srcdir, vol) != 0:
+    if run_tar_create(arch, patterns, vol) != 0:
         # do not delete broken archive in this case
         warning('leaving behind a half-finished archive in %s' % arch.path)
         return False
@@ -112,7 +113,7 @@ def create(arch, srcdir):
     return True
 
 
-def run_tar_create(arch, srcdir, vol):
+def run_tar_create(arch, patterns, vol):
     '''execute tar command to create volume
     Returns exit code
     '''
@@ -137,8 +138,10 @@ def run_tar_create(arch, srcdir, vol):
                             '$TAPELEN': '%d' % tape_length,
                             '$VOLUME_CHANGER': arch.config.volume_changer,
                             '$FORCE_LOCAL': force_local,
-                            '$TAR_OPTIONS': arch.config.tar_options,
-                            '$SRCDIR': srcdir})
+                            '$TAR_OPTIONS': arch.config.tar_options
+                           })
+    # append files/directories to tar command
+    cmd_arr.extend(patterns)
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     return subprocess.call(cmd_arr, shell=False)

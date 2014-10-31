@@ -36,64 +36,61 @@ class Batch(object):
         return os.path.join(self.path, '%04d' % (self.volnum / 1000),
                             'tmp', 'batch-%d.tmp' % self.volnum)
 
-    def make(self, srcdir):
+    def make(self, patterns):
         '''make set of 'batch' files
         These are file lists, needed for dmget to get to work
         Returns True on success, False on error
         '''
 
-        if not os.path.exists(srcdir):
-            error('%s: no such directory' % srcdir)
-            return False
-
-        if not os.path.isdir(srcdir):
-            error('%s: not a directory' % srcdir)
-            return False
-
         stdout('analyzing fileset')
 
-        # exec find -print0
-        cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch, {'$SRCDIR':
-                                                                srcdir})
-        debug('running ' + ' '.join(cmd_arr))
-        sys.stdout.flush()
-        try:
-            proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
-                                    stdout=subprocess.PIPE)
-        except OSError as err:
-            error('failed to run command: %s: %s' % (cmd_arr[0],
-                                                     err.strerror))
-            return False
-
-        access_errors = 0
-
-        f = proc.stdout
-        with f:
-            # read nul-terminated filenames
-            # add them to this batch
-            # sync the batch to disk (temp file)
-
-            for filename in lib.read_nul_strings(f):
-                if not filename:
-                    continue
-
-                if not self.access(filename):
-                    # register error, but continue for now
-                    access_errors += 1
-
-                if not self.add(filename):
-                    return False
-
-            if not self.sync():
+        for pattern in patterns:
+            # exec find -print0
+            cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch, {'$SRCDIR':
+                                                                    pattern})
+            debug('running ' + ' '.join(cmd_arr))
+            sys.stdout.flush()
+            try:
+                proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
+                                        stdout=subprocess.PIPE)
+            except OSError as err:
+                error('failed to run command: %s: %s' % (cmd_arr[0],
+                                                         err.strerror))
                 return False
 
-        proc.wait()
+            access_errors = 0
 
-        if access_errors != 0:
-            # there were (a number of) Permission denied errors
-            return False
+            f = proc.stdout
+            with f:
+                # read nul-terminated filenames
+                # add them to this batch
+                # sync the batch to disk (temp file)
 
-        return proc.returncode == 0
+                for filename in lib.read_nul_strings(f):
+                    if not filename:
+                        continue
+
+                    if not self.access(filename):
+                        # register error, but continue for now
+                        access_errors += 1
+
+                    if not self.add(filename):
+                        return False
+
+                if not self.sync():
+                    return False
+
+            proc.wait()
+
+            if access_errors != 0:
+                # there were (a number of) Permission denied errors
+                return False
+
+            if proc.returncode != 0:
+                debug('find: return code %d' % proc.returncode)
+                return False
+
+        return True
 
     def access(self, filename):
         '''check access to file or directory

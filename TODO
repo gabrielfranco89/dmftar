@@ -6,5 +6,4 @@ TODO
 * should have a separate cache dir
 * add/remove ssh key
 * do larger prefetches; how to manage this?
-* create specific filelist
 * add filelist to existing archive

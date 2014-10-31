@@ -232,11 +232,13 @@ class Archive(object):
         self.num_volumes = highest
         return True
 
-    def create(self, srcdir):
-        '''create the archive'''
+    def create(self, patterns):
+        '''create the archive
+        Returns True on success, False on error
+        '''
 
         self.tar_subcommand = '-c'
-        ret = dmftar.create.create(self, srcdir)
+        ret = dmftar.create.create(self, patterns)
         self.cleanup_environment()
         return ret
 
