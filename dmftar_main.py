@@ -305,8 +305,8 @@ Supported checksum algorithms are:''' %
             debug('args.patterns = %s' % ' '.join(self.patterns))
 
         # check given patterns
-        if not args.patterns is None:
-            for pattern in args.patterns:
+        if not self.patterns is None:
+            for pattern in self.patterns:
                 if pattern[0] == '-':
                     error("pattern can not start with a hyphen '-' character")
                     return False

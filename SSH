@@ -1,0 +1,59 @@
+SSH key management
+------------------
+
+Voor remote functionaliteit is dmftar afhankelijk van SSH keys.
+SSH key management is lastig voor users, dmftar moet er bij helpen.
+OpenSSH biedt wel tools voor key management, maar die zijn niet
+triviaal te scripten.
+
+
+# generate keypair without passphrase
+if -e $HOME/.ssh/dmftar_rsa; then error
+ssh-keygen -q -t rsa -N '' -C dmftar-$user@$host -f $HOME/.ssh/dmftar_rsa
+check $?
+
+check exists dmftar_rsa, dmftar_rsa.pub
+
+
+# use ssh-agent if possible
+check $SSH_AUTH_SOCK
+check issock $SSH_AUTH_SOCK
+check access $SSH_AUTH_SOCK
+
+ssh-add -L
+check $?
+
+on error, ssh-agent is not in use -> use `ssh -i $HOME/.ssh/dmftar_rsa` and `scp -i $HOME/.ssh/dmftar_rsa`
+Note that dmftar remote shell and copy commands are configurable ... include heuristic for "ssh"/"scp"?
+
+look for line that ends with element "dmftar-\w+@\w+"
+if so, key is already present
+if not, key may be added: `ssh-add $HOME/.ssh/dmftar_rsa 2>/dev/null` and check $?
+
+Deauthorize with ssh-add -d $HOME/.ssh/dmftar_rsa
+
+Note: ssh-agent kan gelockt zijn door de user, en dan gaan deze operaties mis.
+Er is geen manier om te detecteren of de ssh-agent gelockt is.
+Er moet gedocumenteerd zijn dat de ssh-agent unlocked moet zijn om deze stap
+te laten werken.
+
+
+# Remote authorizing/deauthorizing
+
+Note: ssh-copy-id is not a 'standard' command ... not included with OpenSSH
+so therefore we don't use it
+
+Edit remote $HOME/.ssh/authorized_keys via dmftar key mgmt commands
+Zou kunnen via een dmftar-server command:
+
+  addkey %uri-encoded-string%
+  rmkey %uri-encoded-string%
+
+of
+
+  auth %uri-encoded-string%
+  revoke %uri-encoded-string%
+
+
+
+EOB
