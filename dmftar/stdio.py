@@ -7,13 +7,14 @@
 
 import os
 import sys
+import inspect
 
 # set program name
 PROG = os.path.splitext(os.path.basename(sys.argv[0]))[0]
 
 QUIET = False
 DEBUG = False
-
+DEBUG_COLORS = True
 
 def stdout(msg):
     '''print message, if not quiet'''
@@ -54,6 +55,27 @@ def debug(msg):
     '''print debug message'''
 
     if DEBUG:
-        stderr('TD ' + PROG + ': ' + msg)
+        frames = inspect.stack()
+        context = frames[1][0]
+        try:
+            if DEBUG_COLORS:
+                sys.stdout.write('\x1b[32m')
+            sys.stdout.write('%% %s(): ' % frames[1][3])
+            if DEBUG_COLORS:
+                sys.stdout.write('\x1b[0m')
+            print msg
+
+            # dump local vars
+#            for local_var in context.f_locals:
+#                if DEBUG_COLORS:
+#                    sys.stdout.write('\x1b[32m')
+#                print '%% %16s = ' % local_var,
+#                if DEBUG_COLORS:
+#                    sys.stdout.write('\x1b[0m')
+#                print context.f_locals[local_var]
+        finally:
+            # break reference cycles in Python interpreter
+            del context
+            del frames
 
 # EOB
