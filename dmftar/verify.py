@@ -38,7 +38,7 @@ def verify(arch):
         return False
 
     env = TarEnv()
-    ret = 0
+    errs = 0
     volnum = 1
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
@@ -61,8 +61,9 @@ def verify(arch):
             return False
 
         if ret != 0:
-            # FIXME this potentially leaves a cached file behind
-            return False
+            # there was some kind of error (like eg. checksum failure)
+            # keep it in mind, but continue nevertheless
+            errs += 1
 
         volnum += 1
 
@@ -70,6 +71,7 @@ def verify(arch):
     vol = arch.volume_bynumber(arch.num_volumes)
     vol.cleanup_cache()
 
-    return True
+    # return True on success
+    return errs == 0
 
 # EOB
