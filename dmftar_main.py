@@ -266,8 +266,8 @@ Supported checksum algorithms are:''' %
 
         # check that an action was given
         if self.tar_subcommand is None:
-            print ('%s: you must select --create, --list, or --extract' %
-                   PROG)
+            print ('%s: you must select --create, --list, --extract, '
+                   'or --download' % PROG)
             return False
 
         if self.archive_dir is None:
