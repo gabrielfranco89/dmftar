@@ -16,6 +16,7 @@ import dmftar.create
 import dmftar.index
 import dmftar.extract
 import dmftar.download
+import dmftar.verify
 
 
 class Archive(object):
@@ -48,9 +49,11 @@ class Archive(object):
     def getenv(self):
         '''set members from environment variables'''
 
+        # FIXME is this double code in regards to class tar_env.TarEnv ?
         if 'TAR_SUBCOMMAND' in os.environ:
             self.tar_subcommand = os.environ['TAR_SUBCOMMAND']
-            if self.tar_subcommand not in ('-c', '-t', '-x', '-d'):
+            if self.tar_subcommand not in ('-c', '-t', '-x', '-d',
+                                           '--verify'):
                 debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
                 fatal('invalid value in TAR_SUBCOMMAND environment variable')
         debug('archive.tar_subcommand = %s' % self.tar_subcommand)
@@ -270,6 +273,14 @@ class Archive(object):
 
         self.tar_subcommand = '-d'
         ret = dmftar.download.download(self)
+        self.cleanup_environment()
+        return ret
+
+    def verify(self):
+        '''verify all volume checksums'''
+
+        self.tar_subcommand = '--verify'
+        ret = dmftar.verify.verify(self)
         self.cleanup_environment()
         return ret
 

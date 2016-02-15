@@ -1,0 +1,75 @@
+#
+#   dmftar verify.py  WJ116
+#   Copyright 2016 SURFsara
+#
+
+'''verify checksum of all volumes in an archive'''
+
+# this code is really an extension of class Archive,
+# rewritten as simple function
+
+import os
+import sys
+import subprocess
+
+from dmftar.stdio import stdout, error, debug
+from dmftar.tar_env import TarEnv
+
+
+def verify(arch):
+    '''verify checksum of all volumes in archive
+    Returns True on success, False on error
+    '''
+
+    # first find out how many volumes there are
+    if not arch.count_volumes():
+        return False
+
+    # put REMOTE in environment (for volume-changer)
+    if arch.remote is not None:
+        os.environ['DMFTAR_REMOTE'] = arch.remote
+
+    stdout('verifying checksum for %d volumes' % arch.num_volumes)
+
+    # bring first volume online
+    vol = arch.volume_bynumber(1)
+    vol.dmget()
+    if not vol.stage():
+        return False
+
+    env = TarEnv()
+    ret = 0
+    volnum = 1
+    while volnum <= arch.num_volumes:
+        vol = arch.volume_bynumber(volnum)
+
+        # put params in environment variables
+        env.tar_subcommand = '--verify'
+        env.tar_archive = '%s' % vol
+        env.tar_volume = volnum + 1
+        env.tar_fd = -1
+        env.putenv()
+
+        # run volume-changer to stage index file
+        debug('running volume-changer to stage #%d' % volnum)
+        sys.stdout.flush()
+        try:
+            ret = subprocess.call([arch.config.volume_changer,], shell=False)
+        except OSError as err:
+            error('failed to run %s: %s' % (arch.config.volume_changer,
+                                            err.strerror))
+            return False
+
+        if ret != 0:
+            # FIXME this potentially leaves a cached file behind
+            return False
+
+        volnum += 1
+
+    # cleanup cache of final volume
+    vol = arch.volume_bynumber(arch.num_volumes)
+    vol.cleanup_cache()
+
+    return True
+
+# EOB

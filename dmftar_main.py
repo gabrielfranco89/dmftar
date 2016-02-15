@@ -24,7 +24,7 @@ import sys
 import getopt
 
 from dmftar import bytesize, remote
-from dmftar.stdio import error, debug, fatal
+from dmftar.stdio import warning, error, debug, fatal
 from dmftar.archive import Archive
 from dmftar.checksum import Checksum
 from dmftar.config import Config
@@ -52,10 +52,10 @@ class Args(object):
     def short_usage(self):
         '''display short usage information'''
 
-        print ('''usage: %s -c    [options] -f [[USER@]REMOTE:]DEST/ '''
+        print ('''usage: %s -c       [options] -f [[USER@]REMOTE:]DEST/ '''
                '''[FILE|DIR ..]
-or:    %s -x    [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
-or:    %s -t|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
+or:    %s -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
+or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
 
     def usage(self):
         '''display usage information'''
@@ -66,6 +66,7 @@ or:    %s -t|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
   -t, --list               List archive contents
   -x, --extract            Extract archive
   -d, --download           Download archive
+  -V, --verify             Verify volume checksums
   -f, --archive=DIR        Set local or remote archive directory
       --force-local        Archive dir is local even if it has a colon
   -L, --tape-length=SIZE   Set volume size (default is '%s')
@@ -101,12 +102,12 @@ Supported checksum algorithms are:''' %
             sys.exit(1)
 
         try:
-            opts, args = getopt.getopt(sys.argv[1:], 'hctxdf:L:o:vq',
+            opts, args = getopt.getopt(sys.argv[1:], 'hctxdVf:L:o:vq',
                                        ['help', 'create', 'list', 'extract',
-                                        'download', 'archive=', 'force-local',
-                                        'tape-length=', 'options=', 'tar=',
-                                        'checksum=', 'no-checksum',
-                                        'keep-cache', 'conf=',
+                                        'download', 'verify', 'archive=',
+                                        'force-local', 'tape-length=',
+                                        'options=', 'tar=', 'checksum=',
+                                        'no-checksum', 'keep-cache', 'conf=',
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
@@ -199,6 +200,16 @@ Supported checksum algorithms are:''' %
 
                 continue
 
+            if opt in ('-V', '--verify'):
+                if self.tar_subcommand is None:
+                    self.tar_subcommand = '--verify'
+                elif self.tar_subcommand != '--verify':
+                    print ("%s: options '%s' and '%s' can not be combined" %
+                           PROG, opt, self.tar_subcommand)
+                    return False
+
+                continue
+
             if opt in ('-f', '--archive'):
                 self.archive_dir = optarg
                 continue
@@ -267,7 +278,7 @@ Supported checksum algorithms are:''' %
         # check that an action was given
         if self.tar_subcommand is None:
             print ('%s: you must select --create, --list, --extract, '
-                   'or --download' % PROG)
+                   '--download, or --verify' % PROG)
             return False
 
         if self.archive_dir is None:
@@ -278,6 +289,10 @@ Supported checksum algorithms are:''' %
         if not self.check_args(args):
             debug('check_args() error')
             return False
+
+        if self.tar_subcommand == '--verify' and not conf.checksumming:
+            warning('checksumming was disabled, ignoring')
+            conf.checksumming = True
 
         return True
 
@@ -412,19 +427,26 @@ def main():
 
         # do action
         if args.tar_subcommand == '-c':
-            arch.create(args.patterns)
+            success = arch.create(args.patterns)
         elif args.tar_subcommand == '-t':
-            arch.do_list()
+            success = arch.do_list()
         elif args.tar_subcommand == '-x':
-            arch.extract(args.patterns)
+            success = arch.extract(args.patterns)
         elif args.tar_subcommand == '-d':
-            arch.download()
+            success = arch.download()
+        elif args.tar_subcommand == '--verify':
+            success = arch.verify()
 
         # delete temp file (if any)
         conf.cleanup()
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
         sys.exit(127)
+
+    if not success:
+        sys.exit(-1)
+    #else: sys.exit(0)
+
 
 
 if __name__ == '__main__':

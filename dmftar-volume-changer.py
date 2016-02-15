@@ -100,7 +100,7 @@ def change_volume():
         if not vol.store():
             return False
 
-    elif env.tar_subcommand in ('-t', '-x', '-d'):
+    elif env.tar_subcommand in ('-t', '-x', '-d', '--verify'):
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
         if vol is not None:
@@ -123,6 +123,7 @@ def change_volume():
         return False
 
     return True
+
 
 
 if __name__ == '__main__':
