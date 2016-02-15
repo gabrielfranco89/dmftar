@@ -30,7 +30,7 @@ class TarEnv(object):
 
         errs = 0
         for var in TarEnv.VARS:
-            if not var in os.environ:
+            if var not in os.environ:
                 error('environment variable %s not set' % var)
                 errs += 1
             elif not os.environ[var]:
@@ -50,7 +50,7 @@ class TarEnv(object):
             fatal('environment variable TAR_SUBCOMMAND is not set')
         else:
             debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
-            if not self.tar_subcommand in ('-c', '-t', '-x', '-d'):
+            if self.tar_subcommand not in ('-c', '-t', '-x', '-d'):
                 fatal('invalid value in environment var TAR_SUBCOMMAND')
 
         try:

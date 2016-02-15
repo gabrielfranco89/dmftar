@@ -13,7 +13,7 @@ import sys
 import subprocess
 
 from dmftar.stdio import stdout, debug
-from dmftar import lib
+from dmftar.lib import make_cmd_arr
 
 CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
                    '-M -F $VOLUME_CHANGER $FORCE_LOCAL $TAR_OPTIONS')
@@ -55,14 +55,14 @@ def extract(arch, patterns=None):
     if arch.config.force_local:
         force_local = '--force-local'
 
-    cmd_arr = lib.make_cmd_arr(CMD_TAR_EXTRACT,
+    cmd_arr = make_cmd_arr(CMD_TAR_EXTRACT,
                            {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
                             '$FIRST_VOLUME': '%s' % vol,
                             '$FORCE_LOCAL': force_local,
                             '$TAR_OPTIONS': arch.config.tar_options,
                             '$VOLUME_CHANGER': arch.config.volume_changer})
-    if not patterns is None:
+    if patterns is not None:
         if len(patterns) > 0:
             cmd_arr.extend(patterns)
 

@@ -24,7 +24,7 @@ SUFFIX_TABLE = {
     'Z': 1000**7,
     'Y': 1000**8,
 
-    # binairy
+    # binary
     'KI': 1024,
     'MI': 1024**2,
     'GI': 1024**3,

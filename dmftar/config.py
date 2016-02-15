@@ -337,7 +337,8 @@ class Config(object):
             stdio.error('parameter %s is not set' % var)
             return False, False
 
-        if type(value) == type(True):
+        # pylint: disable=I0011,C0123
+        if type(value) is bool:
             # value already is a boolean
             return value, True
 
@@ -462,8 +463,8 @@ keep_cache = %s
         sys.stdout.flush()
         try:
             f = subprocess.Popen([self.tar_binary, '--version'], shell=False,
-                                  bufsize=4096, stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT).stdout
+                                 bufsize=4096, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT).stdout
         except OSError as err:
             error('%s: %s' % (self.tar_binary, err.strerror))
             sys.exit(-1)

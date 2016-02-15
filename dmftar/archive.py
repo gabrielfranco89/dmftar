@@ -50,7 +50,7 @@ class Archive(object):
 
         if 'TAR_SUBCOMMAND' in os.environ:
             self.tar_subcommand = os.environ['TAR_SUBCOMMAND']
-            if not self.tar_subcommand in ('-c', '-t', '-x', '-d'):
+            if self.tar_subcommand not in ('-c', '-t', '-x', '-d'):
                 debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
                 fatal('invalid value in TAR_SUBCOMMAND environment variable')
         debug('archive.tar_subcommand = %s' % self.tar_subcommand)
@@ -117,6 +117,11 @@ class Archive(object):
             if num > self.num_volumes:
                 return None
 
+        # pylint doesn't like that volume v may be both
+        # of type Volume or RemoteVolume
+        # But it's object-oriented programming;
+        # a RemoteVolume is also a Volume
+        # pylint: disable=I0011,R0204
         if local or self.remote is None:
             v = Volume(self)
         else:

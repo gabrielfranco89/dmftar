@@ -33,8 +33,7 @@ from dmftar.archive import Archive
 from dmftar.config import Config
 from dmftar.volume import Volume
 
-import dmftar.stdio
-dmftar.stdio.PROG = 'dmftar-server'
+stdio.PROG = 'dmftar-server'
 
 PROG = 'dmftar-server'
 VERSION = '0.1'
@@ -74,41 +73,56 @@ def init_cmd_table():
 
     global CMD_TABLE, CMD_LIST
 
-    CMD_TABLE = {}
-    CMD_TABLE['help'] = ServerCommand('help', cmd_help,
-        'help               Display this information')
-    CMD_TABLE['list'] = ServerCommand('list', cmd_list,
-        'list archive       List volumes in archive')
-    CMD_TABLE['list0'] = ServerCommand('list0', cmd_list0,
-        'list0 archive      List volumes in machine-readable format')
-    CMD_TABLE['exists'] = ServerCommand('exists', cmd_exists,
-        'exists archive     Check if archive directory exists')
-    CMD_TABLE['count'] = ServerCommand('count', cmd_count,
-        'count archive      Get volume count of archive')
-    CMD_TABLE['index'] = ServerCommand('index', cmd_index,
-        'index volume       Display volume index file')
-    CMD_TABLE['chksum'] = ServerCommand('chksum', cmd_chksum,
-        'chksum volume      Display volume checksum file')
-    CMD_TABLE['mkdir'] = ServerCommand('mkdir', cmd_mkdir,
-        'mkdir archive      Make archive directory')
-    CMD_TABLE['dmget'] = ServerCommand('dmget', cmd_dmget,
-        'dmget volume.tar   Request get volume from tape')
-    CMD_TABLE['dmput'] = ServerCommand('dmput', cmd_dmput,
-        'dmput volume.tar   Request put volume on tape')
-    CMD_TABLE['version'] = ServerCommand('version', cmd_version,
-        'version            Display version number')
-    CMD_TABLE['quit'] = ServerCommand('quit', cmd_quit,
-        'quit               Exit program')
+    # PEP-8 sucks balls for this kind of tables
+    t = {'help':
+         ServerCommand('help', cmd_help,
+                       'help               Display this information'),
+         'list':
+         ServerCommand('list', cmd_list,
+                       'list archive       List volumes in archive'),
+         'list0':
+         ServerCommand('list0', cmd_list0,
+                       ('list0 archive      '
+                        'List volumes in machine-readable format')),
+         'exists':
+         ServerCommand('exists', cmd_exists,
+                       ('exists archive     '
+                        'Check if archive directory exists')),
+         'count':
+         ServerCommand('count', cmd_count,
+                       'count archive      Get volume count of archive'),
+         'index':
+         ServerCommand('index', cmd_index,
+                       'index volume       Display volume index file'),
+         'chksum':
+         ServerCommand('chksum', cmd_chksum,
+                       'chksum volume      Display volume checksum file'),
+         'mkdir':
+         ServerCommand('mkdir', cmd_mkdir,
+                       'mkdir archive      Make archive directory'),
+         'dmget':
+         ServerCommand('dmget', cmd_dmget,
+                       'dmget volume.tar   Request get volume from tape'),
+         'dmput':
+         ServerCommand('dmput', cmd_dmput,
+                       'dmput volume.tar   Request put volume on tape'),
+         'version':
+         ServerCommand('version', cmd_version,
+                       'version            Display version number'),
+         'quit':
+         ServerCommand('quit', cmd_quit,
+                       'quit               Exit program')}
+    CMD_TABLE = t
 
     # only used to pretty-print help text
     CMD_LIST = ('help', 'list', 'list0', 'exists', 'count', 'index',
                 'chksum', 'mkdir', 'dmget', 'dmput', 'version', 'quit')
 
-    if len(CMD_TABLE) != len(CMD_LIST):
-        raise RuntimeError('bug: command missing somewhere')
+    # if this assert fails, there probably is a command missing
+    assert len(CMD_TABLE) == len(CMD_LIST)
 
 
-def _sigalarm_handler(signum, frame):
+def _sigalarm_handler(_signum, _frame):
     '''raises IOError on timeout'''
 
     raise IOError('timed out')
@@ -181,7 +195,7 @@ def server():
 
 ### command functions
 
-def cmd_help(arg):
+def cmd_help(_arg):
     '''display all commands'''
 
     for cmd in CMD_LIST:
@@ -283,14 +297,14 @@ def cmd_exists(archive):
     return True
 
 
-def cmd_version(arg):
+def cmd_version(_arg):
     '''print version number'''
 
     stdout(VERSION)
     return True
 
 
-def cmd_quit(arg):
+def cmd_quit(_arg):
     '''exit program'''
 
     sys.exit(0)

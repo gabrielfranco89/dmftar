@@ -16,6 +16,7 @@ QUIET = False
 DEBUG = False
 DEBUG_COLORS = True
 
+
 def stdout(msg):
     '''print message, if not quiet'''
 

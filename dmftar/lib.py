@@ -91,7 +91,7 @@ def search_path(cmd):
         return cmd
 
     # search the PATH environment variable
-    if not 'PATH' in os.environ:
+    if 'PATH' not in os.environ:
         return None
 
     env_path = os.environ['PATH']

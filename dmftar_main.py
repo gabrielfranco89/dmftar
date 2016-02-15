@@ -52,8 +52,8 @@ class Args(object):
     def short_usage(self):
         '''display short usage information'''
 
-        print (
-'''usage: %s -c    [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
+        print ('''usage: %s -c    [options] -f [[USER@]REMOTE:]DEST/ '''
+               '''[FILE|DIR ..]
 or:    %s -x    [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
 or:    %s -t|-d [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
 
@@ -270,7 +270,7 @@ Supported checksum algorithms are:''' %
                    PROG)
             return False
 
-        if self.archive_dir == None:
+        if self.archive_dir is None:
             print ("%s: no archive directory given (use option '-f')" %
                    PROG)
             return False
@@ -305,7 +305,7 @@ Supported checksum algorithms are:''' %
             debug('args.patterns = %s' % ' '.join(self.patterns))
 
         # check given patterns
-        if not self.patterns is None:
+        if self.patterns is not None:
             for pattern in self.patterns:
                 if pattern[0] == '-':
                     error("pattern can not start with a hyphen '-' character")

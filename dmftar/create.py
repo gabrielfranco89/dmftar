@@ -15,9 +15,10 @@ import subprocess
 
 from dmftar.stdio import stdout, error, debug, fatal, warning
 from dmftar.batch import Batch
+from dmftar.lib import make_cmd_arr
 from dmftar.tar_env import TarEnv
 from dmftar.volume import Volume
-from dmftar import lib, remote
+from dmftar import remote
 
 CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -p -f $FIRST_VOLUME '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
@@ -131,7 +132,7 @@ def run_tar_create(arch, patterns, vol):
     if tape_length <= 0:
         tape_length = 1
 
-    cmd_arr = lib.make_cmd_arr(CMD_TAR_CREATE,
+    cmd_arr = make_cmd_arr(CMD_TAR_CREATE,
                            {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
                             '$FIRST_VOLUME': '%s' % vol,
