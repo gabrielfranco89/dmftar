@@ -2,6 +2,7 @@ ISSUES
 * cache may leave files behind
 * cache-dir may be left behind;
 * should have a unique dot-dir, rename/move files when you wish to keep?
+* possible code duplication? Archive.getenv() => TarEnv
 
 
 TODO
