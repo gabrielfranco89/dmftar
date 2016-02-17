@@ -436,6 +436,9 @@ def main():
             success = arch.download()
         elif args.tar_subcommand == '--verify':
             success = arch.verify()
+            if success:
+                print 'OK'
+            #else: error message already printed
 
         # delete temp file (if any)
         conf.cleanup()
