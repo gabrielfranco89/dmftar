@@ -294,6 +294,10 @@ Supported checksum algorithms are:''' %
             warning('checksumming was disabled, ignoring')
             conf.checksumming = True
 
+        if not sys.stdout.isatty():
+            # turn off debug color codes
+            dmftar.stdio.DEBUG_COLORS = False
+
         return True
 
     def check_args(self, args):

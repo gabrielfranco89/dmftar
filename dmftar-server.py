@@ -595,6 +595,10 @@ def get_options():
         if opt == '--debug':
             stdio.DEBUG = True
 
+    if not sys.stdout.isatty():
+        # turn off debug color codes
+        stdio.DEBUG_COLORS = False
+
 
 
 if __name__ == '__main__':

@@ -128,6 +128,10 @@ def change_volume():
 
 if __name__ == '__main__':
 #    debug('start')
+    if not sys.stdout.isatty():
+        # turn off debug color codes
+        dmftar.stdio.DEBUG_COLORS = False
+
     if not change_volume():
         debug('end: error status')
         sys.exit(-1)
