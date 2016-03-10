@@ -592,7 +592,7 @@ def get_options():
             usage()
             sys.exit(1)
 
-        if opt == '--debug':
+        elif opt == '--debug':
             stdio.DEBUG = True
 
     if not sys.stdout.isatty():

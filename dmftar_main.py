@@ -123,29 +123,22 @@ Supported checksum algorithms are:''' %
                 self.usage()
                 sys.exit(1)
 
-            if opt == '--conf':
+            elif opt == '--conf':
                 cfg_filename = optarg
-                continue
 
-            if opt in ('-v', '--verbose'):
+            elif opt in ('-v', '--verbose'):
                 if not conf.set('verbose', True):
                     return False
 
-                continue
-
-            if opt in ('-q', '--quiet'):
+            elif opt in ('-q', '--quiet'):
                 if not conf.set('quiet', True):
                     return False
 
-                continue
-
-            if opt == '--debug':
+            elif opt == '--debug':
                 if not conf.set('debug', True):
                     return False
 
-                continue
-
-            if opt == '--version':
+            elif opt == '--version':
                 print '%s version %s' % (PROG, VERSION)
                 print 'Copyright 2014 SURFsara'
                 sys.exit(0)
@@ -158,9 +151,9 @@ Supported checksum algorithms are:''' %
         for opt, optarg in opts:
             if opt in ('-h', '--help', '--conf', '--version'):
                 # already handled by pre-parse phase
-                continue
+                pass
 
-            if opt in ('-c', '--create'):
+            elif opt in ('-c', '--create'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-c'
                 elif self.tar_subcommand != '-c':
@@ -168,9 +161,7 @@ Supported checksum algorithms are:''' %
                            PROG, opt, self.tar_subcommand)
                     return False
 
-                continue
-
-            if opt in ('-t', '--list'):
+            elif opt in ('-t', '--list'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-t'
                 elif self.tar_subcommand != '-t':
@@ -178,9 +169,7 @@ Supported checksum algorithms are:''' %
                            PROG, opt, self.tar_subcommand)
                     return False
 
-                continue
-
-            if opt in ('-x', '--extract'):
+            elif opt in ('-x', '--extract'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-x'
                 elif self.tar_subcommand != '-x':
@@ -188,9 +177,7 @@ Supported checksum algorithms are:''' %
                            PROG, opt, self.tar_subcommand)
                     return False
 
-                continue
-
-            if opt in ('-d', '--download'):
+            elif opt in ('-d', '--download'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-d'
                 elif self.tar_subcommand != '-d':
@@ -198,9 +185,7 @@ Supported checksum algorithms are:''' %
                            PROG, opt, self.tar_subcommand)
                     return False
 
-                continue
-
-            if opt in ('-V', '--verify'):
+            elif opt in ('-V', '--verify'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--verify'
                 elif self.tar_subcommand != '--verify':
@@ -208,72 +193,50 @@ Supported checksum algorithms are:''' %
                            PROG, opt, self.tar_subcommand)
                     return False
 
-                continue
-
-            if opt in ('-f', '--archive'):
+            elif opt in ('-f', '--archive'):
                 self.archive_dir = optarg
-                continue
 
-            if opt == '--force-local':
+            elif opt == '--force-local':
                 if not conf.set('force_local', True):
                     return False
 
                 self.force_local = True
-                continue
 
-            if opt in ('-o', '--options'):
+            elif opt in ('-o', '--options'):
                 if not conf.set('tar_options', optarg):
                     return False
 
-                continue
-
-            if opt in ('-L', '--tape-length'):
+            elif opt in ('-L', '--tape-length'):
                 if not conf.set('volume_size', optarg):
                     return False
 
-                continue
-
-            if opt == '--tar':
+            elif opt == '--tar':
                 if not conf.set('tar_binary', optarg):
                     return False
 
-                continue
-
-            if opt == '--checksum':
+            elif opt == '--checksum':
                 if not conf.set('algorithm', optarg):
                     return False
 
-                continue
-
-            if opt == '--no-checksum':
+            elif opt == '--no-checksum':
                 if not conf.set('checksumming', False):
                     return False
 
-                continue
-
-            if opt == '--keep-cache':
+            elif opt == '--keep-cache':
                 if not conf.set('keep_cache', True):
                     return False
 
-                continue
-
-            if opt in ('-v', '--verbose'):
+            elif opt in ('-v', '--verbose'):
                 if not conf.set('verbose', True):
                     return False
 
-                continue
-
-            if opt in ('-q', '--quiet'):
+            elif opt in ('-q', '--quiet'):
                 if not conf.set('quiet', True):
                     return False
 
-                continue
-
-            if opt == '--debug':
+            elif opt == '--debug':
                 if not conf.set('debug', True):
                     return False
-
-                continue
 
         # check that an action was given
         if self.tar_subcommand is None:
