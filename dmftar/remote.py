@@ -63,7 +63,12 @@ def command(remote_addr, cmd):
     output, _ = proc.communicate(input_str)
 
     # server greeted us with a line; strip it
-    arr = output.split('\n', 1)
+    arr = output.split('\n')
+
+    if stdio.DEBUG:
+        # filter out debug messages from server
+        arr = [x for x in arr if x[:2] != '% ']
+
     if len(arr) == 1:
         greeting = arr[0]
         output = ''
