@@ -12,6 +12,7 @@ import sys
 import subprocess
 
 from dmftar.stdio import stdout, error, fatal, debug
+from dmftar.filesystem import dmf_capable
 from dmftar import lib
 
 
@@ -235,6 +236,11 @@ class Batch(object):
             if filesize <= 0:
                 # This batch is empty
                 # do not run dmget, or else it would print an error message
+                return True
+
+            # is this file on a (r)DMF filesystem?
+            if not dmf_capable(filename):
+                # can not use dmget here
                 return True
 
             stdout('dmgetting batch #%d' % self.volnum)

@@ -10,6 +10,8 @@ import subprocess
 
 from dmftar.stdio import stdout, warning, error, debug
 from dmftar.checksum import Checksum
+from dmftar.filesystem import dmf_capable
+
 import dmftar.index
 
 
@@ -107,6 +109,11 @@ class Volume(object):
             # no dmput/dmget command found on this system
             return True
 
+        # is filename on a (r)DMF filesystem?
+        if not dmf_capable(filename):
+            # can not use dmput/dmget here
+            return True
+
         cmd_arr = cmd_putget.split()
         cmd_arr.append(filename)
 
@@ -145,6 +152,11 @@ class Volume(object):
 
         if self.archive.config.cmd_dmget is None:
             # no dmget command on this system
+            return True
+
+        # is volume_idx on a (r)DMF filesystem?
+        if not dmf_capable(volume_idx):
+            # can not use dmget here
             return True
 
         cmd_arr = self.archive.config.cmd_dmget.split()
