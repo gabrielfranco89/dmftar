@@ -88,9 +88,10 @@ def dmf_capable(path):
                 # DMF utils can be used
                 return True
 
-            if mountinfo.fstype == 'nfs':
-                debug('%s is an NFS filesystem' % mntpnt)
-                # assume rdmf can be used
+            if (mountinfo.fstype == 'nfs' and
+                    ':/cxfs/archive' in mountinfo.device):
+                debug('%s is an NFS mounted /cxfs/archive filesystem' % mntpnt)
+                # rdmf can be used
                 return True
 
             debug('%s is not DMF capable' % mntpnt)
