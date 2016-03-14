@@ -34,7 +34,7 @@ dmftar.stdio.PROG = 'dmftar'
 
 # set program name
 PROG = 'dmftar'
-VERSION = '0.6.3-beta'
+VERSION = '0.6.4-beta'
 
 
 class Args(object):
