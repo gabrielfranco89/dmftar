@@ -40,7 +40,7 @@ class Config(object):
                        '-o BatchMode=yes -p $QUIET --')
     DEFAULT_DMGET_OPTIONS = '-n -q'
     DEFAULT_DMPUT_OPTIONS = '-n'
-    DEFAULT_PIPE_CMD_DMGET_BATCH = '/usr/bin/xargs -0 /usr/bin/dmget -n -q'
+    DEFAULT_PIPE_CMD_DMGET_BATCH = '/usr/bin/xargs -0 $DMGET -n -q'
     DEFAULT_CMD_FIND_BATCH = '/usr/bin/find $SRCDIR -print0'
 
     def __init__(self):
@@ -60,6 +60,8 @@ class Config(object):
         self.cmd_rsh = Config.DEFAULT_CMD_RSH
         self.cmd_rcp = Config.DEFAULT_CMD_RCP
 
+        # FIXME dmget and dmput are detected in the PATH
+        # FIXME shouldn't we do this for _all_ commands?
         self.cmd_dmget = lib.search_path('dmget')
         if self.cmd_dmget is None:
             debug('cmd_dmget is None')

@@ -257,10 +257,12 @@ class Batch(object):
                 # the input to xargs are nul-terminated strings from
                 # the batch data file
 
-                cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
+                # substitute $DMGET in the pipe xargs command
+                cmd_dmget = self.config.cmd_dmget.split()[0]
+                cmd_xargs = lib.make_cmd_arr(self.config.pipe_cmd_dmget_batch,
+                                             {'$DMGET': cmd_dmget})
                 debug('running ' + ' '.join(cmd_xargs))
                 sys.stdout.flush()
-
                 try:
                     proc = subprocess.Popen(cmd_xargs, shell=False,
                                             stdin=subprocess.PIPE)
