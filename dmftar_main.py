@@ -1,6 +1,6 @@
 #! /usr/bin/env python
 #
-#   dmftar.py   WJ114
+#   dmftar_main.py   WJ114
 #   Copyright 2014 SURFsara
 #
 #   create:
