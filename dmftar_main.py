@@ -33,7 +33,8 @@ import dmftar.stdio
 dmftar.stdio.PROG = 'dmftar'
 
 # set program name
-PROG = 'dmftar'
+PROG = dmftar.stdio.PROG
+
 VERSION = '0.6.4-beta'
 
 

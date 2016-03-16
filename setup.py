@@ -9,8 +9,34 @@
 
 from distutils.core import setup
 
-from dmftar_main import VERSION
 
+def get_version_number(filename='dmftar_main.py'):
+    '''Returns version number as string'''
+
+    f = open(filename)
+    with f:
+        while True:
+            line = f.readline()
+            if not line:
+                break
+
+            line = line.strip()
+            if not line:
+                continue
+
+            arr = line.split()
+            if arr[0] == 'VERSION' and arr[1] == '=':
+                version = arr[2]
+                if version[0] == "'" or version[0] == '"':
+                    version = version[1:]
+                if version[-1] == "'" or version[-1] == '"':
+                    version = version[:-1]
+                return version
+
+    raise RuntimeError('VERSION not found in %s' % filename)
+
+
+VERSION = get_version_number()
 
 setup(name='dmftar',
       version=VERSION,
@@ -39,6 +65,7 @@ dmftar relies on GNU tar for its multi-volume feature.
       packages=['dmftar'],
       scripts=['scripts/dmftar', 'scripts/dmftar-server',
                'scripts/dmftar-volume-changer'],
-      data_files=[])
+      data_files=[('sbin', ['dmftar_main.py', 'dmftar-server.py',
+                            'dmftar-volume-changer.py'])])
 
 # EOB
