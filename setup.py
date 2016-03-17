@@ -11,6 +11,8 @@ import os
 import sys
 
 from distutils.core import setup
+from distutils.command.build_scripts import build_scripts
+from distutils.command.install import install as Install
 
 
 def get_version_number(filename='dmftar_main.py'):
@@ -46,8 +48,64 @@ if sys.prefix == '/usr':
 else:
     CONFDIR = os.path.join(sys.prefix, 'etc')
 
+INSTALL_PREFIX = None
+
+
+class MyInstall(Install):
+    '''install class'''
+
+    def run(self):
+        '''run the install'''
+
+        global INSTALL_PREFIX
+
+        INSTALL_PREFIX = self.prefix
+
+        # distutils has old-style classes; no super()
+        Install.run(self)
+
+
+
+class MyBuildScripts(build_scripts):
+    '''build scripts'''
+
+    def run(self):
+        '''run the build'''
+
+        # distutils has old-style classes; no super()
+        build_scripts.run(self)
+
+        # patch all scripts
+        for script in self.scripts:
+            script = os.path.basename(script)
+            self.patch_script(os.path.join(self.build_dir, script))
+
+    def patch_script(self, filename):
+        '''shell scripts contain fullpaths, that have to be patched'''
+
+        prefix = INSTALL_PREFIX
+        if not prefix:
+            prefix = '/usr'
+        prefix += os.sep
+
+        f = open(filename)
+        with f:
+            data = f.read()
+
+        data = data.replace('/usr/local/', prefix)
+
+        try:
+            f = open(filename, 'w+')
+            with f:
+                f.write(data)
+        except IOError as err:
+            print 'error: failed to write %s: %s' % (filename, err.strerror)
+            sys.exit(-1)
+
+
 
 setup(name='dmftar',
+      cmdclass={'install': MyInstall, 'build_scripts': MyBuildScripts},
       version=VERSION,
       description='dmftar DMF aware tar utility',
       long_description='''dmftar creates and extracts data archives.
