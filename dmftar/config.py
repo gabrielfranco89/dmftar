@@ -18,10 +18,7 @@ from dmftar.stdio import error, fatal, debug
 class Config(object):
     '''represents config parameters and options'''
 
-    if sys.prefix == '/usr':
-        DEFAULT_CONFIG = '/etc/dmftar.conf'
-    else:
-        DEFAULT_CONFIG = os.path.join(sys.prefix, 'etc/dmftar.conf')
+    DEFAULT_CONFIG = '/etc/dmftar.conf'
     DEFAULT_RC = '.dmftar.conf'
 
     KB = 1000
