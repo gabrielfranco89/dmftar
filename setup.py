@@ -7,6 +7,9 @@
 
 '''setup and install dmftar'''
 
+import os
+import sys
+
 from distutils.core import setup
 
 
@@ -38,6 +41,12 @@ def get_version_number(filename='dmftar_main.py'):
 
 VERSION = get_version_number()
 
+if sys.prefix == '/usr':
+    CONFDIR = '/etc'
+else:
+    CONFDIR = os.path.join(sys.prefix, 'etc')
+
+
 setup(name='dmftar',
       version=VERSION,
       description='dmftar DMF aware tar utility',
@@ -66,6 +75,7 @@ dmftar relies on GNU tar for its multi-volume feature.
       scripts=['scripts/dmftar', 'scripts/dmftar-server',
                'scripts/dmftar-volume-changer'],
       data_files=[('sbin', ['dmftar_main.py', 'dmftar-server.py',
-                            'dmftar-volume-changer.py'])])
+                            'dmftar-volume-changer.py']),
+                  (CONFDIR, ['dmftar.conf',])])
 
 # EOB

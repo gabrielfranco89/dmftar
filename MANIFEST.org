@@ -3,6 +3,7 @@ setup.py
 dmftar_main.py
 dmftar-server.py
 dmftar-volume-changer.py
+dmftar.conf
 dmftar/__init__.py
 dmftar/archive.py
 dmftar/batch.py
