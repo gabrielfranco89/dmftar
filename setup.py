@@ -12,6 +12,7 @@ import sys
 
 from distutils.core import setup
 from distutils.command.build_scripts import build_scripts
+from distutils.command.install_scripts import install_scripts
 from distutils.command.install import install as Install
 
 
@@ -60,25 +61,25 @@ class MyInstall(Install):
         global INSTALL_PREFIX
 
         INSTALL_PREFIX = self.prefix
+        print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
 
         # distutils has old-style classes; no super()
         Install.run(self)
 
 
 
-class MyBuildScripts(build_scripts):
-    '''build scripts'''
+class MyInstallScripts(install_scripts):
+    '''install scripts'''
 
     def run(self):
-        '''run the build'''
+        '''run the install'''
 
         # distutils has old-style classes; no super()
-        build_scripts.run(self)
+        install_scripts.run(self)
 
-        # patch all scripts
-        for script in self.scripts:
-            script = os.path.basename(script)
-            self.patch_script(os.path.join(self.build_dir, script))
+        # patch all installed scripts
+        for script in self.get_outputs():
+            self.patch_script(script)
 
     def patch_script(self, filename):
         '''shell scripts contain fullpaths, that have to be patched'''
@@ -86,13 +87,13 @@ class MyBuildScripts(build_scripts):
         prefix = INSTALL_PREFIX
         if not prefix:
             prefix = '/usr'
-        prefix += os.sep
 
         f = open(filename)
         with f:
             data = f.read()
 
-        data = data.replace('/usr/local/', prefix)
+        print 'TD patching %s: prefix ==' % filename, prefix
+        data = data.replace('PREFIX=/usr/local', 'PREFIX=' + prefix)
 
         try:
             f = open(filename, 'w+')
@@ -105,7 +106,7 @@ class MyBuildScripts(build_scripts):
 
 
 setup(name='dmftar',
-      cmdclass={'install': MyInstall, 'build_scripts': MyBuildScripts},
+      cmdclass={'install': MyInstall, 'install_scripts': MyInstallScripts},
       version=VERSION,
       description='dmftar DMF aware tar utility',
       long_description='''dmftar creates and extracts data archives.

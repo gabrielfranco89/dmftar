@@ -1,7 +1,8 @@
 #!/bin/bash
 
-PYTHONPATH=/usr/local/lib/python
+PREFIX=/usr/local
+PYTHONPATH=$PREFIX/lib/python
 export PYTHONPATH
 
-exec /usr/local/sbin/dmftar_main.py "$@"
+exec $PREFIX/sbin/dmftar_main.py "$@"
 

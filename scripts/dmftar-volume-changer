@@ -1,7 +1,8 @@
 #!/bin/bash
 
-PYTHONPATH=/usr/local/lib/python
+PREFIX=/usr/local
+PYTHONPATH=$PREFIX/lib/python
 export PYTHONPATH
 
-exec /usr/local/sbin/dmftar-volume-changer.py "$@"
+exec $PREFIX/sbin/dmftar-volume-changer.py "$@"
 
