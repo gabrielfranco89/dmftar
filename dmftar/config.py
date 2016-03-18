@@ -52,9 +52,7 @@ class Config(object):
         self.tar_binary = Config.DEFAULT_TAR_BINARY
         self.tar_options = ''
         self.volume_size = Config.DEFAULT_VOLUME_SIZE
-        # volume-changer should be found in same dir as main program
-        self.volume_changer = os.path.join(os.path.dirname(sys.argv[0]),
-                                           Config.DEFAULT_VOLUME_CHANGER)
+        self.volume_changer = lib.search_path(Config.DEFAULT_VOLUME_CHANGER)
         self.checksumming = True
         self.algorithm = Config.DEFAULT_ALGORITHM
         self.cmd_rsh = Config.DEFAULT_CMD_RSH
@@ -198,7 +196,7 @@ class Config(object):
         elif var == 'volume_size':
             size = 0
             if not val:
-                size = Config.DEFAULT_VOLUME_SIZE
+                size = lib.search_path(Config.DEFAULT_VOLUME_SIZE)
             else:
                 try:
                     size = bytesize.parse(val)
