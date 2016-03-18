@@ -11,7 +11,6 @@ import os
 import sys
 
 from distutils.core import setup
-from distutils.command.build_scripts import build_scripts
 from distutils.command.install_scripts import install_scripts
 from distutils.command.install import install as Install
 
@@ -61,7 +60,7 @@ class MyInstall(Install):
         global INSTALL_PREFIX
 
         INSTALL_PREFIX = self.prefix
-        print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
+#        print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
 
         # distutils has old-style classes; no super()
         Install.run(self)
@@ -92,7 +91,7 @@ class MyInstallScripts(install_scripts):
         with f:
             data = f.read()
 
-        print 'TD patching %s: prefix ==' % filename, prefix
+#        print 'TD patching %s: prefix ==' % filename, prefix
         data = data.replace('PREFIX=/usr/local', 'PREFIX=' + prefix)
 
         try:
