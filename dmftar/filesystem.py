@@ -10,31 +10,18 @@ import os
 from dmftar.stdio import error, debug
 
 
-# global cache of mount info
-MOUNTINFO = None
+# set([]) of device numbers of filesystems that are (r)DMF capable
+# use 'dmf_capable(filename)' to determine whether (r)DMF can be used
+DMF_CAPABLE = None
 
 
-class MountInfo(object):
-    '''represents mount info'''
-
-    def __init__(self, device, mountpoint=None, fstype=None, options=None):
-        '''initialize'''
-
-        self.device = device
-        self.mountpoint = mountpoint
-        self.fstype = fstype
-        if options is None:
-            self.options = []
-        else:
-            self.options = options
-
-
-def init():
+def _init():
     '''gather mount info'''
 
-    global MOUNTINFO
+    global DMF_CAPABLE
 
-    MOUNTINFO = {}
+    # set of device numbers
+    DMF_CAPABLE = set([])
 
     try:
         f = open('/etc/mtab')
@@ -59,46 +46,49 @@ def init():
             options = arr[3].split(',')
             debug('mountinfo: %s %s %s %s' % (device, mountpoint, fstype,
                                               arr[3]))
-            MOUNTINFO[mountpoint] = MountInfo(device, mountpoint, fstype,
-                                              options)
+            dmf_cap = False
+            if 'dmapi' in options:
+                debug('%s is mounted with dmapi' % mountpoint)
+                # DMF utils can be used
+                dmf_cap = True
+
+            if fstype == 'nfs' and ':/cxfs/archive' in device:
+                debug('%s is an NFS mounted /cxfs/archive filesystem' %
+                      mountpoint)
+                # rdmf can be used
+                dmf_cap = True
+
+            if dmf_cap:
+                # get the device number by stat()ing the mountpoint
+                # Note that we could also stat the device path
+                # and examine st_rdev
+                try:
+                    statbuf = os.stat(mountpoint)
+                except OSError as err:
+                    debug('stat(%s): %s' % (mountpoint, err.strerror))
+                else:
+                    debug('DMF_CAPABLE.add(%d)' % statbuf.st_dev)
+                    DMF_CAPABLE.add(statbuf.st_dev)
 
 
 def dmf_capable(path):
     '''Returns True if filesystem for path is (r)DMF capable'''
 
-    if MOUNTINFO is None:
-        init()
+    if DMF_CAPABLE is None:
+        _init()
 
-    path = os.path.realpath(path)
-    debug('realpath: %s' % path)
+    try:
+        statbuf = os.stat(path)
+    except OSError as err:
+        debug('stat(%s): %s' % (path, err.strerror))
+        debug('%s: False' % path)
+        return False
 
-    # sort mountpoints so that overmounts will work correctly
-    mountpoints = MOUNTINFO.keys()
-    mountpoints.sort(reverse=True)
-    for mntpnt in mountpoints:
-        leading = mntpnt
-        if leading[-1] != os.sep:
-            leading += os.sep
+    if statbuf.st_dev in DMF_CAPABLE:
+        debug('%s: True' % path)
+        return True
 
-        if path[:len(leading)] == leading:
-            # this is the filesystem mount
-            mountinfo = MOUNTINFO[mntpnt]
-            if 'dmapi' in mountinfo.options:
-                debug('%s is mounted with dmapi' % mntpnt)
-                # DMF utils can be used
-                return True
-
-            if (mountinfo.fstype == 'nfs' and
-                    ':/cxfs/archive' in mountinfo.device):
-                debug('%s is an NFS mounted /cxfs/archive filesystem' % mntpnt)
-                # rdmf can be used
-                return True
-
-            debug('%s is not DMF capable' % mntpnt)
-            return False
-
-    # not found?
-    debug('no mountpoint found for %s' % path)
+    debug('%s: False' % path)
     return False
 
 
