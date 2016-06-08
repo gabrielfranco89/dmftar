@@ -188,6 +188,10 @@ class Batch(object):
 
         with f:
             for line in self.filelist:
+                if not dmf_capable(line):
+                    # no need to run dmget for this file
+                    continue
+
                 # write nul-terminated filenames to file
                 f.write(line + '\x00')
 
