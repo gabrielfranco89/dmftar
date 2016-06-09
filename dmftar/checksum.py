@@ -74,7 +74,6 @@ class Checksum(object):
 
         return tuple(arr)
 
-
     def calc(self):
         '''Calculate checksum of file data
         Returns True on success, or False on error
