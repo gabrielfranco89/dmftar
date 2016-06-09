@@ -230,17 +230,16 @@ class Batch(object):
                 # it's OK, this is no hard error
                 return True
 
+            # batches may be empty if the files are not
+            # on a (r)DMF capable filesystem
             try:
                 filesize = os.path.getsize(filename)
-            except OSError:
-                # permission denied, or whatever
-                # just ignore; not a hard error
-                return True
-
-            if filesize <= 0:
-                # This batch is empty
-                # do not run dmget, or else it would print an error message
-                return True
+                if filesize <= 0:
+                    debug('batch #%d is empty; no files to dmget' %
+                          self.volnum)
+                    return True
+            except OSError as err:
+                debug('getsize(%s): %s' % (filename, err.strerror))
 
             # is this file on a (r)DMF filesystem?
             if not dmf_capable(filename):
@@ -248,17 +247,6 @@ class Batch(object):
                 return True
 
             stdout('dmgetting batch #%d' % self.volnum)
-
-            # batches may be empty if the files are not
-            # on a (r)DMF capable filesystem
-            try:
-                size = os.path.getsize(filename)
-                if size <= 0:
-                    debug('batch #%d is empty; no files to dmget' %
-                          self.volnum)
-                    return True
-            except OSError as err:
-                debug('getsize(%s): %s' % (filename, err.strerror))
 
             # open the batch data file
             try:
