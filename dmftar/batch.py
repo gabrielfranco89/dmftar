@@ -249,6 +249,17 @@ class Batch(object):
 
             stdout('dmgetting batch #%d' % self.volnum)
 
+            # batches may be empty if the files are not
+            # on a (r)DMF capable filesystem
+            try:
+                size = os.path.getsize(filename)
+                if size <= 0:
+                    debug('batch #%d is empty; no files to dmget' %
+                          self.volnum)
+                    return True
+            except OSError as err:
+                debug('getsize(%s): %s' % (filename, err.strerror))
+
             # open the batch data file
             try:
                 f = open(filename, 'rb')
