@@ -5,9 +5,10 @@
 
 '''file checksums'''
 
+import os
 import hashlib
 
-from dmftar.stdio import error, debug
+from dmftar.stdio import error, warning, debug
 
 
 class Checksum(object):
@@ -31,7 +32,8 @@ class Checksum(object):
     def __str__(self):
         '''Returns string object'''
 
-        return '%s %s %s' % (self.algorithm, self.sum, self.filename)
+        return '%s %s %s' % (self.algorithm, self.sum,
+                             os.path.basename(self.filename))
 
     def __eq__(self, other):
         '''Returns True if checksums match'''
@@ -146,9 +148,9 @@ class Checksum(object):
                 error('invalid checksum file format: %s' % checksum_file)
                 return False
 
-            if arr[2] != self.filename:
-                error('wrong filename in checksum file: %s' % checksum_file)
-                return False
+            logged_filename = os.path.basename(arr[2])
+            if logged_filename != os.path.basename(self.filename):
+                warning('wrong filename in checksum file: %s' % checksum_file)
 
             algorithm = arr[0]
             # check if the algorithm is known
