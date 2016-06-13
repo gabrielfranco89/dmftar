@@ -150,7 +150,7 @@ class Checksum(object):
 
             logged_filename = os.path.basename(arr[2])
             if logged_filename != os.path.basename(self.filename):
-                warning('wrong filename in checksum file: %s' % checksum_file)
+                warning('filename mismatch in checksum file: %s' % checksum_file)
 
             algorithm = arr[0]
             # check if the algorithm is known
