@@ -18,7 +18,7 @@ from dmftar.stdio import error, fatal, debug
 class Config(object):
     '''represents config parameters and options'''
 
-    DEFAULT_CONFIG = '/etc/dmftar.conf'
+    DEFAULT_CONFIG = '$PREFIX/etc/dmftar.conf'
     DEFAULT_RC = '.dmftar.conf'
 
     KB = 1000
@@ -42,6 +42,30 @@ class Config(object):
     DEFAULT_DMPUT_OPTIONS = '-n'
     DEFAULT_PIPE_CMD_DMGET_BATCH = '/usr/bin/xargs -0 $DMGET -n -q'
     DEFAULT_CMD_FIND_BATCH = '/usr/bin/find $SRCDIR -print0'
+
+    @staticmethod
+    def find_config():
+        '''set the default config file'''
+
+        # load system-wide config
+        # DEFAULT_CONFIG contains $PREFIX
+        # find out what the prefix is and substitute it
+        filename = Config.DEFAULT_CONFIG
+        prefix = os.path.abspath(os.path.dirname(sys.argv[0]))
+        arr = prefix.split(os.sep)
+        try:
+            # remove last path element (the 'sbin' directory)
+            arr.pop()
+        except IndexError:
+            prefix = ''
+        else:
+            prefix = os.sep.join(arr)
+            if prefix == '/usr':
+                prefix = ''
+
+        # it's a little ugly changing a default setting just like that
+        # but Python is a dynamic language, so we can
+        Config.DEFAULT_CONFIG = filename.replace('$PREFIX', prefix)
 
     def __init__(self):
         '''initialise instance'''
@@ -79,11 +103,13 @@ class Config(object):
 
         self.tmpfile = None
 
+        if '$PREFIX' in Config.DEFAULT_CONFIG:
+            Config.find_config();
+
     def load(self, filename=None, hard_fail=False):
         '''load config file'''
 
         if filename is None:
-            # load system-wide config
             if not self.load(Config.DEFAULT_CONFIG):
                 return False
 

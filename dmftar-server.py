@@ -602,6 +602,7 @@ def get_options():
 
 
 if __name__ == '__main__':
+    _ = Config()        # only to initialize the Config class
     get_options()
     init_cmd_table()
     if not server():
