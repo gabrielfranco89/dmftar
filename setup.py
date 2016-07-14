@@ -13,6 +13,7 @@ import sys
 from distutils.core import setup
 from distutils.command.install_scripts import install_scripts
 from distutils.command.install import install as Install
+from distutils.util import change_root, convert_path
 
 
 def get_version_number(filename='dmftar_main.py'):
@@ -43,27 +44,93 @@ def get_version_number(filename='dmftar_main.py'):
 
 VERSION = get_version_number()
 
-if sys.prefix == '/usr':
-    CONFDIR = '/etc'
-else:
-    CONFDIR = os.path.join(sys.prefix, 'etc')
-
 INSTALL_PREFIX = None
+INSTALL_LIB = None
 
 
 class MyInstall(Install):
     '''install class'''
 
+    def finalize_options(self):
+        '''set all options'''
+
+        global INSTALL_PREFIX, INSTALL_LIB
+
+        # distutils has old-style classes; no super()
+        Install.finalize_options(self)
+
+        INSTALL_PREFIX = self.prefix
+        INSTALL_LIB = self.install_libbase
+
+        # debug stuff
+        '''
+        print
+        print 'TD self.prefix ==', self.prefix
+        print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
+        print 'TD self.prefix ==', self.prefix
+        print 'TD self.exec_prefix ==', self.exec_prefix
+        print 'TD home ==', self.home
+        print 'TD root ==', self.root
+        print 'TD install_libbase ==', self.install_libbase
+        print 'TD install_lib ==', self.install_lib
+        print 'TD INSTALL_LIB ==', INSTALL_LIB
+        print 'TD build_base ==', self.build_base
+        print 'TD build_lib ==', self.build_lib
+        print 'TD self.record ==', self.record
+        print 'TD self.record_rpm ==', self.record_rpm
+        print
+        '''
+
     def run(self):
         '''run the install'''
 
-        global INSTALL_PREFIX
-
-        INSTALL_PREFIX = self.prefix
-#        print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
-
         # distutils has old-style classes; no super()
         Install.run(self)
+
+        if self.prefix == '/usr':
+            self.config_dir = '/etc'
+        else:
+            self.config_dir = os.path.join(self.prefix, 'etc')
+        self.config_dir = convert_path(self.config_dir)
+        if self.root is not None:
+            self.config_dir = change_root(self.root, self.config_dir)
+
+        # distutils has no normal way of installing config files
+        # so we do it like this
+        self.install_config(['dmftar.conf',])
+
+    def install_config(self, config_files):
+        '''install config files'''
+
+        # distutils is not good when it comes to config files
+        # So we install those like this
+
+        # self.config_dir may be under a buildroot
+        self.mkpath(self.config_dir)
+
+        # config_dir is the system installation path config dir
+        config_dir = os.path.join(self.prefix, 'etc')
+
+        for filename in config_files:
+            dest_filename = os.path.join(self.config_dir, filename)
+            self.copy_file(filename, dest_filename)
+
+            installed_filename = os.path.join(config_dir, filename)
+            self.append_record(installed_filename)
+
+    def append_record(self, filename):
+        '''register installed file
+        This is needed for packaging: eg. the %files section for rpmbuild
+        '''
+
+        if self.record is None or not self.record:
+            return
+
+        #print 'TD appending record to %s: %s' % (self.record, filename)
+
+        f = open(self.record, 'a+')
+        with f:
+            f.write(filename + '\n')
 
 
 
@@ -94,6 +161,9 @@ class MyInstallScripts(install_scripts):
 #        print 'TD patching %s: prefix ==' % filename, prefix
         data = data.replace('PREFIX=/usr/local', 'PREFIX=' + prefix)
 
+        if INSTALL_LIB is not None:
+            data = data.replace('PYTHONPATH=$PREFIX/lib/python',
+                                'PYTHONPATH=' + INSTALL_LIB)
         try:
             f = open(filename, 'w+')
             with f:
@@ -101,6 +171,7 @@ class MyInstallScripts(install_scripts):
         except IOError as err:
             print 'error: failed to write %s: %s' % (filename, err.strerror)
             sys.exit(-1)
+
 
 
 
@@ -133,7 +204,8 @@ dmftar relies on GNU tar for its multi-volume feature.
       scripts=['scripts/dmftar', 'scripts/dmftar-server',
                'scripts/dmftar-volume-changer'],
       data_files=[('sbin', ['dmftar_main.py', 'dmftar-server.py',
-                            'dmftar-volume-changer.py']),
-                  (CONFDIR, ['dmftar.conf',])])
+                            'dmftar-volume-changer.py']),])
+
+    # 'dmftar.conf' is copied by class MyInstall
 
 # EOB
