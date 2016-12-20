@@ -267,6 +267,21 @@ def glob(dirlist, patterns):
     return list(filtered)
 
 
+def cmd_help():
+    '''show help information'''
+
+    print '''
+You are running dmftar in interactive mode. This provides a
+shell-like environment which allows you to interactively browse
+dmftar archives. Available commands are:
+
+  help        Show this information
+  ls          Show directory listing
+  cd          Change directory
+  quit        Exit the dmftar shell
+'''
+
+
 def usage_cd():
     '''show usage for the 'cd' command'''
 
@@ -503,11 +518,20 @@ def interactive(archive):
         if cmd == 'quit':
             break
 
+        elif cmd in ('?', 'help'):
+            cmd_help()
+
         elif cmd == 'ls':
             cmd_ls(archive, dirlist, arr[1:])
 
         elif cmd == 'cd':
             dirlist = cmd_cd(archive, dirlist, arr[1:])
+
+        elif cmd == '..':
+            dirlist = cmd_cd(archive, dirlist, ['..',])
+
+        else:
+            error('%s: unknown command' % cmd)
 
 
 def terminal_size():
