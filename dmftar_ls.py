@@ -383,6 +383,7 @@ def usage_ls():
     print '''usage: ls [options] [pattern ...]
 options:
   -h, --help        Show this information
+  -l, --long        Use a long listing format
 '''
 
 
