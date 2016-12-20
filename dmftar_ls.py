@@ -323,6 +323,9 @@ def cmd_cd(archive, dirlist, argv):
             # any other arguments are bluntly ignored
             arg = args[0]
 
+            # strip trailing slash if any
+            arg = arg.rstrip('/')
+
             # do file globbing; filter names
             filtered = glob(dirlist, arg)
             if not filtered:
@@ -344,6 +347,9 @@ def change_dir(dirlist, name):
 
     if name is None:
         name = '/'
+    else:
+        # strip trailing slash if any
+        name = name.rstrip('/')
 
     if name == '/':
         DIRSTACK = []
