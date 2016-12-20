@@ -241,6 +241,81 @@ def get_cwd():
     return path
 
 
+def glob(dirlist, patterns):
+    '''filter dirlist by pattern
+    pattern may be a list of patterns or a single string
+    Returns filtered list
+    '''
+
+    if not patterns:
+        return dirlist
+
+    filtered = set([])
+    if type(patterns) is list:
+        for pattern in patterns:
+            for entry in dirlist:
+                if fnmatch.fnmatch(entry.name, pattern):
+                    filtered.add(entry)
+
+    elif type(patterns) is str:
+        for entry in dirlist:
+            if fnmatch.fnmatch(entry.name, patterns):
+                filtered.add(entry)
+    else:
+        raise RuntimeError('pattern is of an invalid type')
+
+    return list(filtered)
+
+
+def usage_cd():
+    '''show usage for the 'cd' command'''
+
+    print '''usage: cd [options] [DIRECTORY]
+options:
+  -h, --help        Show this information
+'''
+
+
+def cmd_cd(archive, dirlist, argv):
+    '''change directory command
+    Returns the new and updated directory listing
+    '''
+
+    if not argv:
+        arg = None
+    else:
+        try:
+            opts, args = getopt.getopt(argv, 'h', ['help'])
+        except getopt.GetoptError as err:
+            error('cd: %s' % err)
+            return dirlist
+
+        for opt, _optarg in opts:
+            if opt in ('-h', '--help'):
+                usage_cd()
+                return dirlist
+
+        if not args:
+            arg = None
+        else:
+            # for the 'cd' command, only the first argument matters
+            # any other arguments are bluntly ignored
+            arg = args[0]
+
+            # do file globbing; filter names
+            filtered = glob(dirlist, arg)
+            if not filtered:
+                print 'cd: %s: no such file or directory' % arg
+                return dirlist
+
+            arg = filtered[0].name
+
+    if change_dir(dirlist, arg):
+        dirlist = archive_listdir(archive)
+
+    return dirlist
+
+
 def change_dir(dirlist, name):
     '''enter the directory given by name'''
 
@@ -275,32 +350,6 @@ def change_dir(dirlist, name):
     return True
 
 
-def glob(dirlist, patterns):
-    '''filter dirlist by pattern
-    pattern may be a list of patterns or a single string
-    Returns filtered list
-    '''
-
-    if not patterns:
-        return dirlist
-
-    filtered = set([])
-    if type(patterns) is list:
-        for pattern in patterns:
-            for entry in dirlist:
-                if fnmatch.fnmatch(entry.name, pattern):
-                    filtered.add(entry)
-
-    elif type(patterns) is str:
-        for entry in dirlist:
-            if fnmatch.fnmatch(entry.name, patterns):
-                filtered.add(entry)
-    else:
-        raise RuntimeError('pattern is of an invalid type')
-
-    return list(filtered)
-
-
 def usage_ls():
     '''show usage for the 'ls' command'''
 
@@ -312,9 +361,6 @@ options:
 
 def cmd_ls(archive, dirlist, argv):
     '''show the listing'''
-
-    # TODO this is a sort listing
-    # TODO for a long listing, just read it directly from the index
 
     if argv:
         try:
@@ -340,6 +386,9 @@ def cmd_ls(archive, dirlist, argv):
 
     if not dirlist:
         return
+
+    # TODO this is a sort listing
+    # TODO for a long listing, just read it directly from the index
 
     # sort by name
     dirlist = sorted(dirlist, key=lambda x: x.name)
@@ -458,13 +507,7 @@ def interactive(archive):
             cmd_ls(archive, dirlist, arr[1:])
 
         elif cmd == 'cd':
-            if len(arr) == 1:
-                arg = None
-            else:
-                arg = arr[1]
-
-            if change_dir(dirlist, arg):
-                dirlist = archive_listdir(archive)
+            dirlist = cmd_cd(archive, dirlist, arr[1:])
 
 
 def terminal_size():
