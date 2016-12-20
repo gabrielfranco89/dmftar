@@ -1,0 +1,489 @@
+#! /usr/bin/env python
+#
+#   dmftar_ls.py    WJ116
+#
+#   Copyright SURFsara 2016
+#
+
+'''list command for dmftar archives'''
+
+import os
+import sys
+import getopt
+import shlex
+import struct
+import fcntl
+import termios
+import fnmatch
+
+from dmftar.stdio import stdout, stderr, warning, error, debug, fatal
+from dmftar.config import Config
+from dmftar.archive import Archive
+from dmftar.volume import Volume
+from dmftar.remotevolume import RemoteVolume
+
+DIRSTACK = []
+
+# note that TERM_WIDTH is detected at startup
+TERM_WIDTH = 80
+
+
+class DirEntry(object):
+    '''represents an entry in a dmftar index'''
+
+    def __init__(self, name, index_number, offset, isdir=False):
+        '''initialize'''
+
+        self.name = name
+        self.index = index_number
+        self.offset = offset
+        self.isdir = isdir
+
+    def __repr__(self):
+        '''returns string representation'''
+
+        name = self.name
+
+        if self.isdir:
+            isdir = 'DIR'
+            name += '/'
+        else:
+            isdir = '-'
+
+        return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset,
+                                            isdir)
+
+
+
+def startup():
+    '''startup code
+    Returns archive object
+    Exits on error
+    '''
+
+    global DIRSTACK
+
+    cfg = Config()
+    cfg.load()
+    cfg.require_gnu_tar()
+
+    # TD debug
+#    cfg.set('debug', True)
+
+    # put certain settings in environment for volume-changer
+    if not cfg.putenv():
+        sys.exit(-1)
+
+    # make archive object from command-line arguments
+    archive_dir = sys.argv[1]
+    arch = Archive(cfg, archive_dir)
+
+    # first find out how many volumes or index files there are
+    if not arch.count_volumes():
+        # error message already printed
+        sys.exit(1)
+
+    if arch.remote is not None:
+        error('can not work with remote volumes, sorry')
+        sys.exit(1)
+
+    # TODO dmget all volume index files?
+
+    # start in the toplevel dir: 'root'
+    DIRSTACK = [DirEntry('', 1, 0, True),]
+
+    return arch
+
+
+def archive_listdir(arch):
+    '''list directory
+    Returns list of DirEntry objects
+    '''
+
+    dirlist = []
+
+    try:
+        cwd = DIRSTACK[-1]
+    except IndexError:
+        cwd = DirEntry('', 1, 0, True)
+        DIRSTACK.append(cwd)
+    else:
+        # add '..' directory (if any)
+        try:
+            dotdot = DIRSTACK[-2]
+        except IndexError:
+            pass
+        else:
+            # add new entry with index+offset of that dotdot dir
+            dirlist.append(DirEntry('..', dotdot.index, dotdot.offset, True))
+
+    assert cwd.index > 0
+    assert cwd.index <= arch.num_volumes
+
+    path = get_cwd()
+    if path == '/':
+        path = ''
+
+    # dmget first volume.idx
+    vol = arch.volume_bynumber(cwd.index)
+
+# commented because dmget feels exceptionally slow for no good reason
+#    if not vol.dmget_idx():
+#        # error message already printed
+#        sys.exit(-1)
+
+    offset = cwd.offset
+    volnum = cwd.index
+    while volnum <= arch.num_volumes:
+        # get the index
+
+#        stdout('volume #%d' % volnum)
+        vol = arch.volume_bynumber(volnum)
+
+#        if volnum + 1 <= arch.num_volumes:
+#            # dmget the next volume.idx
+#            next_vol = arch.volume_bynumber(volnum + 1)
+#            if next_vol is not None:
+#                if not next_vol.dmget_idx():
+#                    # error message already printed
+#                    sys.exit(-1)
+
+        index_filename = '%s.idx' % vol
+        debug('index_filename == ' + index_filename)
+
+        arr = scan_index(volnum, index_filename, path, offset)
+        dirlist.extend(arr)
+
+        volnum += 1
+        offset = 0
+
+    return dirlist
+
+
+def scan_index(volnum, filename, path, offset):
+    '''scan a single index file for path
+    Returns pair: list of DirEntry objects
+    '''
+
+    dirlist = []
+
+    level = path.count('/') + 1
+    path_len = len(path)
+
+    try:
+        f = open(filename)
+        with f:
+            if offset:
+                f.seek(offset, os.SEEK_SET)
+
+            pos = 0
+            while True:
+                # we need to know the file pointer position at each line
+                # so use f.readline() rather than f.readlines() or f.read()
+                line = f.readline()
+                if not line:
+                    break
+
+                if line[0] == 'M':
+                    # multivolume header line
+                    # skip it
+                    continue
+
+                # strip line, but do not eat whitespace
+                line = line.strip('\r\n')
+                if not line:
+                    continue
+
+                isdir = (line[-1] == '/')
+                dirlevel = line.count('/')
+                if isdir:
+                    # has an extra slash; don't count
+                    dirlevel -= 1
+
+                if ((dirlevel == level and not isdir) or
+                        (dirlevel == level and isdir)):
+                    # FIXME what if filename contains whitespace?
+                    # FIXME write a better split() function
+                    arr = line.split()
+                    if len(arr) < 6:
+                        error('%s: invalid file format' % filename)
+                        continue
+
+                    member = arr[-1]
+                    if member[:path_len] != path:
+                        break
+
+                    if isdir:
+                        # strip trailing slash
+                        member = member[:-1]
+
+                    name = os.path.basename(member)
+                    entry = DirEntry(name, volnum, pos, isdir)
+                    dirlist.append(entry)
+
+                pos = f.tell()
+
+    except IOError as err:
+        error('failed to read index %s: %s' % (filename, err))
+        # well, this is rather fatal
+        sys.exit(-1)
+
+    return dirlist
+
+
+def get_cwd():
+    '''returns current fullpath'''
+
+    # construct cwd from DIRSTACK
+    path = '/'.join([x.name for x in DIRSTACK]) + '/'
+    if path[0] == '/':
+        path = path[1:]
+    return path
+
+
+def change_dir(dirlist, name):
+    '''enter the directory given by name'''
+
+    global DIRSTACK
+
+    if name is None:
+        name = '/'
+
+    if name == '/':
+        DIRSTACK = []
+
+    elif name == '..':
+        try:
+            entry = DIRSTACK.pop()
+        except IndexError:
+            # pop from empty stack
+            return True
+
+    else:
+        # directory by name
+        entry = next(x for x in dirlist if x.name == name)
+        if entry is None:
+            error('%s: no such directory' % name)
+            return False
+
+        if not entry.isdir:
+            error('%s: not a directory' % name)
+            return False
+
+        DIRSTACK.append(entry)
+
+    return True
+
+
+def glob(dirlist, patterns):
+    '''filter dirlist by pattern
+    pattern may be a list of patterns or a single string
+    Returns filtered list
+    '''
+
+    if not patterns:
+        return dirlist
+
+    filtered = set([])
+    if type(patterns) is list:
+        for pattern in patterns:
+            for entry in dirlist:
+                if fnmatch.fnmatch(entry.name, pattern):
+                    filtered.add(entry)
+
+    elif type(patterns) is str:
+        for entry in dirlist:
+            if fnmatch.fnmatch(entry.name, patterns):
+                filtered.add(entry)
+    else:
+        raise RuntimeError('pattern is of an invalid type')
+
+    return list(filtered)
+
+
+def usage_ls():
+    '''show usage for the 'ls' command'''
+
+    print '''usage: ls [options] [pattern ...]
+options:
+  -h, --help        Show this information
+'''
+
+
+def cmd_ls(archive, dirlist, argv):
+    '''show the listing'''
+
+    # TODO this is a sort listing
+    # TODO for a long listing, just read it directly from the index
+
+    if argv:
+        try:
+            opts, args = getopt.getopt(argv, 'h', ['help'])
+        except getopt.GetoptError as err:
+            error('ls: %s' % err)
+            return
+
+        for opt, _optarg in opts:
+            if opt in ('-h', '--help'):
+                usage_ls()
+                return
+    else:
+        args = []
+
+    if args:
+        # do file globbing; filter names
+        dirlist = glob(dirlist, args)
+        if not dirlist:
+            for pattern in args:
+                print 'ls: %s: no such file or directory' % pattern
+            return
+
+    if not dirlist:
+        return
+
+    # sort by name
+    dirlist = sorted(dirlist, key=lambda x: x.name)
+
+    # Note: this is nearly the same as listdir_files_short() in dmls.py
+    # in cdi-rdmf-utils
+
+    # list with variable width columns
+    num_cols, column_widths = calculate_columns(dirlist)
+    num_rows = len(dirlist) / num_cols
+    if len(dirlist) % num_cols > 0:
+        num_rows += 1
+
+    debug('num_cols == %d  num_rows == %d' % (num_cols, num_rows))
+
+    # list vertically sorted columns
+    for row in xrange(num_rows):
+        idx = row
+        col = 0
+        while col < num_cols:
+            name = dirlist[idx].name
+            if dirlist[idx].isdir:
+                name += '/'
+            width = min(column_widths[col], TERM_WIDTH - 1)
+
+            sys.stdout.write('%-*s' % (width, name))
+
+            idx += num_rows
+            if idx >= len(dirlist):
+                break
+            col += 1
+
+        sys.stdout.write('\n')
+
+
+def calculate_columns(files):
+    '''calculate optimal number of columns
+    Returns number of columns, list of column widths
+    '''
+
+    # Note: this is nearly the same as in dmls.py
+    # in cdi-rdmf-utils
+
+    max_cols = min(TERM_WIDTH / 3, len(files))
+    debug('calculate_columns(): max_cols == %d' % max_cols)
+
+    line_len = [0 for _ in xrange(max_cols)]
+    col_arr = [[0 for _z in xrange(max_cols)] \
+               for _ in xrange(max_cols)]
+    valid_len = [True for _ in xrange(max_cols)]
+
+    fn = 0
+    for entry in files:
+        name_len = len(entry.name)
+        if entry.isdir:
+            # append slash (virtually)
+            name_len += 1
+
+        for col in xrange(max_cols):
+            if valid_len[col]:
+                # idx is placement, in which column
+                # the file appears on screen
+                idx = fn / ((len(files) + col) / (col + 1))
+
+                display_len = name_len
+                if idx != col:
+                    display_len += 2
+
+                if col_arr[col][idx] < display_len:
+                    line_len[col] += (display_len - col_arr[col][idx])
+                    col_arr[col][idx] = display_len
+                    valid_len[col] = line_len[col] < TERM_WIDTH
+        fn += 1
+
+    # for xrange() exits too soon; use a while loop
+    col = max_cols - 1
+    while col >= 0:
+        if valid_len[col]:
+            debug('calculate_columns(): return %d, %s' % (col + 1,
+                                                          str(col_arr[col])))
+            return col + 1, col_arr[col]
+        col -= 1
+
+    # this line is never reached
+    debug('calculate_columns(): never reached! return 1, %s' %
+          str(col_arr[0]))
+    return 1, col_arr[0]
+
+
+def interactive(archive):
+    '''do interactive shell'''
+
+    dirlist = archive_listdir(archive)
+
+    while True:
+        prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
+        sys.stdout.write(prompt)
+        sys.stdout.flush()
+
+        line = sys.stdin.readline()
+        if not line:
+            print
+            break
+
+        line = line.strip()
+        if not line:
+            continue
+
+        arr = shlex.split(line)
+        cmd = arr[0]
+
+        if cmd == 'quit':
+            break
+
+        elif cmd == 'ls':
+            cmd_ls(archive, dirlist, arr[1:])
+
+        elif cmd == 'cd':
+            if len(arr) == 1:
+                arg = None
+            else:
+                arg = arr[1]
+
+            if change_dir(dirlist, arg):
+                dirlist = archive_listdir(archive)
+
+
+def terminal_size():
+    '''Returns pair: width, height of terminal window'''
+
+    if not os.isatty(0):
+        return 80, 25
+
+    params = struct.pack('HHHH', 0, 0, 0, 0)
+    size_struct = fcntl.ioctl(0, termios.TIOCGWINSZ, params)
+    h, w, _, _ = struct.unpack('HHHH', size_struct)
+    debug('terminal_size(): width == %d  height == %d' % (w, h))
+    return w, h
+
+
+
+if __name__ == '__main__':
+    archive_ = startup()
+    TERM_WIDTH, _height = terminal_size()
+    interactive(archive_)
+
+# EOB
