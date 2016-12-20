@@ -39,6 +39,12 @@ class DirEntry(object):
         self.offset = offset
         self.isdir = isdir
 
+    def __eq__(self, other):
+        '''Returns True if objects are equal'''
+
+        return (self.name == other.name and self.index == other.index and
+                self.offset == other.offset and self.isdir == other.isdir)
+
     def __repr__(self):
         '''returns string representation'''
 
@@ -377,9 +383,11 @@ options:
 def cmd_ls(archive, dirlist, argv):
     '''show the listing'''
 
+    opt_long = False
+
     if argv:
         try:
-            opts, args = getopt.getopt(argv, 'h', ['help'])
+            opts, args = getopt.getopt(argv, 'hl', ['help', 'long'])
         except getopt.GetoptError as err:
             error('ls: %s' % err)
             return
@@ -388,6 +396,10 @@ def cmd_ls(archive, dirlist, argv):
             if opt in ('-h', '--help'):
                 usage_ls()
                 return
+
+            elif opt in ('-l', '--long'):
+                opt_long = True
+
     else:
         args = []
 
@@ -400,13 +412,16 @@ def cmd_ls(archive, dirlist, argv):
             return
 
     if not dirlist:
+        debug('#1 returning')
         return
-
-    # TODO this is a sort listing
-    # TODO for a long listing, just read it directly from the index
 
     # sort by name
     dirlist = sorted(dirlist, key=lambda x: x.name)
+
+    if opt_long:
+        debug('calling cmd_ls_long()')
+        cmd_ls_long(archive, dirlist)
+        return
 
     # Note: this is nearly the same as listdir_files_short() in dmls.py
     # in cdi-rdmf-utils
@@ -491,6 +506,124 @@ def calculate_columns(files):
     debug('calculate_columns(): never reached! return 1, %s' %
           str(col_arr[0]))
     return 1, col_arr[0]
+
+
+def cmd_ls_long(archive, dirlist):
+    '''show a 'long' directory listing for 'ls -l' '''
+
+    # list the current dir; read long info from the index
+    # dirlist is a filtered list of all entries that we want to see
+
+    if not dirlist:
+        debug('#2 returning')
+        return
+
+    try:
+        cwd = DIRSTACK[-1]
+    except IndexError:
+        cwd = DirEntry('', 1, 0, True)
+
+    volnum = cwd.index
+    vol = archive.volume_bynumber(volnum)
+    filename = '%s.idx' % vol
+    offset = cwd.offset
+
+    path = get_cwd()
+    level = path.count('/') + 1
+    path_len = len(path)
+
+    # FIXME add a '..' dir?
+    out = []
+    def display_output(out):
+        '''local function; display output'''
+
+        # sort by name
+        out = sorted(out, key=lambda x: x[5])
+
+        w_size = max([len(x[2]) for x in out]) + 2
+        if w_size < 7:
+            w_size = 7
+        for mode, owner, size, date, mtime, name in out:
+            print '%s %s %*s %s %s %s' % (mode, owner, w_size, size,
+                                          date, mtime, name)
+
+    # Note: the next part of code is much the same as
+    # the scan_index() function (see above)
+    try:
+        f = open(filename)
+        with f:
+            if offset:
+                f.seek(offset, os.SEEK_SET)
+
+            pos = 0
+            while True:
+                # we need to know the file pointer position at each line
+                # so use f.readline() rather than f.readlines() or f.read()
+                line = f.readline()
+                if not line:
+                    break
+
+                if line[0] == 'M':
+                    # multivolume header line
+                    # skip it
+                    continue
+
+                # strip line, but do not eat whitespace
+                line = line.strip('\r\n')
+                if not line:
+                    continue
+
+                isdir = (line[-1] == '/')
+                dirlevel = line.count('/')
+                if isdir:
+                    # has an extra slash; don't count
+                    dirlevel -= 1
+
+                if ((dirlevel == level and not isdir) or
+                        (dirlevel == level and isdir)):
+                    # FIXME what if filename contains whitespace?
+                    # FIXME write a better split() function
+                    arr = line.split()
+                    if len(arr) < 6:
+                        error('%s: invalid file format' % filename)
+                        continue
+
+                    member = arr[-1]
+                    if member[:path_len] != path:
+                        break
+
+                    if isdir:
+                        # strip trailing slash
+                        member = member[:-1]
+
+                    name = os.path.basename(member)
+                    entry = DirEntry(name, volnum, pos, isdir)
+                    if not dirlist or entry in dirlist:
+                        # we want to see this entry listed
+                        mode = arr[0]
+                        owner = arr[1]
+                        size = arr[2]
+                        date = arr[3]
+                        mtime = arr[4]
+                        if entry.isdir:
+                            name += '/'
+                        tup = (mode, owner, size, date, mtime, name)
+                        out.append(tup)
+
+                pos = f.tell()
+
+    except IOError as err:
+        # awww, we have an error
+        # show what we have so far
+        display_output(out)
+        print
+
+        error('failed to read index %s: %s' % (filename, err))
+        # well, this is rather fatal
+        sys.exit(-1)
+
+    display_output(out)
+    return dirlist
 
 
 def interactive(archive):
