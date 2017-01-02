@@ -80,7 +80,7 @@ class Completer(object):
                 self.matches = self.filelist[:]
 
         try:
-            return self.filelist[state]
+            return self.matches[state]
         except IndexError:
             return None
 
@@ -95,11 +95,10 @@ def startup():
     global DIRSTACK
 
     cfg = Config()
-    cfg.load()
-    cfg.require_gnu_tar()
-
     # TD debug
 #    cfg.set('debug', True)
+    cfg.load()
+    cfg.require_gnu_tar()
 
     # put certain settings in environment for volume-changer
     if not cfg.putenv():
@@ -661,11 +660,10 @@ def cmd_ls_long(archive, dirlist):
 def interactive(archive):
     '''do interactive shell'''
 
-    readline.parse_and_bind('tab: complete')
-
     dirlist = archive_listdir(archive)
     filenames = [x.name for x in dirlist]
     readline.set_completer(Completer(filenames).complete)
+    readline.parse_and_bind('tab: complete')
 
     while True:
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
@@ -694,11 +692,13 @@ def interactive(archive):
             dirlist = cmd_cd(archive, dirlist, arr[1:])
             filenames = [x.name for x in dirlist]
             readline.set_completer(Completer(filenames).complete)
+            readline.parse_and_bind('tab: complete')
 
         elif cmd == '..':
             dirlist = cmd_cd(archive, dirlist, ['..',])
             filenames = [x.name for x in dirlist]
             readline.set_completer(Completer(filenames).complete)
+            readline.parse_and_bind('tab: complete')
 
         else:
             error('%s: unknown command' % cmd)
