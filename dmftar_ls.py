@@ -15,12 +15,11 @@ import struct
 import fcntl
 import termios
 import fnmatch
+import readline
 
-from dmftar.stdio import stdout, stderr, warning, error, debug, fatal
+from dmftar.stdio import error, debug
 from dmftar.config import Config
 from dmftar.archive import Archive
-from dmftar.volume import Volume
-from dmftar.remotevolume import RemoteVolume
 
 DIRSTACK = []
 
@@ -58,6 +57,32 @@ class DirEntry(object):
 
         return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset,
                                             isdir)
+
+class Completer(object):
+    '''GNU readline tab-completion'''
+
+    def __init__(self, filelist):
+        '''initialize instance'''
+
+        self.filelist = filelist
+        self.matches = []
+
+    def complete(self, text, state):
+        '''complete given text'''
+
+        if state == 0:
+            # first time
+            if text:
+                self.matches = [x for x in self.filelist
+                                if x.startswith(text)]
+            else:
+                # copy the entire list
+                self.matches = self.filelist[:]
+
+        try:
+            return self.filelist[state]
+        except IndexError:
+            return None
 
 
 
@@ -257,13 +282,13 @@ def glob(dirlist, patterns):
         return dirlist
 
     filtered = set([])
-    if type(patterns) is list:
+    if isinstance(patterns, list):
         for pattern in patterns:
             for entry in dirlist:
                 if fnmatch.fnmatch(entry.name, pattern):
                     filtered.add(entry)
 
-    elif type(patterns) is str:
+    elif isinstance(patterns, str):
         for entry in dirlist:
             if fnmatch.fnmatch(entry.name, patterns):
                 filtered.add(entry)
@@ -636,14 +661,15 @@ def cmd_ls_long(archive, dirlist):
 def interactive(archive):
     '''do interactive shell'''
 
+    readline.parse_and_bind('tab: complete')
+
     dirlist = archive_listdir(archive)
+    filenames = [x.name for x in dirlist]
+    readline.set_completer(Completer(filenames).complete)
 
     while True:
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
-        sys.stdout.write(prompt)
-        sys.stdout.flush()
-
-        line = sys.stdin.readline()
+        line = raw_input(prompt)
         if not line:
             print
             break
@@ -666,9 +692,13 @@ def interactive(archive):
 
         elif cmd == 'cd':
             dirlist = cmd_cd(archive, dirlist, arr[1:])
+            filenames = [x.name for x in dirlist]
+            readline.set_completer(Completer(filenames).complete)
 
         elif cmd == '..':
             dirlist = cmd_cd(archive, dirlist, ['..',])
+            filenames = [x.name for x in dirlist]
+            readline.set_completer(Completer(filenames).complete)
 
         else:
             error('%s: unknown command' % cmd)
