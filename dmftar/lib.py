@@ -45,6 +45,7 @@ def make_cmd_arr(cmd, symbols):
     for part in cmd.split():
         for symbol in symbols:
             if symbol in part:
+                assert symbols[symbol] is not None
                 part = part.replace(symbol, symbols[symbol])
 
         if not part:

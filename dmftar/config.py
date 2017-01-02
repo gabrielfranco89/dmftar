@@ -77,6 +77,8 @@ class Config(object):
         self.tar_options = ''
         self.volume_size = Config.DEFAULT_VOLUME_SIZE
         self.volume_changer = lib.search_path(Config.DEFAULT_VOLUME_CHANGER)
+        if self.volume_changer is None:
+            self.volume_changer = Config.DEFAULT_VOLUME_CHANGER
         self.checksumming = True
         self.algorithm = Config.DEFAULT_ALGORITHM
         self.cmd_rsh = Config.DEFAULT_CMD_RSH
@@ -104,7 +106,7 @@ class Config(object):
         self.tmpfile = None
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
-            Config.find_config();
+            Config.find_config()
 
     def load(self, filename=None, hard_fail=False):
         '''load config file'''
