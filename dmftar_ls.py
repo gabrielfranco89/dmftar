@@ -350,9 +350,9 @@ dmftar archives. Available commands are:
 def usage_cd():
     '''show usage for the 'cd' command'''
 
-    print '''usage: cd [options] [DIRECTORY]
-options:
-  -h, --help        Show this information
+    print '''usage: cd [DIRECTORY]
+
+Changes the current directory.
 '''
 
 
