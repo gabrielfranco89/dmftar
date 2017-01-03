@@ -26,6 +26,9 @@ DIRSTACK = []
 # note that TERM_WIDTH is detected at startup
 TERM_WIDTH = 80
 
+# dict {path:[filenames, ..],} of files to extract
+EXTRACT = {}
+
 
 class DirEntry(object):
     '''represents an entry in a dmftar index'''
@@ -454,6 +457,8 @@ def cmd_ls(archive, dirlist, argv):
         cmd_ls_long(archive, dirlist)
         return
 
+    # TODO show files marked for extraction
+
     # Note: this is nearly the same as listdir_files_short() in dmls.py
     # in cdi-rdmf-utils
 
@@ -563,6 +568,8 @@ def cmd_ls_long(archive, dirlist):
     level = path.count('/') + 1
     path_len = len(path)
 
+    # TODO show files marked for extraction
+
     # FIXME add a '..' dir?
     out = []
     def display_output(out):
@@ -657,6 +664,89 @@ def cmd_ls_long(archive, dirlist):
     return dirlist
 
 
+def usage_add():
+    '''show usage for the 'add' command'''
+
+    print '''usage: add [pattern ...]
+
+Adds file(s) or dir(s) to an internal list of entries to extract
+from the dmftar archive. A file globbing pattern (with wildcards
+such as '*' and '?') may be given.
+
+Related commands:
+  remove        Remove entries from extraction list
+  show          Display the extraction list
+  extract       Extract selected files and directories
+'''
+
+
+def cmd_add(dirlist, argv):
+    '''add file(s) or dir(s) to list of files to extract'''
+
+    if argv:
+        try:
+            opts, args = getopt.getopt(argv, 'h', ['help'])
+        except getopt.GetoptError as err:
+            error('add: %s' % err)
+            return
+
+        for opt, _optarg in opts:
+            if opt in ('-h', '--help'):
+                usage_add()
+                return
+
+    else:
+        args = []
+
+    if not args:
+        print 'usage: add [-h] [pattern ...]'
+        return
+
+    # do file globbing; filter names
+    dirlist = glob(dirlist, args)
+    if not dirlist:
+        for pattern in args:
+            print 'add: %s: no such file or directory' % pattern
+        return
+
+    # add files to extraction list
+    # Note: at this point we do know what volume the files are in,
+    # but the extraction list doesn't care about that; it only wants
+    # a list of filenames
+
+    path = get_cwd()
+
+    # extraction list is a dict by directory (path)
+    # each dict member is a list of dir entries (only names)
+    try:
+        arr = EXTRACT[path]
+    except KeyError:
+        arr = []
+        EXTRACT[path] = arr
+    arr.extend([x.name for x in dirlist])
+
+
+def cmd_remove(dirlist, argv):
+    '''remove entries from extraction list'''
+
+    # TODO implement cmd_remove()
+    pass
+
+
+def cmd_show(argv):
+    '''show extraction list'''
+
+    # TODO implement cmd_show()
+    pass
+
+
+def cmd_extract(argv):
+    '''extract extraction list'''
+
+    # TODO implement cmd_extract()
+    pass
+
+
 def interactive(archive):
     '''do interactive shell'''
 
@@ -699,6 +789,18 @@ def interactive(archive):
             filenames = [x.name for x in dirlist]
             readline.set_completer(Completer(filenames).complete)
             readline.parse_and_bind('tab: complete')
+
+        elif cmd == 'add':
+            cmd_add(dirlist, arr[1:])
+
+        elif cmd == 'remove':
+            cmd_remove(dirlist, arr[1:])
+
+        elif cmd == 'show':
+            cmd_show(arr[1:])
+
+        elif cmd == 'extract':
+            cmd_extract(arr[1:])
 
         else:
             error('%s: unknown command' % cmd)
