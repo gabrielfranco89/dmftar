@@ -58,8 +58,7 @@ def extract(arch, patterns=None):
         force_local = ''
 
     if arch.config.from_file:
-        from_file = ('--no-unquote --null --files-from=%s' %
-                     arch.config.from_file)
+        from_file = '--files-from=' + arch.config.from_file
     else:
         from_file = ''
 
@@ -71,6 +70,12 @@ def extract(arch, patterns=None):
                             '$FROM_FILE': from_file,
                             '$TAR_OPTIONS': arch.config.tar_options,
                             '$VOLUME_CHANGER': arch.config.volume_changer})
+    if from_file:
+        # also pass these options when --files-from= is used
+        # they must come before --files-from=
+        cmd_arr.insert(1, '--no-unquote')
+        cmd_arr.insert(2, '--null')
+
     if patterns is not None:
         if len(patterns) > 0:
             cmd_arr.extend(patterns)
