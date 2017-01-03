@@ -490,7 +490,12 @@ def cmd_ls(archive, dirlist, argv):
         cmd_ls_long(archive, dirlist)
         return
 
-    # TODO show files marked for extraction
+    # files marked for extraction in this dir
+    cwd = get_cwd()
+    try:
+        extract = set(EXTRACT[cwd + '/'])
+    except KeyError:
+        extract = set([])
 
     # Note: this is nearly the same as listdir_files_short() in dmls.py
     # in cdi-rdmf-utils
@@ -509,10 +514,14 @@ def cmd_ls(archive, dirlist, argv):
         col = 0
         while col < num_cols:
             name = dirlist[idx].name
+            if name in extract:
+                name = '*' + name
+            else:
+                name = ' ' + name
             if dirlist[idx].isdir:
                 name += '/'
-            width = min(column_widths[col], TERM_WIDTH - 1)
 
+            width = min(column_widths[col], TERM_WIDTH - 1)
             sys.stdout.write('%-*s' % (width, name))
 
             idx += num_rows
@@ -541,7 +550,8 @@ def calculate_columns(files):
 
     fn = 0
     for entry in files:
-        name_len = len(entry.name)
+        # length + 1 because file may be marked with '*'
+        name_len = len(entry.name) + 1
         if entry.isdir:
             # append slash (virtually)
             name_len += 1
@@ -601,7 +611,11 @@ def cmd_ls_long(archive, dirlist):
     level = path.count('/') + 1
     path_len = len(path)
 
-    # TODO show files marked for extraction
+    # files marked for extraction in this dir
+    try:
+        extract = set(EXTRACT[path + '/'])
+    except KeyError:
+        extract = set([])
 
     # FIXME add a '..' dir?
     out = []
@@ -609,14 +623,14 @@ def cmd_ls_long(archive, dirlist):
         '''local function; display output'''
 
         # sort by name
-        out = sorted(out, key=lambda x: x[5])
+        out = sorted(out, key=lambda x: x[6])
 
         w_size = max([len(x[2]) for x in out]) + 2
         if w_size < 7:
             w_size = 7
-        for mode, owner, size, date, mtime, name in out:
-            print '%s %s %*s %s %s %s' % (mode, owner, w_size, size,
-                                          date, mtime, name)
+        for mode, owner, size, date, mtime, marked, name in out:
+            print '%s %s %*s %s %s %s%s' % (mode, owner, w_size, size,
+                                            date, mtime, marked, name)
 
     # Note: the next part of code is much the same as
     # the scan_index() function (see above)
@@ -676,9 +690,15 @@ def cmd_ls_long(archive, dirlist):
                         size = arr[2]
                         date = arr[3]
                         mtime = arr[4]
+
+                        if name in extract:
+                            marked = '*'
+                        else:
+                            marked = ' '
+
                         if entry.isdir:
                             name += '/'
-                        tup = (mode, owner, size, date, mtime, name)
+                        tup = (mode, owner, size, date, mtime, marked, name)
                         out.append(tup)
 
                 pos = f.tell()
