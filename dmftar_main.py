@@ -397,7 +397,7 @@ def main():
         # make archive object from command-line arguments
         arch = Archive(conf, args.archive_dir, args.remote)
 
-        # check to rsh to remote address is working
+        # check that rsh to remote address is working
         if not remote.test_rsh(args.remote):
             sys.exit(-1)
 
