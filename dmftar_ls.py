@@ -735,11 +735,56 @@ def cmd_remove(dirlist, argv):
     pass
 
 
+def usage_show():
+    '''show usage for the 'show' command'''
+
+    print '''usage: show
+
+Shows list of files currently marked for extraction.
+
+Related commands:
+  add           Add entries to extraction list
+  remove        Remove entries from extraction list
+  show          Display the extraction list
+  extract       Extract selected files and directories
+'''
+
+
 def cmd_show(argv):
     '''show extraction list'''
 
-    # TODO implement cmd_show()
-    pass
+    if argv:
+        try:
+            opts, _args = getopt.getopt(argv, 'h', ['help'])
+        except getopt.GetoptError as err:
+            error('add: %s' % err)
+            return
+
+        for opt, _optarg in opts:
+            if opt in ('-h', '--help'):
+                usage_show()
+                return
+
+    dirlist = EXTRACT.keys()
+    if not dirlist:
+        print 'no files selected for extraction yet'
+        return
+
+    dirlist = sorted(dirlist)
+    for path in dirlist:
+        arr = EXTRACT[path]
+
+        # print fullpath if it fits in the terminal
+        # else print a shorter version
+        fullpaths = [os.path.join(path, x) for x in arr]
+        max_width = max([len(x) for x in fullpaths])
+        if max_width < TERM_WIDTH:
+            for fullpath in sorted(fullpaths):
+                print fullpath
+        else:
+            print '%s:' % path
+            for name in sorted(arr):
+                print '  %s' % name
 
 
 def cmd_extract(argv):
