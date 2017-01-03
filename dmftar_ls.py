@@ -334,10 +334,14 @@ You are running dmftar in interactive mode. This provides a
 shell-like environment which allows you to interactively browse
 dmftar archives. Available commands are:
 
-  help        Show this information
-  ls          Show directory listing
-  cd          Change directory
-  quit        Exit the dmftar shell
+  help          Show this information
+  ls            Show directory listing
+  cd            Change directory
+  add           Add entries to extraction list
+  remove        Remove entries from extraction list
+  show          Display the extraction list
+  extract       Extract selected files and directories
+  quit          Exit the dmftar shell
 '''
 
 
@@ -764,7 +768,6 @@ Removes entries from the list of files to extract.
 
 Related commands:
   add           Add entries to extraction list
-  remove        Remove entries from extraction list
   show          Display the extraction list
   extract       Extract selected files and directories
 '''
@@ -805,11 +808,12 @@ def cmd_remove(dirlist, argv):
             remove_list = glob_stringlist(extract_list, arg)
             for fullpath in remove_list:
                 path, name = os.path.split(fullpath)
+                debug('path:[%s]  name:[%s]' % (path, name))
                 try:
                     arr = EXTRACT[path]
                 except KeyError:
                     print ('remove: %s: no such directory in extraction '
-                           'list' % path)
+                           'list' % arg)
                     continue
                 try:
                     arr.remove(name)
@@ -849,7 +853,6 @@ Shows list of files currently marked for extraction.
 Related commands:
   add           Add entries to extraction list
   remove        Remove entries from extraction list
-  show          Display the extraction list
   extract       Extract selected files and directories
 '''
 
