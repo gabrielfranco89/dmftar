@@ -949,6 +949,13 @@ def cmd_extract(arch, argv):
         f.flush()
 
         # execute dmftar itself to extract the filelist
+
+        # Note: I suppose we could also call dmftar.extract.extract()
+        # at this point, but do mind that in the environment the
+        # tar_subcommand must then be set to '-x' for the volume-changer
+        # Currently it is set to '--interactive' because of interactive
+        # mode, and this setting is meaningless to GNU tar
+
         cmd_arr = [sys.argv[0], '-x', '--from-file0=%s' % f.name, '-v',
                    arch.path]
         debug('running %s' % ' '.join(cmd_arr))
