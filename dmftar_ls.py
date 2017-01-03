@@ -441,6 +441,8 @@ def usage_ls():
 options:
   -h, --help        Show this information
   -l, --long        Use a long listing format
+
+Files shown with an asterisk ('*') are marked for extraction.
 '''
 
 
@@ -725,6 +727,8 @@ def usage_add():
 Adds file(s) or dir(s) to an internal list of entries to extract
 from the dmftar archive. A file globbing pattern (with wildcards
 such as '*' and '?') may be given.
+
+Added files are shown with an asterisk ('*') by the 'ls' command.
 
 Related commands:
   remove        Remove entries from extraction list
