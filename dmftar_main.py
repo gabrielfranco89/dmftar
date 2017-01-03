@@ -77,7 +77,7 @@ or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
       --no-checksum        Skip all checksumming
       --keep-cache         Do not delete any downloaded volumes
       --conf=CONFIGFILE    Change config file (default is '%s')
-      --from-files0=FILE   Extract members listed in file
+      --from-files0=FILE   Extract null-terminated members listed in file
   -v, --verbose            Show verbose output
   -q, --quiet              Suppress informational messages
       --debug              Show debug output
