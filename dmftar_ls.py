@@ -493,7 +493,7 @@ def cmd_ls(archive, dirlist, argv):
     # files marked for extraction in this dir
     cwd = get_cwd()
     try:
-        extract = set(EXTRACT[cwd + '/'])
+        extract = set(EXTRACT[cwd])
     except KeyError:
         extract = set([])
 
@@ -613,7 +613,7 @@ def cmd_ls_long(archive, dirlist):
 
     # files marked for extraction in this dir
     try:
-        extract = set(EXTRACT[path + '/'])
+        extract = set(EXTRACT[path])
     except KeyError:
         extract = set([])
 
