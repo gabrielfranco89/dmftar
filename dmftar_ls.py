@@ -978,8 +978,9 @@ def cmd_extract(arch, argv):
     f = tempfile.NamedTemporaryFile(prefix='dmftar_', suffix='.tmp')
     with f:
         for path in dirlist:
-            fullpath = os.path.join(path, EXTRACT[path])
-            f.write(fullpath + '\0')
+            for name in EXTRACT[path]:
+                fullpath = os.path.join(path, name)
+                f.write(fullpath + '\0')
         f.flush()
 
         debug('spawning dmftar -x --from-files0=%s %s' % (f.name, arch.path))
