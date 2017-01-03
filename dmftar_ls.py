@@ -300,6 +300,32 @@ def glob(dirlist, patterns):
     return list(filtered)
 
 
+def glob_stringlist(stringlist, patterns):
+    '''filter stringlist by pattern
+    pattern may be a list of patterns or a single string
+    Returns filtered list
+    '''
+
+    if not patterns:
+        return stringlist
+
+    filtered = set([])
+    if isinstance(patterns, list):
+        for pattern in patterns:
+            for entry in stringlist:
+                if fnmatch.fnmatch(entry, pattern):
+                    filtered.add(entry)
+
+    elif isinstance(patterns, str):
+        for entry in stringlist:
+            if fnmatch.fnmatch(entry, patterns):
+                filtered.add(entry)
+    else:
+        raise RuntimeError('pattern is of an invalid type')
+
+    return list(filtered)
+
+
 def cmd_help():
     '''show help information'''
 
@@ -728,11 +754,88 @@ def cmd_add(dirlist, argv):
     arr.extend([x.name for x in dirlist])
 
 
+def usage_show():
+    '''show usage for the 'remove' command'''
+
+    print '''usage: remove [pattern ...]
+
+Removes entries from the list of files to extract.
+
+Related commands:
+  add           Add entries to extraction list
+  remove        Remove entries from extraction list
+  show          Display the extraction list
+  extract       Extract selected files and directories
+'''
+
+
 def cmd_remove(dirlist, argv):
     '''remove entries from extraction list'''
 
-    # TODO implement cmd_remove()
-    pass
+    if argv:
+        try:
+            opts, args = getopt.getopt(argv, 'h', ['help'])
+        except getopt.GetoptError as err:
+            error('remove: %s' % err)
+            return
+
+        for opt, _optarg in opts:
+            if opt in ('-h', '--help'):
+                usage_remove()
+                return
+
+    else:
+        args = []
+
+    if not args:
+        print 'usage: remove [-h] [pattern ...]'
+        return
+
+    # make a full extraction list
+    extract_list = []
+    for path in EXTRACT:
+        extract_list.extend([os.path.join(path, x) for x in EXTRACT[path]])
+
+    cwd = get_cwd()
+
+    for arg in args:
+        if '/' in arg:
+            # user gave a fullpath
+            remove_list = glob_stringlist(extract_list, arg)
+            for fullpath in remove_list:
+                path, name = os.path.split(arg)
+                try:
+                    arr = EXTRACT[path]
+                except KeyError:
+                    print ('remove: %s: no such directory in extraction '
+                           'list' % path)
+                    continue
+                try:
+                    arr.remove(name)
+                except ValueError:
+                    print ('remove: %s: no such file in extraction '
+                            'list' % name)
+        else:
+            # user gave a name, presumably for current dir
+            # do file globbing; filter names
+            direntries = glob(dirlist, arg)
+            if not direntries:
+                print 'remove: %s: no such file or directory' % arg
+                continue
+
+            try:
+                arr = EXTRACT[cwd]
+            except KeyError:
+                print ('remove: %s: no such directory in extraction '
+                        'list' % cwd)
+                continue
+
+            for entry in direntries:
+                try:
+                    arr.remove(entry.name)
+                except ValueError:
+                    print ('remove: %s: no such file in extraction list' %
+                           entry.name)
 
 
 def usage_show():
