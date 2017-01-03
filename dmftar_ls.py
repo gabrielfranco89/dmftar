@@ -17,8 +17,9 @@ import termios
 import fnmatch
 import readline
 import tempfile
+import subprocess
 
-from dmftar.stdio import error, debug
+from dmftar.stdio import warning, error, debug
 from dmftar.config import Config
 from dmftar.archive import Archive
 
@@ -956,6 +957,8 @@ Related commands:
 def cmd_extract(arch, argv):
     '''extract extraction list'''
 
+    global EXTRACT
+
     if argv:
         try:
             opts, _args = getopt.getopt(argv, 'h', ['help'])
@@ -983,7 +986,21 @@ def cmd_extract(arch, argv):
                 f.write(fullpath + '\0')
         f.flush()
 
-        debug('spawning dmftar -x --from-files0=%s %s' % (f.name, arch.path))
+        # execute dmftar itself to extract the filelist
+        cmd_arr = [sys.argv[0], '-x', '--from-file0=%s' % f.name, '-v',
+                   arch.path]
+        debug('running %s' % ' '.join(cmd_arr))
+        try:
+            ret = subprocess.call(cmd_arr, shell=False)
+        except OSError as err:
+            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            return
+
+        if ret == 0:
+            # reset extraction list
+            EXTRACT = {}
+        else:
+            warning('extract: return code %d' % ret)
 
         debug('auto-removing tempfile %s' % f.name)
 
