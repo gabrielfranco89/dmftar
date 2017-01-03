@@ -956,7 +956,7 @@ def cmd_extract(arch, argv):
         # Currently it is set to '--interactive' because of interactive
         # mode, and this setting is meaningless to GNU tar
 
-        cmd_arr = [sys.argv[0], '-x', '--from-file0=%s' % f.name, '-v',
+        cmd_arr = [sys.argv[0], '-x', '--files-from0=%s' % f.name, '-v',
                    arch.path]
         debug('running %s' % ' '.join(cmd_arr))
         try:
