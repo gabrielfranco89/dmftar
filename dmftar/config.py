@@ -100,9 +100,12 @@ class Config(object):
 
         self.pipe_cmd_dmget_batch = Config.DEFAULT_PIPE_CMD_DMGET_BATCH
         self.cmd_find_batch = Config.DEFAULT_CMD_FIND_BATCH
+
+        # well ... these are not a truly config variables;
+        # just command-line options passed via Config object
         self.force_local = False
         self.keep_cache = False
-
+        self.from_file = None
         self.tmpfile = None
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:

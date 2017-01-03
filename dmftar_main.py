@@ -77,6 +77,7 @@ or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
       --no-checksum        Skip all checksumming
       --keep-cache         Do not delete any downloaded volumes
       --conf=CONFIGFILE    Change config file (default is '%s')
+      --from-files0=FILE   Extract members listed in file
   -v, --verbose            Show verbose output
   -q, --quiet              Suppress informational messages
       --debug              Show debug output
@@ -109,6 +110,7 @@ Supported checksum algorithms are:''' %
                                         'force-local', 'tape-length=',
                                         'options=', 'tar=', 'checksum=',
                                         'no-checksum', 'keep-cache', 'conf=',
+                                        'from-files0=',
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
@@ -227,6 +229,9 @@ Supported checksum algorithms are:''' %
                 if not conf.set('keep_cache', True):
                     return False
 
+            elif opt == '--from-files0':
+                conf.from_file = optarg
+
             elif opt in ('-v', '--verbose'):
                 if not conf.set('verbose', True):
                     return False
@@ -257,6 +262,9 @@ Supported checksum algorithms are:''' %
         if self.tar_subcommand == '--verify' and not conf.checksumming:
             warning('checksumming was disabled, ignoring')
             conf.checksumming = True
+
+        if conf.from_file and self.tar_subcommand != '-x':
+            warning('option --from-file0 only works for --extract')
 
         if not sys.stdout.isatty():
             # turn off debug color codes
