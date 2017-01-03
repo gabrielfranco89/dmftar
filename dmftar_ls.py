@@ -464,7 +464,8 @@ def cmd_ls(archive, dirlist, argv):
         args = []
 
     if args:
-        # FIXME if someone appends a '/' slash, it will say: no such file or directory
+        # FIXME if someone appends a '/' slash,
+        # FIXME it will say: no such file or directory
 
         # do file globbing; filter names
         dirlist = glob(dirlist, args)
@@ -754,7 +755,7 @@ def cmd_add(dirlist, argv):
     arr.extend([x.name for x in dirlist])
 
 
-def usage_show():
+def usage_remove():
     '''show usage for the 'remove' command'''
 
     print '''usage: remove [pattern ...]
@@ -803,7 +804,7 @@ def cmd_remove(dirlist, argv):
             # user gave a fullpath
             remove_list = glob_stringlist(extract_list, arg)
             for fullpath in remove_list:
-                path, name = os.path.split(arg)
+                path, name = os.path.split(fullpath)
                 try:
                     arr = EXTRACT[path]
                 except KeyError:
@@ -814,7 +815,7 @@ def cmd_remove(dirlist, argv):
                     arr.remove(name)
                 except ValueError:
                     print ('remove: %s: no such file in extraction '
-                            'list' % name)
+                           'list' % name)
         else:
             # user gave a name, presumably for current dir
             # do file globbing; filter names
@@ -827,7 +828,7 @@ def cmd_remove(dirlist, argv):
                 arr = EXTRACT[cwd]
             except KeyError:
                 print ('remove: %s: no such directory in extraction '
-                        'list' % cwd)
+                       'list' % cwd)
                 continue
 
             for entry in direntries:
