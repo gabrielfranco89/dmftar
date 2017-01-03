@@ -99,7 +99,7 @@ def startup():
 
     cfg = Config()
     # TD debug
-#    cfg.set('debug', True)
+    cfg.set('debug', True)
     cfg.load()
     cfg.require_gnu_tar()
 
@@ -806,14 +806,19 @@ def cmd_remove(dirlist, argv):
         if '/' in arg:
             # user gave a fullpath
             remove_list = glob_stringlist(extract_list, arg)
+            if not remove_list:
+                print ('remove: %s: no such file or directory in extraction '
+                       'list' % arg)
+                continue
+
             for fullpath in remove_list:
                 path, name = os.path.split(fullpath)
-                debug('path:[%s]  name:[%s]' % (path, name))
+                path += '/'
                 try:
                     arr = EXTRACT[path]
                 except KeyError:
-                    print ('remove: %s: no such directory in extraction '
-                           'list' % arg)
+                    print ('remove: %s%s: no such directory in extraction '
+                           'list' % (path, name))
                     continue
                 try:
                     arr.remove(name)
@@ -841,6 +846,12 @@ def cmd_remove(dirlist, argv):
                 except ValueError:
                     print ('remove: %s: no such file in extraction list' %
                            entry.name)
+
+    # cleanup any empty dirs
+    paths = EXTRACT.keys()[:]
+    for path in paths:
+        if not EXTRACT[path]:
+            del EXTRACT[path]
 
 
 def usage_show():
@@ -884,6 +895,10 @@ def cmd_show(argv):
         # print fullpath if it fits in the terminal
         # else print a shorter version
         fullpaths = [os.path.join(path, x) for x in arr]
+        if not fullpaths:
+            # empty list
+            continue
+
         max_width = max([len(x) for x in fullpaths])
         if max_width < TERM_WIDTH:
             for fullpath in sorted(fullpaths):
