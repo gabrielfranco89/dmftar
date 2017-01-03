@@ -16,6 +16,7 @@ import fcntl
 import termios
 import fnmatch
 import readline
+import tempfile
 
 from dmftar.stdio import error, debug
 from dmftar.config import Config
@@ -904,7 +905,7 @@ def cmd_show(argv):
         try:
             opts, _args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
-            error('add: %s' % err)
+            error('show: %s' % err)
             return
 
         for opt, _optarg in opts:
@@ -938,11 +939,52 @@ def cmd_show(argv):
                 print '  %s' % name
 
 
-def cmd_extract(argv):
+def usage_extract():
+    '''show usage for the 'show' command'''
+
+    print '''usage: extract
+
+Extract previously selected files from dmftar archive.
+
+Related commands:
+  add           Add entries to extraction list
+  remove        Remove entries from extraction list
+  show          Display the extraction list
+'''
+
+
+def cmd_extract(arch, argv):
     '''extract extraction list'''
 
-    # TODO implement cmd_extract()
-    pass
+    if argv:
+        try:
+            opts, _args = getopt.getopt(argv, 'h', ['help'])
+        except getopt.GetoptError as err:
+            error('extract: %s' % err)
+            return
+
+        for opt, _optarg in opts:
+            if opt in ('-h', '--help'):
+                usage_extract()
+                return
+
+    dirlist = EXTRACT.keys()
+    if not dirlist:
+        print 'no files selected for extraction yet'
+        return
+
+    # write filenames to extract to a tempfile
+    # the filenames end with a null byte
+    f = tempfile.NamedTemporaryFile(prefix='dmftar_', suffix='.tmp')
+    with f:
+        for path in dirlist:
+            fullpath = os.path.join(path, EXTRACT[path])
+            f.write(fullpath + '\0')
+        f.flush()
+
+        debug('spawning dmftar -x --from-files0=%s %s' % (f.name, arch.path))
+
+        debug('auto-removing tempfile %s' % f.name)
 
 
 def interactive(archive):
@@ -998,7 +1040,7 @@ def interactive(archive):
             cmd_show(arr[1:])
 
         elif cmd == 'extract':
-            cmd_extract(arr[1:])
+            cmd_extract(archive, arr[1:])
 
         else:
             error('%s: unknown command' % cmd)
