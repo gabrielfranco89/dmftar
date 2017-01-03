@@ -781,6 +781,11 @@ def cmd_add(dirlist, argv):
         arr = []
         EXTRACT[path] = arr
     arr.extend([x.name for x in dirlist])
+    no_duplicates = set(arr)
+    EXTRACT[path] = list(no_duplicates)
+    if not EXTRACT[path]:
+        # remove empty dirs
+        del EXTRACT[path]
 
 
 def usage_remove():
