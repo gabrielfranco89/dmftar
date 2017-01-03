@@ -957,7 +957,7 @@ def cmd_extract(arch, argv):
         # mode, and this setting is meaningless to GNU tar
 
         cmd_arr = [sys.argv[0], '-x', '--files-from0=%s' % f.name, '-v',
-                   arch.path]
+                   '-f', arch.path]
         debug('running %s' % ' '.join(cmd_arr))
         try:
             ret = subprocess.call(cmd_arr, shell=False)
