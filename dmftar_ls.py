@@ -1,11 +1,12 @@
-#! /usr/bin/env python
 #
-#   dmftar_ls.py    WJ116
-#
+#   dmftar interactive.py    WJ116
 #   Copyright SURFsara 2016
 #
 
-'''list command for dmftar archives'''
+'''interactive shell-like command-line interface for browsing
+dmftar archives. Can also interactively select and extract
+a subset of files
+'''
 
 import os
 import sys
@@ -20,8 +21,6 @@ import tempfile
 import subprocess
 
 from dmftar.stdio import warning, error, debug
-from dmftar.config import Config
-from dmftar.archive import Archive
 
 DIRSTACK = []
 
@@ -89,45 +88,6 @@ class Completer(object):
         except IndexError:
             return None
 
-
-
-def startup():
-    '''startup code
-    Returns archive object
-    Exits on error
-    '''
-
-    global DIRSTACK
-
-    cfg = Config()
-    # TD debug
-    cfg.set('debug', True)
-    cfg.load()
-    cfg.require_gnu_tar()
-
-    # put certain settings in environment for volume-changer
-    if not cfg.putenv():
-        sys.exit(-1)
-
-    # make archive object from command-line arguments
-    archive_dir = sys.argv[1]
-    arch = Archive(cfg, archive_dir)
-
-    # first find out how many volumes or index files there are
-    if not arch.count_volumes():
-        # error message already printed
-        sys.exit(1)
-
-    if arch.remote is not None:
-        error('can not work with remote volumes, sorry')
-        sys.exit(1)
-
-    # TODO dmget all volume index files?
-
-    # start in the toplevel dir: 'root'
-    DIRSTACK = [DirEntry('', 1, 0, True),]
-
-    return arch
 
 
 def archive_listdir(arch):
@@ -955,7 +915,9 @@ Related commands:
 
 
 def cmd_extract(arch, argv):
-    '''extract extraction list'''
+    '''extract extraction list
+    Returns True on success
+    '''
 
     global EXTRACT
 
@@ -994,24 +956,62 @@ def cmd_extract(arch, argv):
             ret = subprocess.call(cmd_arr, shell=False)
         except OSError as err:
             error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-            return
+            return False
 
         if ret == 0:
             # reset extraction list
             EXTRACT = {}
         else:
             warning('extract: return code %d' % ret)
+            return False
 
         debug('auto-removing tempfile %s' % f.name)
 
+    return True
 
-def interactive(archive):
-    '''do interactive shell'''
+
+def terminal_size():
+    '''Returns pair: width, height of terminal window'''
+
+    if not os.isatty(0):
+        return 80, 25
+
+    params = struct.pack('HHHH', 0, 0, 0, 0)
+    size_struct = fcntl.ioctl(0, termios.TIOCGWINSZ, params)
+    h, w, _, _ = struct.unpack('HHHH', size_struct)
+    debug('terminal_size(): width == %d  height == %d' % (w, h))
+    return w, h
+
+
+def shell(archive):
+    '''do interactive shell
+    Returns True on success
+    '''
+
+    global DIRSTACK, TERM_WIDTH
+
+    # first find out how many volumes or index files there are
+    if not archive.count_volumes():
+        # error message already printed
+        return False
+
+    if archive.remote is not None:
+        error('can not work with remote volumes, sorry')
+        return False
+
+    # TODO dmget all volume index files?
+
+    # start in the toplevel dir: 'root'
+    DIRSTACK = [DirEntry('', 1, 0, True),]
+
+    TERM_WIDTH, _height = terminal_size()
 
     dirlist = archive_listdir(archive)
     filenames = [x.name for x in dirlist]
     readline.set_completer(Completer(filenames).complete)
     readline.parse_and_bind('tab: complete')
+
+    ret = True
 
     while True:
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
@@ -1058,29 +1058,13 @@ def interactive(archive):
             cmd_show(arr[1:])
 
         elif cmd == 'extract':
-            cmd_extract(archive, arr[1:])
+            ret = cmd_extract(archive, arr[1:])
+            # Note: if extract fails, ultimately return False
+            # when quitting interactive mode
 
         else:
             error('%s: unknown command' % cmd)
 
-
-def terminal_size():
-    '''Returns pair: width, height of terminal window'''
-
-    if not os.isatty(0):
-        return 80, 25
-
-    params = struct.pack('HHHH', 0, 0, 0, 0)
-    size_struct = fcntl.ioctl(0, termios.TIOCGWINSZ, params)
-    h, w, _, _ = struct.unpack('HHHH', size_struct)
-    debug('terminal_size(): width == %d  height == %d' % (w, h))
-    return w, h
-
-
-
-if __name__ == '__main__':
-    archive_ = startup()
-    TERM_WIDTH, _height = terminal_size()
-    interactive(archive_)
+    return ret
 
 # EOB
