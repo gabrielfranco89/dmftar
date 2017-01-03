@@ -438,6 +438,8 @@ def cmd_ls(archive, dirlist, argv):
         args = []
 
     if args:
+        # FIXME if someone appends a '/' slash, it will say: no such file or directory
+
         # do file globbing; filter names
         dirlist = glob(dirlist, args)
         if not dirlist:
