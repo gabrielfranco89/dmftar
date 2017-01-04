@@ -865,7 +865,7 @@ def cmd_show(argv):
 
     if argv:
         try:
-            opts, _args = getopt.getopt(argv, 'h', ['help'])
+            opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
             error('show: %s' % err)
             return
@@ -874,6 +874,10 @@ def cmd_show(argv):
             if opt in ('-h', '--help'):
                 usage_show()
                 return
+
+    if args:
+        print 'usage: show [-h]'
+        return True
 
     dirlist = EXTRACT.keys()
     if not dirlist:
@@ -924,20 +928,24 @@ def cmd_extract(arch, argv):
 
     if argv:
         try:
-            opts, _args = getopt.getopt(argv, 'h', ['help'])
+            opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
             error('extract: %s' % err)
-            return
+            return True
 
         for opt, _optarg in opts:
             if opt in ('-h', '--help'):
                 usage_extract()
-                return
+                return True
+
+    if args:
+        print 'usage: extract [-h]'
+        return True
 
     dirlist = EXTRACT.keys()
     if not dirlist:
         print 'no files selected for extraction yet'
-        return
+        return True
 
     # write filenames to extract to a tempfile
     # the filenames end with a null byte
