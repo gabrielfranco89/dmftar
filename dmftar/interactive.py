@@ -115,15 +115,15 @@ def flush(more=False):
     total_lines = len(OUTPUT)
 
     lineno = 0
-    page = TERM_HEIGHT - 2
+    view_h = page_h = TERM_HEIGHT - 2
 
     while lineno < total_lines:
-        if lineno < page:
+        if lineno < view_h:
             print OUTPUT[lineno]
             lineno += 1
         else:
             prompt = ('--More-- (%d-%d/%d) %d%%' %
-                      (lineno - page, lineno, total_lines,
+                      (lineno - page_h + 1, lineno, total_lines,
                        100 * lineno / total_lines))
             sys.stdout.write(prompt)
             sys.stdout.flush()
@@ -133,9 +133,9 @@ def flush(more=False):
             if c in ('q', 'Q', '\x1b', '\3', '\4'):
                 break
             elif c in ('\r', '\n'):
-                page += 1
+                view_h += 1
             elif c == ' ':
-                page += TERM_HEIGHT - 2
+                view_h += page_h
 
     OUTPUT = []
 
