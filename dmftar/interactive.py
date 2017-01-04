@@ -863,6 +863,7 @@ Related commands:
 def cmd_show(argv):
     '''show extraction list'''
 
+    args = []
     if argv:
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
@@ -964,6 +965,7 @@ def cmd_extract(arch, argv):
 
     global EXTRACT
 
+    args = []
     if argv:
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
