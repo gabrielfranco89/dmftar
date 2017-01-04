@@ -123,7 +123,7 @@ def flush(more=False):
             lineno += 1
         else:
             prompt = ('--More-- (%d-%d/%d) %d%%' %
-                      (lineno - TERM_HEIGHT - 2, lineno, total_lines,
+                      (lineno - page, lineno, total_lines,
                        100 * lineno / total_lines))
             sys.stdout.write(prompt)
             sys.stdout.flush()
@@ -135,7 +135,7 @@ def flush(more=False):
             elif c in ('\r', '\n'):
                 page += 1
             elif c == ' ':
-                page += TERM_HEIGHT - 1
+                page += TERM_HEIGHT - 2
 
     OUTPUT = []
 
