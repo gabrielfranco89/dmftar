@@ -1101,9 +1101,9 @@ def shell(archive):
             line = raw_input(prompt)
         except EOFError:
             # user hit Ctrl-D
-            line = ''
+            line = None
 
-        if not line:
+        if line is None:
             print
             break
 
