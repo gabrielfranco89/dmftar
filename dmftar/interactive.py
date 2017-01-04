@@ -724,6 +724,10 @@ def cmd_add(dirlist, argv):
 
     # do file globbing; filter names
     dirlist = glob(dirlist, args)
+
+    # important: remove the '..' dir
+    dirlist = [x for x in dirlist if x.name != '.' and x.name != '..']
+
     if not dirlist:
         for pattern in args:
             print 'add: %s: no such file or directory' % pattern
