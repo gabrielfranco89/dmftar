@@ -1112,6 +1112,7 @@ def shell(archive):
             more = True
             arr = arr[:-1]
 
+        flush()
         if cmd == 'quit':
             break
 
@@ -1152,6 +1153,7 @@ def shell(archive):
         else:
             error('%s: unknown command' % cmd)
 
+    flush()
     return ret
 
 # EOB
