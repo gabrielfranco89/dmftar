@@ -115,7 +115,7 @@ def flush(more=False):
     total_lines = len(OUTPUT)
 
     lineno = 0
-    view_h = page_h = TERM_HEIGHT - 2
+    view_h = page_h = TERM_HEIGHT - 1
 
     while lineno < total_lines:
         if lineno < view_h:
@@ -135,6 +135,7 @@ def flush(more=False):
             elif c in ('\r', '\n'):
                 view_h += 1
             elif c == ' ':
+                lineno -= 1
                 view_h += page_h
 
     OUTPUT = []
