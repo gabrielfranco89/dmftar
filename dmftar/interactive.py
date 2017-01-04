@@ -20,7 +20,7 @@ import readline
 import tempfile
 import subprocess
 
-from dmftar.stdio import warning, error, debug
+from dmftar.stdio import warning, error, debug, getch
 
 DIRSTACK = []
 
@@ -884,6 +884,27 @@ def cmd_show(argv):
         print 'no files selected for extraction yet'
         return
 
+    lines_out = 0
+    is_a_tty = sys.stdout.isatty()
+
+    def more_prompt(lineno):
+        '''print a --More-- prompt'''
+
+        if not is_a_tty:
+            return lineno, None
+
+        c = None
+        lineno += 1
+        if lineno >= TERM_HEIGHT - 1:
+            sys.stdout.write('--More--')
+            sys.stdout.flush()
+            c = getch()
+            if c in ('q', 'Q', 0x1b):
+                c = 'q'
+            lineno = 0
+        return lineno, c
+
+    breakout = False
     dirlist = sorted(dirlist)
     for path in dirlist:
         arr = EXTRACT[path]
@@ -899,10 +920,27 @@ def cmd_show(argv):
         if max_width < TERM_WIDTH:
             for fullpath in sorted(fullpaths):
                 print fullpath
+                lines_out, c = more_prompt(lines_out)
+                if c == 'q':
+                    breakout = True
+                    break
         else:
             print '%s:' % path
+            lines_out, c = more_prompt(lines_out)
+            if c == 'q':
+                breakout = True
+                break
+
             for name in sorted(arr):
                 print '  %s' % name
+                lines_out, c = more_prompt(lines_out)
+                if c == 'q':
+                    # double break
+                    breakout = True
+                    break
+
+        if breakout:
+            break
 
 
 def usage_extract():
