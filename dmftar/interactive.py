@@ -27,6 +27,10 @@ DIRSTACK = []
 # note that these are detected
 TERM_WIDTH = 80
 TERM_HEIGHT = 25
+# FIXME is_a_tty should be a global, and initialized only at startup
+
+# screen output buffer (used for --More-- prompting)
+OUTPUT = []
 
 # dict {path:[filenames, ..],} of files to extract
 EXTRACT = {}
@@ -90,25 +94,44 @@ class Completer(object):
             return None
 
 
+def out(line):
+    '''output a line of text'''
 
-def more_prompt(lineno):
-    '''print a --More-- prompt
-    Returns pair: updated lineno, char
-    '''
+    OUTPUT.append(line)
 
-    c = None
-    lineno += 1
-    # it's minus 3 because of prompt
-    if lineno >= TERM_HEIGHT - 3:
-        sys.stdout.write('--More--')
-        sys.stdout.flush()
-        c = getch()
-        if c in ('q', 'Q', 0x1b):
-            c = 'q'
-        sys.stdout.write('\r            \r')
-        sys.stdout.flush()
-        lineno = 0
-    return lineno, c
+
+def flush(more=False):
+    '''flush pending output'''
+
+    global TERM_WIDTH, TERM_HEIGHT, OUTPUT
+
+    if not sys.stdout.isatty():
+        for line in OUTPUT:
+            print line
+        return
+
+    TERM_WIDTH, TERM_HEIGHT = terminal_size()
+
+    total_lines = len(OUTPUT)
+
+    lineno = 0
+    for line in OUTPUT:
+        print line
+        lineno += 1
+        if more and lineno >= TERM_HEIGHT - 2:
+            prompt = ('--More-- (%d-%d/%d) %d%%' %
+                      (lineno - TERM_HEIGHT - 1, lineno, total_lines,
+                       100 * lineno / total_lines))
+            sys.stdout.write(prompt)
+            sys.stdout.flush()
+            c = getch()
+            sys.stdout.write('\r%s\r' % (' ' * (len(prompt) + 1)))
+            sys.stdout.flush()
+            if c in ('q', 'Q', 0x1b):
+                break
+            lineno = 0
+
+    OUTPUT = []
 
 
 def archive_listdir(arch):
@@ -312,7 +335,7 @@ def glob_stringlist(stringlist, patterns):
 def cmd_help():
     '''show help information'''
 
-    print '''
+    out('''
 You are running dmftar in interactive mode. This provides a
 shell-like environment which allows you to interactively browse
 dmftar archives. Available commands are:
@@ -325,16 +348,16 @@ dmftar archives. Available commands are:
   show          Display the extraction list
   extract       Extract selected files and directories
   quit          Exit the dmftar shell
-'''
+''')
 
 
 def usage_cd():
     '''show usage for the 'cd' command'''
 
-    print '''usage: cd [DIRECTORY]
+    out('''usage: cd [DIRECTORY]
 
 Changes the current directory.
-'''
+''')
 
 
 def cmd_cd(archive, dirlist, argv):
@@ -369,7 +392,7 @@ def cmd_cd(archive, dirlist, argv):
             # do file globbing; filter names
             filtered = glob(dirlist, arg)
             if not filtered:
-                print 'cd: %s: no such file or directory' % arg
+                out('cd: %s: no such file or directory' % arg)
                 return dirlist
 
             arg = filtered[0].name
@@ -420,13 +443,13 @@ def change_dir(dirlist, name):
 def usage_ls():
     '''show usage for the 'ls' command'''
 
-    print '''usage: ls [options] [pattern ...]
+    out('''usage: ls [options] [pattern ...]
 options:
   -h, --help        Show this information
   -l, --long        Use a long listing format
 
 Files shown with an asterisk ('*') are marked for extraction.
-'''
+''')
 
 
 def cmd_ls(archive, dirlist, argv):
@@ -460,7 +483,7 @@ def cmd_ls(archive, dirlist, argv):
         dirlist = glob(dirlist, args)
         if not dirlist:
             for pattern in args:
-                print 'ls: %s: no such file or directory' % pattern
+                out('ls: %s: no such file or directory' % pattern)
             return
 
     if not dirlist:
@@ -493,8 +516,7 @@ def cmd_ls(archive, dirlist, argv):
 
     debug('num_cols == %d  num_rows == %d' % (num_cols, num_rows))
 
-    is_a_tty = sys.stdout.isatty()
-    lineno = 0
+    out_line = ''
 
     # list vertically sorted columns
     for row in xrange(num_rows):
@@ -510,19 +532,15 @@ def cmd_ls(archive, dirlist, argv):
                 name += '/'
 
             width = min(column_widths[col], TERM_WIDTH - 1)
-            sys.stdout.write('%-*s' % (width, name))
+            out_line += '%-*s' % (width, name)
 
             idx += num_rows
             if idx >= len(dirlist):
                 break
             col += 1
 
-        sys.stdout.write('\n')
-
-        if is_a_tty:
-            lineno, c = more_prompt(lineno)
-            if c == 'q':
-                break
+        out(out_line)
+        out_line = ''
 
 
 def calculate_columns(files):
@@ -611,26 +629,19 @@ def cmd_ls_long(archive, dirlist):
         extract = set([])
 
     # FIXME add a '..' dir?
-    out = []
-    def display_output(out):
+    outbuf = []
+    def display_output(outbuf):
         '''local function; display output'''
 
-        is_a_tty = sys.stdout.isatty()
-        lineno = 0
-
         # sort by name
-        out = sorted(out, key=lambda x: x[6])
+        outbuf = sorted(outbuf, key=lambda x: x[6])
 
-        w_size = max([len(x[2]) for x in out]) + 2
+        w_size = max([len(x[2]) for x in outbuf]) + 2
         if w_size < 7:
             w_size = 7
-        for mode, owner, size, date, mtime, marked, name in out:
-            print '%s %s %*s %s %s %s%s' % (mode, owner, w_size, size,
-                                            date, mtime, marked, name)
-            if is_a_tty:
-                lineno, c = more_prompt(lineno)
-                if c == 'q':
-                    break
+        for mode, owner, size, date, mtime, marked, name in outbuf:
+            out('%s %s %*s %s %s %s%s' % (mode, owner, w_size, size,
+                                          date, mtime, marked, name))
 
     # Note: the next part of code is much the same as
     # the scan_index() function (see above)
@@ -699,28 +710,28 @@ def cmd_ls_long(archive, dirlist):
                         if entry.isdir:
                             name += '/'
                         tup = (mode, owner, size, date, mtime, marked, name)
-                        out.append(tup)
+                        outbuf.append(tup)
 
                 pos = f.tell()
 
     except IOError as err:
         # awww, we have an error
         # show what we have so far
-        display_output(out)
+        display_output(outbuf)
         print
 
         error('failed to read index %s: %s' % (filename, err))
         # well, this is rather fatal
         sys.exit(-1)
 
-    display_output(out)
+    display_output(outbuf)
     return dirlist
 
 
 def usage_add():
     '''show usage for the 'add' command'''
 
-    print '''usage: add [pattern ...]
+    out('''usage: add [pattern ...]
 
 Adds file(s) or dir(s) to an internal list of entries to extract
 from the dmftar archive. A file globbing pattern (with wildcards
@@ -732,7 +743,7 @@ Related commands:
   remove        Remove entries from extraction list
   show          Display the extraction list
   extract       Extract selected files and directories
-'''
+''')
 
 
 def cmd_add(dirlist, argv):
@@ -754,7 +765,7 @@ def cmd_add(dirlist, argv):
         args = []
 
     if not args:
-        print 'usage: add [-h] [pattern ...]'
+        out('usage: add [-h] [pattern ...]')
         return
 
     # do file globbing; filter names
@@ -765,7 +776,7 @@ def cmd_add(dirlist, argv):
 
     if not dirlist:
         for pattern in args:
-            print 'add: %s: no such file or directory' % pattern
+            out('add: %s: no such file or directory' % pattern)
         return
 
     # add files to extraction list
@@ -793,7 +804,7 @@ def cmd_add(dirlist, argv):
 def usage_remove():
     '''show usage for the 'remove' command'''
 
-    print '''usage: remove [pattern ...]
+    out('''usage: remove [pattern ...]
 
 Removes entries from the list of files to extract.
 
@@ -801,7 +812,7 @@ Related commands:
   add           Add entries to extraction list
   show          Display the extraction list
   extract       Extract selected files and directories
-'''
+''')
 
 
 def cmd_remove(dirlist, argv):
@@ -823,7 +834,7 @@ def cmd_remove(dirlist, argv):
         args = []
 
     if not args:
-        print 'usage: remove [-h] [pattern ...]'
+        out('usage: remove [-h] [pattern ...]')
         return
 
     # make a full extraction list
@@ -838,8 +849,8 @@ def cmd_remove(dirlist, argv):
             # user gave a fullpath
             remove_list = glob_stringlist(extract_list, arg)
             if not remove_list:
-                print ('remove: %s: no such file or directory in extraction '
-                       'list' % arg)
+                out('remove: %s: no such file or directory in extraction '
+                    'list' % arg)
                 continue
 
             for fullpath in remove_list:
@@ -848,35 +859,33 @@ def cmd_remove(dirlist, argv):
                 try:
                     arr = EXTRACT[path]
                 except KeyError:
-                    print ('remove: %s%s: no such directory in extraction '
-                           'list' % (path, name))
+                    out('remove: %s%s: no such directory in extraction '
+                        'list' % (path, name))
                     continue
                 try:
                     arr.remove(name)
                 except ValueError:
-                    print ('remove: %s: no such file in extraction '
-                           'list' % name)
+                    out('remove: %s: no such file in extraction list' % name)
         else:
             # user gave a name, presumably for current dir
             # do file globbing; filter names
             direntries = glob(dirlist, arg)
             if not direntries:
-                print 'remove: %s: no such file or directory' % arg
+                out('remove: %s: no such file or directory' % arg)
                 continue
 
             try:
                 arr = EXTRACT[cwd]
             except KeyError:
-                print ('remove: %s: no such directory in extraction '
-                       'list' % cwd)
+                out('remove: %s: no such directory in extraction list' % cwd)
                 continue
 
             for entry in direntries:
                 try:
                     arr.remove(entry.name)
                 except ValueError:
-                    print ('remove: %s: no such file in extraction list' %
-                           entry.name)
+                    out('remove: %s: no such file in extraction list' %
+                        entry.name)
 
     # cleanup any empty dirs
     paths = EXTRACT.keys()[:]
@@ -888,7 +897,7 @@ def cmd_remove(dirlist, argv):
 def usage_show():
     '''show usage for the 'show' command'''
 
-    print '''usage: show
+    out('''usage: show
 
 Shows list of files currently marked for extraction.
 
@@ -896,7 +905,7 @@ Related commands:
   add           Add entries to extraction list
   remove        Remove entries from extraction list
   extract       Extract selected files and directories
-'''
+''')
 
 
 def cmd_show(argv):
@@ -916,18 +925,14 @@ def cmd_show(argv):
                 return
 
     if args:
-        print 'usage: show [-h]'
+        out('usage: show [-h]')
         return True
 
     dirlist = EXTRACT.keys()
     if not dirlist:
-        print 'no files selected for extraction yet'
+        out('no files selected for extraction yet')
         return
 
-    lines_out = 0
-    is_a_tty = sys.stdout.isatty()
-
-    breakout = False
     dirlist = sorted(dirlist)
     for path in dirlist:
         arr = EXTRACT[path]
@@ -942,38 +947,17 @@ def cmd_show(argv):
         max_width = max([len(x) for x in fullpaths])
         if max_width < TERM_WIDTH:
             for fullpath in sorted(fullpaths):
-                print fullpath
-
-                if is_a_tty:
-                    lines_out, c = more_prompt(lines_out)
-                    if c == 'q':
-                        breakout = True
-                        break
+                out(fullpath)
         else:
-            print '%s:' % path
-            if is_a_tty:
-                lines_out, c = more_prompt(lines_out)
-                if c == 'q':
-                    breakout = True
-                    break
-
+            out(path)
             for name in sorted(arr):
-                print '  %s' % name
-                if is_a_tty:
-                    lines_out, c = more_prompt(lines_out)
-                    if c == 'q':
-                        # double break
-                        breakout = True
-                        break
-
-        if breakout:
-            break
+                out('  %s' % name)
 
 
 def usage_extract():
     '''show usage for the 'show' command'''
 
-    print '''usage: extract
+    out('''usage: extract
 
 Extract previously selected files from dmftar archive.
 
@@ -981,7 +965,7 @@ Related commands:
   add           Add entries to extraction list
   remove        Remove entries from extraction list
   show          Display the extraction list
-'''
+''')
 
 
 def cmd_extract(arch, argv):
@@ -1005,12 +989,12 @@ def cmd_extract(arch, argv):
                 return True
 
     if args:
-        print 'usage: extract [-h]'
+        out('usage: extract [-h]')
         return True
 
     dirlist = EXTRACT.keys()
     if not dirlist:
-        print 'no files selected for extraction yet'
+        out('no files selected for extraction yet')
         return True
 
     # write filenames to extract to a tempfile
@@ -1094,8 +1078,11 @@ def shell(archive):
     readline.parse_and_bind('tab: complete')
 
     ret = True
+    more = False
 
     while True:
+        flush(more)
+        more = False
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
         try:
             line = raw_input(prompt)
@@ -1104,7 +1091,7 @@ def shell(archive):
             line = None
 
         if line is None:
-            print
+            out('')
             break
 
         line = line.strip()
@@ -1113,6 +1100,11 @@ def shell(archive):
 
         arr = shlex.split(line)
         cmd = arr[0]
+
+        # FIXME this is not robust; improve "|more" syntax check
+        if len(arr) > 1 and (arr[-1] == '|more' or arr[-1] == '|less'):
+            more = True
+            arr = arr[:-1]
 
         if cmd == 'quit':
             break
