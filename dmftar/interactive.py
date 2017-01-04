@@ -24,8 +24,9 @@ from dmftar.stdio import warning, error, debug
 
 DIRSTACK = []
 
-# note that TERM_WIDTH is detected at startup
+# note that these are detected
 TERM_WIDTH = 80
+TERM_HEIGHT = 25
 
 # dict {path:[filenames, ..],} of files to extract
 EXTRACT = {}
@@ -995,7 +996,7 @@ def shell(archive):
     Returns True on success
     '''
 
-    global DIRSTACK, TERM_WIDTH
+    global DIRSTACK, TERM_WIDTH, TERM_HEIGHT
 
     # first find out how many volumes or index files there are
     if not archive.count_volumes():
@@ -1011,7 +1012,7 @@ def shell(archive):
     # start in the toplevel dir: 'root'
     DIRSTACK = [DirEntry('', 1, 0, True),]
 
-    TERM_WIDTH, _height = terminal_size()
+    TERM_WIDTH, TERM_HEIGHT = terminal_size()
 
     dirlist = archive_listdir(archive)
     filenames = [x.name for x in dirlist]
@@ -1041,6 +1042,7 @@ def shell(archive):
             cmd_help()
 
         elif cmd == 'ls':
+            TERM_WIDTH, TERM_HEIGHT = terminal_size()
             cmd_ls(archive, dirlist, arr[1:])
 
         elif cmd == 'cd':
@@ -1062,6 +1064,7 @@ def shell(archive):
             cmd_remove(dirlist, arr[1:])
 
         elif cmd == 'show':
+            TERM_WIDTH, TERM_HEIGHT = terminal_size()
             cmd_show(arr[1:])
 
         elif cmd == 'extract':
