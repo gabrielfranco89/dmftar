@@ -117,9 +117,9 @@ def flush(more=False):
     lineno = 1
     page = TERM_HEIGHT - 1
 
-    while True:
+    while lineno < total_lines:
         if lineno < page:
-            print line
+            print OUTPUT[lineno]
             lineno += 1
         else:
             prompt = ('--More-- (%d-%d/%d) %d%%' %
