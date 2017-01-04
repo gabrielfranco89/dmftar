@@ -105,7 +105,7 @@ def flush(more=False):
 
     global TERM_WIDTH, TERM_HEIGHT, OUTPUT
 
-    if not sys.stdout.isatty():
+    if not sys.stdout.isatty() or not more:
         for line in OUTPUT:
             print line
         return
@@ -114,11 +114,14 @@ def flush(more=False):
 
     total_lines = len(OUTPUT)
 
-    lineno = 0
-    for line in OUTPUT:
-        print line
-        lineno += 1
-        if more and lineno >= TERM_HEIGHT - 2:
+    lineno = 1
+    page = TERM_HEIGHT - 1
+
+    while True:
+        if lineno < page:
+            print line
+            lineno += 1
+        else:
             prompt = ('--More-- (%d-%d/%d) %d%%' %
                       (lineno - TERM_HEIGHT - 1, lineno, total_lines,
                        100 * lineno / total_lines))
@@ -127,9 +130,12 @@ def flush(more=False):
             c = getch()
             sys.stdout.write('\r%s\r' % (' ' * (len(prompt) + 1)))
             sys.stdout.flush()
-            if c in ('q', 'Q', 0x1b):
+            if c in ('q', 'Q', '\x1b', '\3', '\4'):
                 break
-            lineno = 0
+            elif c in ('\r', '\n'):
+                page += 1
+            elif c == ' ':
+                page += TERM_HEIGHT - 1
 
     OUTPUT = []
 
