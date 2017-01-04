@@ -91,6 +91,26 @@ class Completer(object):
 
 
 
+def more_prompt(lineno):
+    '''print a --More-- prompt
+    Returns pair: updated lineno, char
+    '''
+
+    c = None
+    lineno += 1
+    # it's minus 3 because of prompt
+    if lineno >= TERM_HEIGHT - 3:
+        sys.stdout.write('--More--')
+        sys.stdout.flush()
+        c = getch()
+        if c in ('q', 'Q', 0x1b):
+            c = 'q'
+        sys.stdout.write('\r            \r')
+        sys.stdout.flush()
+        lineno = 0
+    return lineno, c
+
+
 def archive_listdir(arch):
     '''list directory
     Returns list of DirEntry objects
@@ -473,6 +493,9 @@ def cmd_ls(archive, dirlist, argv):
 
     debug('num_cols == %d  num_rows == %d' % (num_cols, num_rows))
 
+    is_a_tty = sys.stdout.isatty()
+    lineno = 0
+
     # list vertically sorted columns
     for row in xrange(num_rows):
         idx = row
@@ -495,6 +518,11 @@ def cmd_ls(archive, dirlist, argv):
             col += 1
 
         sys.stdout.write('\n')
+
+        if is_a_tty:
+            lineno, c = more_prompt(lineno)
+            if c == 'q':
+                break
 
 
 def calculate_columns(files):
@@ -587,6 +615,9 @@ def cmd_ls_long(archive, dirlist):
     def display_output(out):
         '''local function; display output'''
 
+        is_a_tty = sys.stdout.isatty()
+        lineno = 0
+
         # sort by name
         out = sorted(out, key=lambda x: x[6])
 
@@ -596,6 +627,10 @@ def cmd_ls_long(archive, dirlist):
         for mode, owner, size, date, mtime, marked, name in out:
             print '%s %s %*s %s %s %s%s' % (mode, owner, w_size, size,
                                             date, mtime, marked, name)
+            if is_a_tty:
+                lineno, c = more_prompt(lineno)
+                if c == 'q':
+                    break
 
     # Note: the next part of code is much the same as
     # the scan_index() function (see above)
@@ -892,23 +927,6 @@ def cmd_show(argv):
     lines_out = 0
     is_a_tty = sys.stdout.isatty()
 
-    def more_prompt(lineno):
-        '''print a --More-- prompt'''
-
-        if not is_a_tty:
-            return lineno, None
-
-        c = None
-        lineno += 1
-        if lineno >= TERM_HEIGHT - 1:
-            sys.stdout.write('--More--')
-            sys.stdout.flush()
-            c = getch()
-            if c in ('q', 'Q', 0x1b):
-                c = 'q'
-            lineno = 0
-        return lineno, c
-
     breakout = False
     dirlist = sorted(dirlist)
     for path in dirlist:
@@ -925,24 +943,28 @@ def cmd_show(argv):
         if max_width < TERM_WIDTH:
             for fullpath in sorted(fullpaths):
                 print fullpath
+
+                if is_a_tty:
+                    lines_out, c = more_prompt(lines_out)
+                    if c == 'q':
+                        breakout = True
+                        break
+        else:
+            print '%s:' % path
+            if is_a_tty:
                 lines_out, c = more_prompt(lines_out)
                 if c == 'q':
                     breakout = True
                     break
-        else:
-            print '%s:' % path
-            lines_out, c = more_prompt(lines_out)
-            if c == 'q':
-                breakout = True
-                break
 
             for name in sorted(arr):
                 print '  %s' % name
-                lines_out, c = more_prompt(lines_out)
-                if c == 'q':
-                    # double break
-                    breakout = True
-                    break
+                if is_a_tty:
+                    lines_out, c = more_prompt(lines_out)
+                    if c == 'q':
+                        # double break
+                        breakout = True
+                        break
 
         if breakout:
             break
