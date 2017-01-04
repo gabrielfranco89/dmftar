@@ -1097,7 +1097,12 @@ def shell(archive):
 
     while True:
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
-        line = raw_input(prompt)
+        try:
+            line = raw_input(prompt)
+        except EOFError:
+            # user hit Ctrl-D
+            line = ''
+
         if not line:
             print
             break
