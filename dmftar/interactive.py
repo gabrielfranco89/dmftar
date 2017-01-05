@@ -1099,6 +1099,23 @@ def split_pipe(line):
     return line, None
 
 
+def do_pipe(pipe_argv):
+    '''execute pipe command with our output as input'''
+
+    global OUTPUT
+
+    try:
+        proc = subprocess.Popen(pipe_argv, shell=False, stdin=subprocess.PIPE)
+    except OSError as err:
+        error('%s' % err)
+        return
+
+    proc.communicate(input='\n'.join(OUTPUT) + '\n')
+    OUTPUT = []
+
+    proc.wait()
+
+
 def shell(archive):
     '''do interactive shell
     Returns True on success
@@ -1131,7 +1148,7 @@ def shell(archive):
     more = False
 
     while True:
-        flush(more)
+#        flush(more)
         more = False
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
         try:
@@ -1167,16 +1184,18 @@ def shell(archive):
 
             argv = shlex.split(line)
         except ValueError as err:
-            out('error: %s' % err)
+            error('%s' % err)
             continue
 
+        '''
         if pipe_argv:
             if pipe_argv[0] in ('more', 'less'):
                 more = True
             else:
-                out('error: invalid pipe command: %s' % pipe_argv[0])
+                error('invalid pipe command: %s' % pipe_argv[0])
                 more = False
                 continue
+        '''
 
         flush()
         cmd = argv[0]
@@ -1219,8 +1238,12 @@ def shell(archive):
 
         else:
             error('%s: unknown command' % cmd)
+            pipe_argv = []
 
-    flush()
+    if pipe_argv:
+        do_pipe(pipe_argv)
+    else:
+        flush()
     return ret
 
 # EOB
