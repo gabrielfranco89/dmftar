@@ -1254,7 +1254,7 @@ def shell(archive):
             line = None
 
         if line is None:
-            out('')
+            print
             break
 
         line = line.strip()
