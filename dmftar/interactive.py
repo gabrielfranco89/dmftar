@@ -1240,10 +1240,11 @@ def shell(archive):
             error('%s: unknown command' % cmd)
             pipe_argv = []
 
-    if pipe_argv:
-        do_pipe(pipe_argv)
-    else:
-        flush()
+        if pipe_argv:
+            do_pipe(pipe_argv)
+        else:
+            flush()
+
     return ret
 
 # EOB
