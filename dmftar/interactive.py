@@ -480,8 +480,9 @@ def usage_ls():
     out('''usage: ls [options] [pattern ...]
 options:
   -h, --help        Show this information
-  -l, --long        Use a long listing format
   -1, --single      Output a single column
+  -a, --all         Also show hidden files
+  -l, --long        Use a long listing format
 
 Files shown with an asterisk ('*') are marked for extraction.
 ''')
@@ -491,12 +492,13 @@ def cmd_ls(archive, dirlist, argv):
     '''show the listing'''
 
     opt_long = False
+    opt_all = False
     opt_single = False
 
     if argv:
         try:
-            opts, args = getopt.getopt(argv, 'hl1', ['help', 'long',
-                                                     'single'])
+            opts, args = getopt.getopt(argv, 'h1al', ['help', 'single',
+                                                      'long', 'all'])
         except getopt.GetoptError as err:
             error('ls: %s' % err)
             return
@@ -506,13 +508,22 @@ def cmd_ls(archive, dirlist, argv):
                 usage_ls()
                 return
 
-            elif opt in ('-l', '--long'):
-                opt_long = True
-
             elif opt in ('-1', '--single'):
                 opt_single = True
+
+            elif opt in ('-a', '--all'):
+                opt_all = True
+
+            elif opt in ('-l', '--long'):
+                opt_long = True
     else:
         args = []
+
+    # FIXME add a '..' dir?
+
+    if not opt_all:
+        # filter hidden files
+        dirlist = [x for x in dirlist if x.name[0] != '.']
 
     if args:
         try:
@@ -683,7 +694,6 @@ def cmd_ls_long(archive, dirlist):
     except KeyError:
         extract = set([])
 
-    # FIXME add a '..' dir?
     outbuf = []
     def display_output(outbuf):
         '''local function; display output'''
