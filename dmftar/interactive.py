@@ -20,16 +20,16 @@ import readline
 import tempfile
 import subprocess
 
-from dmftar.stdio import warning, error, debug, getch
+from dmftar.stdio import warning, error, debug
 
 DIRSTACK = []
 
 # note that these are detected
 TERM_WIDTH = 80
 TERM_HEIGHT = 25
-# FIXME is_a_tty should be a global, and initialized only at startup
 
-# screen output buffer (used for --More-- prompting)
+# output buffer
+# particularly used for piping output through an external command
 OUTPUT = []
 
 # dict {path:[filenames, ..],} of files to extract
@@ -113,45 +113,13 @@ def out(line):
     OUTPUT.append(line)
 
 
-def flush(more=False):
+def flush():
     '''flush pending output'''
 
-    global TERM_WIDTH, TERM_HEIGHT, OUTPUT
+    global OUTPUT
 
-    if not sys.stdout.isatty() or not more:
-        for line in OUTPUT:
-            print line
-        OUTPUT = []
-        return
-
-    TERM_WIDTH, TERM_HEIGHT = terminal_size()
-
-    total_lines = len(OUTPUT)
-
-    lineno = 0
-    view_h = page_h = TERM_HEIGHT - 1
-
-    while lineno < total_lines:
-        if lineno < view_h:
-            print OUTPUT[lineno]
-            lineno += 1
-        else:
-            prompt = ('--More-- (%d-%d/%d) %d%%' %
-                      (lineno - page_h + 1, lineno, total_lines,
-                       100 * lineno / total_lines))
-            sys.stdout.write(prompt)
-            sys.stdout.flush()
-            c = getch()
-            sys.stdout.write('\r%s\r' % (' ' * (len(prompt) + 1)))
-            sys.stdout.flush()
-            if c in ('q', 'Q', '\x1b', '\3', '\4'):
-                break
-            elif c in ('\r', '\n'):
-                view_h += 1
-            elif c == ' ':
-                lineno -= 1
-                view_h += page_h
-
+    for line in OUTPUT:
+        print line
     OUTPUT = []
 
 
@@ -475,6 +443,9 @@ Files shown with an asterisk ('*') are marked for extraction.
 
 def cmd_ls(archive, dirlist, argv):
     '''show the listing'''
+
+    # FIXME add option -1
+    # FIXME if output redirection, auto-enable option -1
 
     opt_long = False
 
@@ -1145,11 +1116,8 @@ def shell(archive):
     readline.parse_and_bind('tab: complete')
 
     ret = True
-    more = False
 
     while True:
-#        flush(more)
-        more = False
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
         try:
             line = raw_input(prompt)
@@ -1165,6 +1133,7 @@ def shell(archive):
         if not line:
             continue
 
+        # support for piping output through external command
         pipe_argv = []
         try:
             if '|' in line:
@@ -1187,17 +1156,6 @@ def shell(archive):
             error('%s' % err)
             continue
 
-        '''
-        if pipe_argv:
-            if pipe_argv[0] in ('more', 'less'):
-                more = True
-            else:
-                error('invalid pipe command: %s' % pipe_argv[0])
-                more = False
-                continue
-        '''
-
-        flush()
         cmd = argv[0]
         if cmd == 'quit':
             break
