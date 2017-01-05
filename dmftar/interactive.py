@@ -365,16 +365,14 @@ def path_args(cmd, args):
             continue
 
         if arg[0] == '/':
-            raise ValueError("the '%s' command does not support "
-                             "absolute path arguments" % cmd)
+            raise ValueError("absolute path argument not supported")
 
         if arg[-1] == '/':
             # strip trailing slash
             arg = arg[:-1]
 
         if '/' in arg:
-            raise ValueError("the '%s' command does not support "
-                             "relative path arguments" % cmd)
+            raise ValueError("relative path argument not supported")
 
         # special cases for . and .. dirs
         if cmd != 'cd':
@@ -383,8 +381,7 @@ def path_args(cmd, args):
                 arg = '*'
 
             elif arg == '..':
-                raise ValueError("the '%s' command does not support "
-                                 "relative path arguments" % cmd)
+                raise ValueError("relative path argument not supported")
 
         arr.append(arg)
 
@@ -544,9 +541,6 @@ def cmd_ls(archive, dirlist, argv):
         except ValueError as err:
             error('ls: %s' % err)
             return
-
-    # replace dot dir argument with '*' wildcard pattern
-    args = ['*' if x == '.' else x for x in args]
 
     if args:
         # do file globbing; filter names
@@ -873,9 +867,6 @@ def cmd_add(dirlist, argv):
         out('usage: add [-h] [pattern ...]')
         return
 
-    # replace dot dir argument with '*' wildcard pattern
-    args = ['*' if x == '.' else x for x in args]
-
     # do file globbing; filter names
     dirlist = glob(dirlist, args)
 
@@ -983,10 +974,6 @@ def cmd_remove(dirlist, argv):
                     out('remove: %s: no such file in extraction list' % name)
         else:
             # user gave a name, presumably for current dir
-            if arg == '.':
-                # dot dir: convert to globbing '*' wildcard pattern
-                arg = '*'
-
             # do file globbing; filter names
             direntries = glob(dirlist, arg)
             if not direntries:
