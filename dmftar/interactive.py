@@ -441,7 +441,7 @@ def cmd_cd(archive, dirlist, argv):
 
             # cd . (dot dir)
             if arg == '.':
-                return
+                return dirlist
 
             # do file globbing; filter names
             filtered = glob(dirlist, arg)
