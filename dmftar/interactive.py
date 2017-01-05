@@ -531,10 +531,6 @@ def cmd_ls(archive, dirlist, argv):
     else:
         args = []
 
-    if not opt_all:
-        # filter hidden files
-        dirlist = [x for x in dirlist if x.name[0] != '.']
-
     if args:
         try:
             args = path_args('ls', args)
@@ -549,6 +545,10 @@ def cmd_ls(archive, dirlist, argv):
             for pattern in args:
                 out('ls: %s: no such file or directory' % pattern)
             return
+
+    elif not opt_all:
+        # filter hidden files
+        dirlist = [x for x in dirlist if x.name[0] != '.']
 
     if not dirlist:
         debug('#1 returning')
