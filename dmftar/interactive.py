@@ -130,6 +130,7 @@ def flush():
     OUTPUT = []
 
 
+# FIXME rename arch to archive
 def archive_listdir(arch):
     '''list directory
     Returns list of DirEntry objects
@@ -333,7 +334,7 @@ def cmd_help():
 
     out('''
 You are running dmftar in interactive mode. This provides a
-shell-like environment which allows you to interactively browse
+shell-like environment which allows for interactively browsing
 dmftar archives. Available commands are:
 
   help          Show this information
@@ -344,7 +345,39 @@ dmftar archives. Available commands are:
   show          Display the extraction list
   extract       Extract selected files and directories
   quit          Exit the dmftar shell
+
+
+dmftar shell can pipe command output, for example:
+
+  ls -l |more
 ''')
+
+
+def path_args(cmd, args):
+    '''examine args; strip trailing slashes
+    Raises ValueError on absolute or relative paths
+    '''
+
+    arr = []
+
+    # strip trailing slashes
+    for arg in args:
+        if not arg:
+            continue
+
+        if arg[-1] == '/':
+            arg = arg[:-1]
+            if not arg or arg[0] == '/':
+                raise ValueError("this '%s' command does not support "
+                                 "absolute path arguments" % cmd)
+
+            if '/' in arg:
+                raise ValueError("this '%s' command does not support "
+                                 "relative path arguments" % cmd)
+
+            arr.append(arg)
+
+    return arr
 
 
 def usage_cd():
@@ -378,6 +411,12 @@ def cmd_cd(archive, dirlist, argv):
         if not args:
             arg = None
         else:
+            try:
+                args = path_args('cd', args)
+            except ValueError as err:
+                error('cd: %s' % err)
+                return
+
             # for the 'cd' command, only the first argument matters
             # any other arguments are bluntly ignored
             arg = args[0]
@@ -388,7 +427,7 @@ def cmd_cd(archive, dirlist, argv):
             # do file globbing; filter names
             filtered = glob(dirlist, arg)
             if not filtered:
-                out('cd: %s: no such file or directory' % arg)
+                error('cd: %s: no such file or directory' % arg)
                 return dirlist
 
             arg = filtered[0].name
@@ -477,8 +516,11 @@ def cmd_ls(archive, dirlist, argv):
         args = []
 
     if args:
-        # FIXME if someone appends a '/' slash,
-        # FIXME it will say: no such file or directory
+        try:
+            args = path_args('ls', args)
+        except ValueError as err:
+            error('ls: %s' % err)
+            return
 
         # do file globbing; filter names
         dirlist = glob(dirlist, args)
@@ -786,6 +828,12 @@ def cmd_add(dirlist, argv):
         out('usage: add [-h] [pattern ...]')
         return
 
+    try:
+        args = path_args('add', args)
+    except ValueError as err:
+        error('add: %s' % err)
+        return
+
     # do file globbing; filter names
     dirlist = glob(dirlist, args)
 
@@ -853,6 +901,12 @@ def cmd_remove(dirlist, argv):
 
     if not args:
         out('usage: remove [-h] [pattern ...]')
+        return
+
+    try:
+        args = path_args('remove', args)
+    except ValueError as err:
+        error('remove: %s' % err)
         return
 
     # make a full extraction list
