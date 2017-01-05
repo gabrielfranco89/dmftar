@@ -549,6 +549,10 @@ def cmd_ls(archive, dirlist, argv):
 
     if opt_long:
         debug('calling cmd_ls_long()')
+        debug('dirlist [')
+        for x in dirlist:
+            debug('  %s' % x)
+        debug(']')
         cmd_ls_long(archive, dirlist)
         return
 
@@ -695,6 +699,7 @@ def cmd_ls_long(archive, dirlist):
         extract = set([])
 
     outbuf = []
+
     def display_output(outbuf):
         '''local function; display output'''
 
@@ -793,6 +798,17 @@ def cmd_ls_long(archive, dirlist):
         error('failed to read index %s: %s' % (filename, err))
         # well, this is rather fatal
         sys.exit(-1)
+
+    # add a '..' dir
+    # too bad we don't know the correct metadata of that dir
+    # so display some question marks and stuff
+    if dirlist and dirlist[0].name == '..':
+        if outbuf:
+            owner = '%*s' % (len(outbuf[0][1]), '?/?')
+        else:
+            owner = '?/?'
+        tup = ('d---------', owner, '0', '1970-01-01', '00:00', ' ', '../')
+        outbuf.insert(0, tup)
 
     display_output(outbuf)
     return dirlist
