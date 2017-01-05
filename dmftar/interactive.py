@@ -1170,9 +1170,7 @@ def shell(archive):
             if '|' in line:
                 line, pipe_cmd = split_pipe(line)
                 debug('line:[%s]  pipe_cmd:[%s]' % (line, pipe_cmd))
-                line = line.strip()
-                if not line:
-                    continue
+                REDIRECTED = True
 
             argv = shlex.split(line)
         except ValueError as err:
