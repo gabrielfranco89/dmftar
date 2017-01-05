@@ -446,9 +446,6 @@ Files shown with an asterisk ('*') are marked for extraction.
 def cmd_ls(archive, dirlist, argv):
     '''show the listing'''
 
-    # FIXME add option -1
-    # FIXME if output redirection, auto-enable option -1
-
     opt_long = False
     opt_single = False
 
