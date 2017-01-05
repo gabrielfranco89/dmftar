@@ -130,8 +130,7 @@ def flush():
     OUTPUT = []
 
 
-# FIXME rename arch to archive
-def archive_listdir(arch):
+def archive_listdir(archive):
     '''list directory
     Returns list of DirEntry objects
     '''
@@ -154,14 +153,14 @@ def archive_listdir(arch):
             dirlist.append(DirEntry('..', dotdot.index, dotdot.offset, True))
 
     assert cwd.index > 0
-    assert cwd.index <= arch.num_volumes
+    assert cwd.index <= archive.num_volumes
 
     path = get_cwd()
     if path == '/':
         path = ''
 
     # dmget first volume.idx
-    vol = arch.volume_bynumber(cwd.index)
+    vol = archive.volume_bynumber(cwd.index)
 
 # commented because dmget feels exceptionally slow for no good reason
 #    if not vol.dmget_idx():
@@ -170,15 +169,15 @@ def archive_listdir(arch):
 
     offset = cwd.offset
     volnum = cwd.index
-    while volnum <= arch.num_volumes:
+    while volnum <= archive.num_volumes:
         # get the index
 
 #        stdout('volume #%d' % volnum)
-        vol = arch.volume_bynumber(volnum)
+        vol = archive.volume_bynumber(volnum)
 
-#        if volnum + 1 <= arch.num_volumes:
+#        if volnum + 1 <= archive.num_volumes:
 #            # dmget the next volume.idx
-#            next_vol = arch.volume_bynumber(volnum + 1)
+#            next_vol = archive.volume_bynumber(volnum + 1)
 #            if next_vol is not None:
 #                if not next_vol.dmget_idx():
 #                    # error message already printed
