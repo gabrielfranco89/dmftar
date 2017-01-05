@@ -426,6 +426,11 @@ def cmd_cd(archive, dirlist, argv):
             # do file globbing; filter names
             filtered = glob(dirlist, arg)
             if not filtered:
+                if arg == '.':
+                    # the dot dir is a special case;
+                    # not an error
+                    return dirlist
+
                 error('cd: %s: no such file or directory' % arg)
                 return dirlist
 
@@ -529,6 +534,9 @@ def cmd_ls(archive, dirlist, argv):
         except ValueError as err:
             error('ls: %s' % err)
             return
+
+    # replace dot dir argument with '*' wildcard pattern
+    args = ['*' if x == '.' else x for x in args]
 
     if args:
         # do file globbing; filter names
@@ -855,6 +863,9 @@ def cmd_add(dirlist, argv):
         out('usage: add [-h] [pattern ...]')
         return
 
+    # replace dot dir argument with '*' wildcard pattern
+    args = ['*' if x == '.' else x for x in args]
+
     # do file globbing; filter names
     dirlist = glob(dirlist, args)
 
@@ -962,6 +973,10 @@ def cmd_remove(dirlist, argv):
                     out('remove: %s: no such file in extraction list' % name)
         else:
             # user gave a name, presumably for current dir
+            if arg == '.':
+                # dot dir: convert to globbing '*' wildcard pattern
+                arg = '*'
+
             # do file globbing; filter names
             direntries = glob(dirlist, arg)
             if not direntries:
