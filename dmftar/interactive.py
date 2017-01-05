@@ -288,19 +288,11 @@ def glob(dirlist, patterns):
     filtered = set([])
     if isinstance(patterns, list):
         for pattern in patterns:
-            # this is really a hack for the '.' dot dir
-            if pattern == '.':
-                pattern = '*'
-
             for entry in dirlist:
                 if fnmatch.fnmatch(entry.name, pattern):
                     filtered.add(entry)
 
     elif isinstance(patterns, str):
-        # this is really a hack for the '.' dot dir
-        if patterns == '.':
-            patterns = '*'
-
         for entry in dirlist:
             if fnmatch.fnmatch(entry.name, patterns):
                 filtered.add(entry)
@@ -322,19 +314,11 @@ def glob_stringlist(stringlist, patterns):
     filtered = set([])
     if isinstance(patterns, list):
         for pattern in patterns:
-            # this is really a hack for the '.' dot dir
-            if pattern == '.':
-                pattern = '*'
-
             for entry in stringlist:
                 if fnmatch.fnmatch(entry, pattern):
                     filtered.add(entry)
 
     elif isinstance(patterns, str):
-        # this is really a hack for the '.' dot dir
-        if patterns == '.':
-            patterns = '*'
-
         for entry in stringlist:
             if fnmatch.fnmatch(entry, patterns):
                 filtered.add(entry)
@@ -438,10 +422,6 @@ def cmd_cd(archive, dirlist, argv):
             # for the 'cd' command, only the first argument matters
             # any other arguments are bluntly ignored
             arg = args[0]
-
-            # cd . (dot dir)
-            if arg == '.':
-                return dirlist
 
             # do file globbing; filter names
             filtered = glob(dirlist, arg)
