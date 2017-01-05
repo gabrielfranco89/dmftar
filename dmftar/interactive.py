@@ -442,9 +442,6 @@ def change_dir(dirlist, name):
 
     global DIRSTACK
 
-    if name == '.':
-        return
-
     if name is None:
         name = '/'
     else:
