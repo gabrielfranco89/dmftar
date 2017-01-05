@@ -549,10 +549,6 @@ def cmd_ls(archive, dirlist, argv):
 
     if opt_long:
         debug('calling cmd_ls_long()')
-        debug('dirlist [')
-        for x in dirlist:
-            debug('  %s' % x)
-        debug(']')
         cmd_ls_long(archive, dirlist)
         return
 
