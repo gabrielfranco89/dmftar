@@ -25,9 +25,9 @@ from dmftar.stdio import warning, error, debug
 
 DIRSTACK = []
 
-# note that these are detected
+# use to format columns for 'ls'
+# term width is detected
 TERM_WIDTH = 80
-TERM_HEIGHT = 25
 
 # output buffer
 # particularly used for piping output through an external command
@@ -1185,7 +1185,7 @@ def shell(archive):
     Returns True on success
     '''
 
-    global DIRSTACK, TERM_WIDTH, TERM_HEIGHT, REDIRECTED
+    global DIRSTACK, TERM_WIDTH, REDIRECTED
 
     # first find out how many volumes or index files there are
     if not archive.count_volumes():
@@ -1201,7 +1201,7 @@ def shell(archive):
     # start in the toplevel dir: 'root'
     DIRSTACK = [DirEntry('', 1, 0, True),]
 
-    TERM_WIDTH, TERM_HEIGHT = terminal_size()
+    TERM_WIDTH, _height = terminal_size()
 
     dirlist = archive_listdir(archive)
     filenames = [x.name for x in dirlist]
@@ -1249,7 +1249,7 @@ def shell(archive):
             cmd_help()
 
         elif cmd == 'ls':
-            TERM_WIDTH, TERM_HEIGHT = terminal_size()
+            TERM_WIDTH, _height = terminal_size()
             cmd_ls(archive, dirlist, argv[1:])
 
         elif cmd == 'cd':
@@ -1271,7 +1271,7 @@ def shell(archive):
             cmd_remove(dirlist, argv[1:])
 
         elif cmd == 'show':
-            TERM_WIDTH, TERM_HEIGHT = terminal_size()
+            TERM_WIDTH, _height = terminal_size()
             cmd_show(argv[1:])
 
         elif cmd == 'extract':
