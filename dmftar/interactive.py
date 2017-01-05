@@ -519,8 +519,6 @@ def cmd_ls(archive, dirlist, argv):
     else:
         args = []
 
-    # FIXME add a '..' dir?
-
     if not opt_all:
         # filter hidden files
         dirlist = [x for x in dirlist if x.name[0] != '.']
