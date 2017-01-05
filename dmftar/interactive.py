@@ -19,6 +19,7 @@ import fnmatch
 import readline
 import tempfile
 import subprocess
+import re
 
 from dmftar.stdio import warning, error, debug
 
@@ -35,6 +36,11 @@ REDIRECTED = False
 
 # dict {path:[filenames, ..],} of files to extract
 EXTRACT = {}
+
+# regex for parsing tar index line
+REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+(?P<owner>\w+\/\w+)\s+'
+                           r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
+                           r'(?P<mtime>\d+\:\d+)\s+(?P<fullpath>.+)$')
 
 
 class DirEntry(object):
@@ -676,7 +682,7 @@ def cmd_ls_long(archive, dirlist):
                 if not line:
                     continue
 
-                isdir = (line[-1] == '/')
+                isdir = line[0] == 'd'  # mode 'd' bit
                 dirlevel = line.count('/')
                 if isdir:
                     # has an extra slash; don't count
@@ -684,18 +690,18 @@ def cmd_ls_long(archive, dirlist):
 
                 if ((dirlevel == level and not isdir) or
                         (dirlevel == level and isdir)):
-                    # FIXME what if filename contains whitespace?
-                    # FIXME write a better split() function
-                    arr = line.split()
-                    if len(arr) < 6:
+                    # we use a regex because a filename may contain spaces
+                    # and a regular .split() would not work
+                    m = REGEX_TAR_IDX.match(line)
+                    if m is None:
                         error('%s: invalid file format' % filename)
                         continue
 
-                    member = arr[-1]
+                    member = m.group('fullpath')
                     if member[:path_len] != path:
                         break
 
-                    if isdir:
+                    if isdir and member[-1] == '/':
                         # strip trailing slash
                         member = member[:-1]
 
@@ -703,18 +709,23 @@ def cmd_ls_long(archive, dirlist):
                     entry = DirEntry(name, volnum, pos, isdir)
                     if not dirlist or entry in dirlist:
                         # we want to see this entry listed
-                        mode = arr[0]
-                        owner = arr[1]
-                        size = arr[2]
-                        date = arr[3]
-                        mtime = arr[4]
+                        m = m.groupdict()
+                        try:
+                            mode = m['mode']
+                            owner = m['owner']
+                            size = m['size']    # as string
+                            date = m['date']
+                            mtime = m['mtime']
+                        except KeyError:
+                            error('%s: invalid file format' % filename)
+                            continue
 
                         if name in extract:
                             marked = '*'
                         else:
                             marked = ' '
 
-                        if entry.isdir:
+                        if isdir:
                             name += '/'
                         tup = (mode, owner, size, date, mtime, marked, name)
                         outbuf.append(tup)
