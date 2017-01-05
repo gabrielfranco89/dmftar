@@ -229,7 +229,7 @@ def scan_index(volnum, filename, path, offset):
                 if not line:
                     continue
 
-                isdir = (line[-1] == '/')
+                isdir = line[0] == 'd'  # mode 'd' bit
                 dirlevel = line.count('/')
                 if isdir:
                     # has an extra slash; don't count
@@ -237,18 +237,18 @@ def scan_index(volnum, filename, path, offset):
 
                 if ((dirlevel == level and not isdir) or
                         (dirlevel == level and isdir)):
-                    # FIXME what if filename contains whitespace?
-                    # FIXME write a better split() function
-                    arr = line.split()
-                    if len(arr) < 6:
+                    # we use a regex because a filename may contain spaces
+                    # and a regular .split() would not work
+                    m = REGEX_TAR_IDX.match(line)
+                    if m is None:
                         error('%s: invalid file format' % filename)
                         continue
 
-                    member = arr[-1]
+                    member = m.group('fullpath')
                     if member[:path_len] != path:
                         break
 
-                    if isdir:
+                    if isdir and member[-1] == '/':
                         # strip trailing slash
                         member = member[:-1]
 
