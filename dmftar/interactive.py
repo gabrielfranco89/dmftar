@@ -365,7 +365,7 @@ def path_args(cmd, args):
             continue
 
         if arg[0] == '/':
-            raise ValueError("this '%s' command does not support "
+            raise ValueError("the '%s' command does not support "
                              "absolute path arguments" % cmd)
 
         if arg[-1] == '/':
@@ -373,8 +373,18 @@ def path_args(cmd, args):
             arg = arg[:-1]
 
         if '/' in arg:
-            raise ValueError("this '%s' command does not support "
+            raise ValueError("the '%s' command does not support "
                              "relative path arguments" % cmd)
+
+        # special cases for . and .. dirs
+        if cmd != 'cd':
+            if arg == '.':
+                # convert to globbing wildcard pattern
+                arg = '*'
+
+            elif arg == '..':
+                raise ValueError("the '%s' command does not support "
+                                 "relative path arguments" % cmd)
 
         arr.append(arg)
 
