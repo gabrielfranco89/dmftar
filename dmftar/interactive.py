@@ -94,6 +94,19 @@ class Completer(object):
             return None
 
 
+def terminal_size():
+    '''Returns pair: width, height of terminal window'''
+
+    if not os.isatty(0):
+        return 80, 25
+
+    params = struct.pack('HHHH', 0, 0, 0, 0)
+    size_struct = fcntl.ioctl(0, termios.TIOCGWINSZ, params)
+    h, w, _, _ = struct.unpack('HHHH', size_struct)
+    debug('terminal_size(): width == %d  height == %d' % (w, h))
+    return w, h
+
+
 def out(line):
     '''output a line of text'''
 
@@ -1043,17 +1056,43 @@ def cmd_extract(arch, argv):
     return True
 
 
-def terminal_size():
-    '''Returns pair: width, height of terminal window'''
+def split_pipe(line):
+    '''splits line into command, pipe command
+    May raise ValueError on invalid syntax
+    '''
 
-    if not os.isatty(0):
-        return 80, 25
+    if '|' not in line:
+        return line, None
 
-    params = struct.pack('HHHH', 0, 0, 0, 0)
-    size_struct = fcntl.ioctl(0, termios.TIOCGWINSZ, params)
-    h, w, _, _ = struct.unpack('HHHH', size_struct)
-    debug('terminal_size(): width == %d  height == %d' % (w, h))
-    return w, h
+    pos = 0
+    escape = False
+    in_quote = False
+    in_double_quote = False
+    for c in line:
+        if escape:
+            # accept any character
+            escape = False
+        elif c == '\\':
+            escape = True
+        elif c == "'" and not in_double_quote:
+            in_quote = not in_quote
+        elif c == '"' and not in_quote:
+            in_double_quote = not in_double_quote
+        elif c == '|' and not in_quote and not in_double_quote:
+            return line[:pos], line[pos + 1:]
+        elif c == '<':
+            raise ValueError('input redirection is not supported')
+        elif c == '>':
+            # well ... maybe not too difficult to actually support this
+            raise ValueError('output redirection is not supported')
+        pos += 1
+        escape = False
+
+    if in_quote or in_double_quote:
+        # like shlex, raise ValueError
+        raise ValueError('No closing quotation')
+
+    return line, None
 
 
 def shell(archive):
@@ -1105,15 +1144,38 @@ def shell(archive):
         if not line:
             continue
 
-        arr = shlex.split(line)
-        cmd = arr[0]
+        pipe_argv = []
+        try:
+            if '|' in line:
+                line, pipe_cmd = split_pipe(line)
+                debug('line:[%s]  pipe_cmd:[%s]' % (line, pipe_cmd))
+                line = line.strip()
+                if not line:
+                    continue
 
-        # FIXME this is not robust; improve "|more" syntax check
-        if len(arr) > 1 and (arr[-1] == '|more' or arr[-1] == '|less'):
-            more = True
-            arr = arr[:-1]
+                if pipe_cmd is not None:
+                    pipe_cmd = pipe_cmd.strip()
+                    pipe_cmd, double_pipe = split_pipe(pipe_cmd)
+                    if double_pipe is not None:
+                        raise ValueError('double pipe is not supported')
+
+                    pipe_argv = shlex.split(pipe_cmd)
+
+            argv = shlex.split(line)
+        except ValueError as err:
+            out('error: %s' % err)
+            continue
+
+        if pipe_argv:
+            if pipe_argv[0] in ('more', 'less'):
+                more = True
+            else:
+                out('error: invalid pipe command: %s' % pipe_argv[0])
+                more = False
+                continue
 
         flush()
+        cmd = argv[0]
         if cmd == 'quit':
             break
 
@@ -1122,10 +1184,10 @@ def shell(archive):
 
         elif cmd == 'ls':
             TERM_WIDTH, TERM_HEIGHT = terminal_size()
-            cmd_ls(archive, dirlist, arr[1:])
+            cmd_ls(archive, dirlist, argv[1:])
 
         elif cmd == 'cd':
-            dirlist = cmd_cd(archive, dirlist, arr[1:])
+            dirlist = cmd_cd(archive, dirlist, argv[1:])
             filenames = [x.name for x in dirlist]
             readline.set_completer(Completer(filenames).complete)
             readline.parse_and_bind('tab: complete')
@@ -1137,17 +1199,17 @@ def shell(archive):
             readline.parse_and_bind('tab: complete')
 
         elif cmd == 'add':
-            cmd_add(dirlist, arr[1:])
+            cmd_add(dirlist, argv[1:])
 
         elif cmd == 'remove':
-            cmd_remove(dirlist, arr[1:])
+            cmd_remove(dirlist, argv[1:])
 
         elif cmd == 'show':
             TERM_WIDTH, TERM_HEIGHT = terminal_size()
-            cmd_show(arr[1:])
+            cmd_show(argv[1:])
 
         elif cmd == 'extract':
-            ret = cmd_extract(archive, arr[1:])
+            ret = cmd_extract(archive, argv[1:])
             # Note: if extract fails, ultimately return False
             # when quitting interactive mode
 
