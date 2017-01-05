@@ -365,17 +365,19 @@ def path_args(cmd, args):
         if not arg:
             continue
 
+        if arg[0] == '/':
+            raise ValueError("this '%s' command does not support "
+                             "absolute path arguments" % cmd)
+
         if arg[-1] == '/':
+            # strip trailing slash
             arg = arg[:-1]
-            if not arg or arg[0] == '/':
-                raise ValueError("this '%s' command does not support "
-                                 "absolute path arguments" % cmd)
 
-            if '/' in arg:
-                raise ValueError("this '%s' command does not support "
-                                 "relative path arguments" % cmd)
+        if '/' in arg:
+            raise ValueError("this '%s' command does not support "
+                             "relative path arguments" % cmd)
 
-            arr.append(arg)
+        arr.append(arg)
 
     return arr
 
@@ -408,21 +410,19 @@ def cmd_cd(archive, dirlist, argv):
                 usage_cd()
                 return dirlist
 
-        if not args:
-            arg = None
-        else:
+        if args:
             try:
                 args = path_args('cd', args)
             except ValueError as err:
                 error('cd: %s' % err)
                 return
 
+        if not args:
+            arg = None
+        else:
             # for the 'cd' command, only the first argument matters
             # any other arguments are bluntly ignored
             arg = args[0]
-
-            # strip trailing slash if any
-            arg = arg.rstrip('/')
 
             # do file globbing; filter names
             filtered = glob(dirlist, arg)
@@ -522,6 +522,7 @@ def cmd_ls(archive, dirlist, argv):
             error('ls: %s' % err)
             return
 
+    if args:
         # do file globbing; filter names
         dirlist = glob(dirlist, args)
         if not dirlist:
@@ -824,14 +825,15 @@ def cmd_add(dirlist, argv):
     else:
         args = []
 
+    if args:
+        try:
+            args = path_args('add', args)
+        except ValueError as err:
+            error('add: %s' % err)
+            return
+
     if not args:
         out('usage: add [-h] [pattern ...]')
-        return
-
-    try:
-        args = path_args('add', args)
-    except ValueError as err:
-        error('add: %s' % err)
         return
 
     # do file globbing; filter names
@@ -899,14 +901,15 @@ def cmd_remove(dirlist, argv):
     else:
         args = []
 
+    if args:
+        try:
+            args = path_args('remove', args)
+        except ValueError as err:
+            error('remove: %s' % err)
+            return
+
     if not args:
         out('usage: remove [-h] [pattern ...]')
-        return
-
-    try:
-        args = path_args('remove', args)
-    except ValueError as err:
-        error('remove: %s' % err)
         return
 
     # make a full extraction list
