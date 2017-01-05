@@ -121,6 +121,7 @@ def flush(more=False):
     if not sys.stdout.isatty() or not more:
         for line in OUTPUT:
             print line
+        OUTPUT = []
         return
 
     TERM_WIDTH, TERM_HEIGHT = terminal_size()
@@ -1074,6 +1075,9 @@ def split_pipe(line):
             escape = False
         elif c == '\\':
             escape = True
+            pos += 1
+            continue
+
         elif c == "'" and not in_double_quote:
             in_quote = not in_quote
         elif c == '"' and not in_quote:
