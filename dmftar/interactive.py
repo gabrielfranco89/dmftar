@@ -993,8 +993,9 @@ def cmd_remove(dirlist, argv):
                 try:
                     arr.remove(entry.name)
                 except ValueError:
-                    out('remove: %s: no such file in extraction list' %
-                        entry.name)
+                    if entry.name != '..':
+                        out('remove: %s: no such file in extraction list' %
+                            entry.name)
 
     # cleanup any empty dirs
     paths = EXTRACT.keys()[:]
