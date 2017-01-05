@@ -1054,7 +1054,18 @@ def split_pipe(line):
         elif c == '"' and not in_quote:
             in_double_quote = not in_double_quote
         elif c == '|' and not in_quote and not in_double_quote:
-            return line[:pos], line[pos + 1:]
+            cmd = line[:pos]
+            cmd = cmd.strip()
+            if not cmd:
+                raise ValueError('no command given')
+
+            pipe_cmd = line[pos + 1:]
+            pipe_cmd = pipe_cmd.strip()
+            if not pipe_cmd:
+                raise ValueError('no pipe command given')
+
+            return cmd, pipe_cmd
+
         elif c == '<':
             raise ValueError('input redirection is not supported')
         elif c == '>':
@@ -1070,13 +1081,13 @@ def split_pipe(line):
     return line, None
 
 
-def do_pipe(pipe_argv):
+def do_pipe(pipe_cmd):
     '''execute pipe command with our output as input'''
 
     global OUTPUT
 
     try:
-        proc = subprocess.Popen(pipe_argv, shell=False, stdin=subprocess.PIPE)
+        proc = subprocess.Popen(pipe_cmd, shell=True, stdin=subprocess.PIPE)
     except OSError as err:
         error('%s' % err)
         return
@@ -1134,7 +1145,7 @@ def shell(archive):
             continue
 
         # support for piping output through external command
-        pipe_argv = []
+        pipe_cmd = None
         try:
             if '|' in line:
                 line, pipe_cmd = split_pipe(line)
@@ -1142,14 +1153,6 @@ def shell(archive):
                 line = line.strip()
                 if not line:
                     continue
-
-                if pipe_cmd is not None:
-                    pipe_cmd = pipe_cmd.strip()
-                    pipe_cmd, double_pipe = split_pipe(pipe_cmd)
-                    if double_pipe is not None:
-                        raise ValueError('double pipe is not supported')
-
-                    pipe_argv = shlex.split(pipe_cmd)
 
             argv = shlex.split(line)
         except ValueError as err:
@@ -1196,10 +1199,10 @@ def shell(archive):
 
         else:
             error('%s: unknown command' % cmd)
-            pipe_argv = []
+            pipe_cmd = None
 
-        if pipe_argv:
-            do_pipe(pipe_argv)
+        if pipe_cmd is not None:
+            do_pipe(pipe_cmd)
         else:
             flush()
 
