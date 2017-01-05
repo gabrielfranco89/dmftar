@@ -31,6 +31,7 @@ TERM_HEIGHT = 25
 # output buffer
 # particularly used for piping output through an external command
 OUTPUT = []
+REDIRECTED = False
 
 # dict {path:[filenames, ..],} of files to extract
 EXTRACT = {}
@@ -436,6 +437,7 @@ def usage_ls():
 options:
   -h, --help        Show this information
   -l, --long        Use a long listing format
+  -1, --single      Output a single column
 
 Files shown with an asterisk ('*') are marked for extraction.
 ''')
@@ -448,10 +450,12 @@ def cmd_ls(archive, dirlist, argv):
     # FIXME if output redirection, auto-enable option -1
 
     opt_long = False
+    opt_single = False
 
     if argv:
         try:
-            opts, args = getopt.getopt(argv, 'hl', ['help', 'long'])
+            opts, args = getopt.getopt(argv, 'hl1', ['help', 'long',
+                                                     'single'])
         except getopt.GetoptError as err:
             error('ls: %s' % err)
             return
@@ -464,6 +468,8 @@ def cmd_ls(archive, dirlist, argv):
             elif opt in ('-l', '--long'):
                 opt_long = True
 
+            elif opt in ('-1', '--single'):
+                opt_single = True
     else:
         args = []
 
@@ -496,6 +502,18 @@ def cmd_ls(archive, dirlist, argv):
         extract = set(EXTRACT[cwd])
     except KeyError:
         extract = set([])
+
+    if opt_single or REDIRECTED:
+        for entry in dirlist:
+            name = entry.name
+            if name in extract:
+                name = '*' + name
+            else:
+                name = ' ' + name
+            if entry.isdir:
+                name += '/'
+            out(name)
+        return
 
     # Note: this is nearly the same as listdir_files_short() in dmls.py
     # in cdi-rdmf-utils
@@ -1103,7 +1121,7 @@ def shell(archive):
     Returns True on success
     '''
 
-    global DIRSTACK, TERM_WIDTH, TERM_HEIGHT
+    global DIRSTACK, TERM_WIDTH, TERM_HEIGHT, REDIRECTED
 
     # first find out how many volumes or index files there are
     if not archive.count_volumes():
@@ -1129,6 +1147,8 @@ def shell(archive):
     ret = True
 
     while True:
+        REDIRECTED = False
+
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
         try:
             line = raw_input(prompt)
