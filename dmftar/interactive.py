@@ -723,6 +723,11 @@ def calculate_columns(files):
 def cmd_ls_long(dirlist):
     '''show a 'long' directory listing for 'ls -l' '''
 
+    debug('dirlist == [')
+    for x in dirlist:
+        debug('  %s' % x)
+    debug(']')
+
     # list the current dir; read long info from the index
     # dirlist is a filtered list of all entries that we want to see
 
@@ -737,16 +742,11 @@ def cmd_ls_long(dirlist):
     except KeyError:
         extract = set([])
 
-    # FIXME add a '..' dir (if necessary?)
-
-    # sort by name
-    entries = sorted(dirlist, key=lambda x: os.path.basename(x.fullpath))
-
-    w_size = max([len(x.size) for x in entries]) + 2
+    w_size = max([len(x.size) for x in dirlist]) + 2
     if w_size < 7:
         w_size = 7
 
-    for entry in entries:
+    for entry in dirlist:
         name = os.path.basename(entry.fullpath)
         if name in extract:
             marked = '*'
