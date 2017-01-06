@@ -38,7 +38,8 @@ REDIRECTED = False
 EXTRACT = {}
 
 # regex for parsing tar index line
-REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+(?P<owner>\w+\/\w+)\s+'
+REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
+                           r'(?P<owner>\w+)\/(?P<group>\w+)\s+'
                            r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
                            r'(?P<mtime>\d+\:\d+)\s+(?P<fullpath>.+)$')
 
@@ -46,26 +47,74 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+(?P<owner>\w+\/\w+)\s+'
 class DirEntry(object):
     '''represents an entry in a dmftar index'''
 
-    def __init__(self, name, index_number, offset, isdir=False):
+    def __init__(self, index_number, offset, is_dir=False):
         '''initialize'''
 
-        self.name = name
         self.index = index_number
         self.offset = offset
-        self.isdir = isdir
+
+        # fields with defaults just for clarity
+        self.mode = '-rw-r--r--'
+        self.owner = 'root'
+        self.group = 'wheel'
+        self.size = '1235678'
+        self.date = '1970-01-01'
+        self.mtime = '00:00'
+        self.fullpath = '/path/name'
+
+        # redundant info, but easy
+        self.name = 'name'
+
+        # FIXME this is a temp workaround while reconstructing code
+        self.is_dir = is_dir
+
+    def isdir(self):
+        '''Returns True if this entry is a directory'''
+
+        return self.is_dir or self.mode[0] == 'd'
+
+    def parse(self, line):
+        '''fill in stat info from dmftar index line
+        Raises ValueError on error
+        '''
+
+        # strip trailing newline, but _not_ spaces
+        line = line.rstrip('\r\n')
+
+        m = REGEX_TAR_IDX.match(line)
+        if m is None:
+            raise ValueError('invalid line format')
+
+        d = m.groupdict()
+        try:
+            self.mode = d['mode']
+            self.owner = d['owner']
+            self.group = d['group']
+            self.size = d['size']
+            self.date = d['date']
+            self.mtime = d['mtime']
+            self.fullpath = d['fullpath']
+        except KeyError:
+            raise ValueError('bug: unknown key for regex match')
+
+        if self.mode[0] == 'd' and self.fullpath[-1] == '/':
+            # strip trailing slash
+            self.fullpath = self.fullpath[:-1]
+        self.name = os.path.basename(self.fullpath)
 
     def __eq__(self, other):
         '''Returns True if objects are equal'''
 
+        # FIXME what is using this func? (and is it still needed?)
         return (self.name == other.name and self.index == other.index and
-                self.offset == other.offset and self.isdir == other.isdir)
+                self.offset == other.offset)
 
     def __repr__(self):
         '''returns string representation'''
 
         name = self.name
 
-        if self.isdir:
+        if self.isdir():
             isdir = 'DIR'
             name += '/'
         else:
@@ -73,6 +122,8 @@ class DirEntry(object):
 
         return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset,
                                             isdir)
+
+
 
 class Completer(object):
     '''GNU readline tab-completion'''
@@ -130,6 +181,15 @@ def flush():
     OUTPUT = []
 
 
+def make_root():
+    '''Returns root node'''
+
+    root = DirEntry(1, 0)
+    root.parse('drwxr-xr-x root/root 0 1970-01-01 00:00 /')
+    root.name = '/'
+    return root
+
+
 def archive_listdir(archive):
     '''list directory
     Returns list of DirEntry objects
@@ -140,7 +200,7 @@ def archive_listdir(archive):
     try:
         cwd = DIRSTACK[-1]
     except IndexError:
-        cwd = DirEntry('', 1, 0, True)
+        cwd = make_root()
         DIRSTACK.append(cwd)
     else:
         # add '..' directory (if any)
@@ -150,7 +210,7 @@ def archive_listdir(archive):
             pass
         else:
             # add new entry with index+offset of that dotdot dir
-            dirlist.append(DirEntry('..', dotdot.index, dotdot.offset, True))
+            dirlist.append(dotdot)
 
     assert cwd.index > 0
     assert cwd.index <= archive.num_volumes
@@ -203,7 +263,6 @@ def scan_index(volnum, filename, path, offset):
     dirlist = []
 
     level = path.count('/') + 1
-    path_len = len(path)
 
     try:
         f = open(filename)
@@ -237,23 +296,13 @@ def scan_index(volnum, filename, path, offset):
 
                 if ((dirlevel == level and not isdir) or
                         (dirlevel == level and isdir)):
-                    # we use a regex because a filename may contain spaces
-                    # and a regular .split() would not work
-                    m = REGEX_TAR_IDX.match(line)
-                    if m is None:
-                        error('%s: invalid file format' % filename)
+                    entry = DirEntry(volnum, pos)
+                    try:
+                        entry.parse(line)
+                    except ValueError as err:
+                        error('%s: %s' % (filename, err))
                         continue
 
-                    member = m.group('fullpath')
-                    if member[:path_len] != path:
-                        break
-
-                    if isdir and member[-1] == '/':
-                        # strip trailing slash
-                        member = member[:-1]
-
-                    name = os.path.basename(member)
-                    entry = DirEntry(name, volnum, pos, isdir)
                     dirlist.append(entry)
 
                 pos = f.tell()
@@ -477,7 +526,7 @@ def change_dir(dirlist, name):
             error('%s: no such directory' % name)
             return False
 
-        if not entry.isdir:
+        if not entry.isdir():
             error('%s: not a directory' % name)
             return False
 
@@ -576,7 +625,7 @@ def cmd_ls(archive, dirlist, argv):
                 name = '*' + name
             else:
                 name = ' ' + name
-            if entry.isdir:
+            if entry.isdir():
                 name += '/'
             out(name)
         return
@@ -604,7 +653,7 @@ def cmd_ls(archive, dirlist, argv):
                 name = '*' + name
             else:
                 name = ' ' + name
-            if dirlist[idx].isdir:
+            if dirlist[idx].isdir():
                 name += '/'
 
             width = min(column_widths[col], TERM_WIDTH - 1)
@@ -639,7 +688,7 @@ def calculate_columns(files):
     for entry in files:
         # length + 1 because file may be marked with '*'
         name_len = len(entry.name) + 1
-        if entry.isdir:
+        if entry.isdir():
             # append slash (virtually)
             name_len += 1
 
@@ -687,7 +736,7 @@ def cmd_ls_long(archive, dirlist):
     try:
         cwd = DIRSTACK[-1]
     except IndexError:
-        cwd = DirEntry('', 1, 0, True)
+        cwd = make_root()
 
     volnum = cwd.index
     vol = archive.volume_bynumber(volnum)
@@ -696,7 +745,6 @@ def cmd_ls_long(archive, dirlist):
 
     path = get_cwd()
     level = path.count('/') + 1
-    path_len = len(path)
 
     # files marked for extraction in this dir
     try:
@@ -704,20 +752,35 @@ def cmd_ls_long(archive, dirlist):
     except KeyError:
         extract = set([])
 
-    outbuf = []
+    entries = []
 
-    def display_output(outbuf):
+    def display_entries(entries):
         '''local function; display output'''
 
         # sort by name
-        outbuf = sorted(outbuf, key=lambda x: x[6])
+        entries = sorted(entries, key=lambda x: os.path.basename(x.fullpath))
 
-        w_size = max([len(x[2]) for x in outbuf]) + 2
+        w_size = max([len(x.size) for x in entries]) + 2
         if w_size < 7:
             w_size = 7
-        for mode, owner, size, date, mtime, marked, name in outbuf:
-            out('%s %s %*s %s %s %s%s' % (mode, owner, w_size, size,
-                                          date, mtime, marked, name))
+
+        for entry in entries:
+            name = os.path.basename(entry.fullpath)
+            if name in extract:
+                marked = '*'
+            else:
+                marked = ' '
+
+            if entry.isdir():
+                name += '/'
+
+            # display owner and group together
+            owner = '%s/%s' % (entry.owner, entry.group)
+
+            out('%s %s %*s %s %s %s%s' % (entry.mode, owner,
+                                          w_size, entry.size,
+                                          entry.date, entry.mtime,
+                                          marked, name))
 
     # Note: the next part of code is much the same as
     # the scan_index() function (see above)
@@ -753,70 +816,30 @@ def cmd_ls_long(archive, dirlist):
 
                 if ((dirlevel == level and not isdir) or
                         (dirlevel == level and isdir)):
-                    # we use a regex because a filename may contain spaces
-                    # and a regular .split() would not work
-                    m = REGEX_TAR_IDX.match(line)
-                    if m is None:
-                        error('%s: invalid file format' % filename)
+                    entry = DirEntry(volnum, pos)
+                    try:
+                        entry.parse(line)
+                    except ValueError as err:
+                        error('%s: %s' % (filename, err))
                         continue
 
-                    member = m.group('fullpath')
-                    if member[:path_len] != path:
-                        break
-
-                    if isdir and member[-1] == '/':
-                        # strip trailing slash
-                        member = member[:-1]
-
-                    name = os.path.basename(member)
-                    entry = DirEntry(name, volnum, pos, isdir)
-                    if not dirlist or entry in dirlist:
-                        # we want to see this entry listed
-                        m = m.groupdict()
-                        try:
-                            mode = m['mode']
-                            owner = m['owner']
-                            size = m['size']    # as string
-                            date = m['date']
-                            mtime = m['mtime']
-                        except KeyError:
-                            error('%s: invalid file format' % filename)
-                            continue
-
-                        if name in extract:
-                            marked = '*'
-                        else:
-                            marked = ' '
-
-                        if isdir:
-                            name += '/'
-                        tup = (mode, owner, size, date, mtime, marked, name)
-                        outbuf.append(tup)
+                    entries.append(entry)
 
                 pos = f.tell()
 
     except IOError as err:
         # awww, we have an error
         # show what we have so far
-        display_output(outbuf)
+        display_entries(entries)
         print
 
         error('failed to read index %s: %s' % (filename, err))
         # well, this is rather fatal
         sys.exit(-1)
 
-    # add a '..' dir
-    # too bad we don't know the correct metadata of that dir
-    # so display some question marks and stuff
-    if dirlist and dirlist[0].name == '..':
-        if outbuf:
-            owner = '%*s' % (len(outbuf[0][1]), '?/?')
-        else:
-            owner = '?/?'
-        tup = ('d---------', owner, '0', '1970-01-01', '00:00', ' ', '../')
-        outbuf.insert(0, tup)
+    # FIXME add a '..' dir (if necessary?)
 
-    display_output(outbuf)
+    display_entries(entries)
     return dirlist
 
 
@@ -1232,7 +1255,7 @@ def shell(archive):
     # TODO dmget all volume index files?
 
     # start in the toplevel dir: 'root'
-    DIRSTACK = [DirEntry('', 1, 0, True),]
+    DIRSTACK = [make_root(),]
 
     TERM_WIDTH, _height = terminal_size()
 
