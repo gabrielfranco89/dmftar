@@ -38,7 +38,8 @@ REDIRECTED = False
 EXTRACT = {}
 
 # regex for parsing tar index line
-REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+(?P<owner>\w+\/\w+)\s+'
+REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
+                           r'(?P<owner>\w+)\/(?P<group>\w+)\s+'
                            r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
                            r'(?P<mtime>\d+\:\d+)\s+(?P<fullpath>.+)$')
 
@@ -775,7 +776,7 @@ def cmd_ls_long(archive, dirlist):
                         m = m.groupdict()
                         try:
                             mode = m['mode']
-                            owner = m['owner']
+                            owner = '%s/%s' % (m['owner'], m['group'])
                             size = m['size']    # as string
                             date = m['date']
                             mtime = m['mtime']
