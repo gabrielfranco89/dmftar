@@ -261,6 +261,7 @@ def scan_index(volnum, filename, path, offset):
     dirlist = []
 
     level = path.count('/') + 1
+    path_len = len(path)
 
     try:
         f = open(filename)
@@ -295,6 +296,11 @@ def scan_index(volnum, filename, path, offset):
                     except ValueError as err:
                         error('%s: %s' % (filename, err))
                         continue
+
+                    if entry.fullpath[:path_len] != path:
+                        # entry is not under this path
+                        # finished scanning the directory
+                        break
 
                     dirlist.append(entry)
 
