@@ -259,7 +259,7 @@ def scan_index(volnum, filename, path, offset):
     '''
 
     debug('path == [%s]' % path)
-    if path[0] == '/':
+    if path and path[0] == '/':
         path = path[1:]
 
     dirlist = []
