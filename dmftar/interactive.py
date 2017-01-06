@@ -258,6 +258,7 @@ def scan_index(volnum, filename, path, offset):
     Returns pair: list of DirEntry objects
     '''
 
+    debug('path == [%s]' % path)
     dirlist = []
 
     level = path.count('/') + 1
