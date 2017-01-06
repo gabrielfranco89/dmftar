@@ -311,6 +311,10 @@ def scan_index(volnum, filename, path, offset):
         # well, this is rather fatal
         sys.exit(-1)
 
+    debug('dirlist == [')
+    for x in dirlist:
+        debug('  %s' % x)
+    debug(']')
     return dirlist
 
 
