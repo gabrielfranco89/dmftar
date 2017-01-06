@@ -47,7 +47,7 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
 class DirEntry(object):
     '''represents an entry in a dmftar index'''
 
-    def __init__(self, index_number, offset, is_dir=False):
+    def __init__(self, index_number, offset):
         '''initialize'''
 
         self.index = index_number
@@ -65,13 +65,10 @@ class DirEntry(object):
         # redundant info, but easy
         self.name = 'name'
 
-        # FIXME this is a temp workaround while reconstructing code
-        self.is_dir = is_dir
-
     def isdir(self):
         '''Returns True if this entry is a directory'''
 
-        return self.is_dir or self.mode[0] == 'd'
+        return self.mode[0] == 'd'
 
     def parse(self, line):
         '''fill in stat info from dmftar index line
