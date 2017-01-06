@@ -106,6 +106,7 @@ class DirEntry(object):
         '''Returns True if objects are equal'''
 
         # FIXME what is using this func? (and is it still needed?)
+        debug('__eq__ is still in use')
         return (self.name == other.name and self.index == other.index and
                 self.offset == other.offset)
 
@@ -551,6 +552,11 @@ Files shown with an asterisk ('*') are marked for extraction.
 
 def cmd_ls(archive, dirlist, argv):
     '''show the listing'''
+
+    debug('dirlist == [')
+    for x in dirlist:
+        debug('  %s' % x)
+    debug(']')
 
     opt_long = False
     opt_all = False
