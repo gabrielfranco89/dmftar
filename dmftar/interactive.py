@@ -281,11 +281,6 @@ def scan_index(volnum, filename, path, offset):
                     # skip it
                     continue
 
-                # strip line, but do not eat whitespace
-                line = line.strip('\r\n')
-                if not line:
-                    continue
-
                 isdir = line[0] == 'd'  # mode 'd' bit
                 dirlevel = line.count('/')
                 if isdir:
@@ -547,7 +542,7 @@ Files shown with an asterisk ('*') are marked for extraction.
 ''')
 
 
-def cmd_ls(archive, dirlist, argv):
+def cmd_ls(dirlist, argv):
     '''show the listing'''
 
     debug('dirlist == [')
@@ -610,8 +605,7 @@ def cmd_ls(archive, dirlist, argv):
     dirlist = sorted(dirlist, key=lambda x: x.name)
 
     if opt_long:
-        debug('calling cmd_ls_long()')
-        cmd_ls_long(archive, dirlist)
+        cmd_ls_long(dirlist)
         return
 
     # files marked for extraction in this dir
@@ -726,7 +720,7 @@ def calculate_columns(files):
     return 1, col_arr[0]
 
 
-def cmd_ls_long(archive, dirlist):
+def cmd_ls_long(dirlist):
     '''show a 'long' directory listing for 'ls -l' '''
 
     # list the current dir; read long info from the index
@@ -736,114 +730,37 @@ def cmd_ls_long(archive, dirlist):
         debug('#2 returning')
         return
 
-    try:
-        cwd = DIRSTACK[-1]
-    except IndexError:
-        cwd = make_root()
-
-    volnum = cwd.index
-    vol = archive.volume_bynumber(volnum)
-    filename = '%s.idx' % vol
-    offset = cwd.offset
-
-    path = get_cwd()
-    level = path.count('/') + 1
-
     # files marked for extraction in this dir
+    cwd = get_cwd()
     try:
-        extract = set(EXTRACT[path])
+        extract = set(EXTRACT[cwd])
     except KeyError:
         extract = set([])
 
-    entries = []
-
-    def display_entries(entries):
-        '''local function; display output'''
-
-        # sort by name
-        entries = sorted(entries, key=lambda x: os.path.basename(x.fullpath))
-
-        w_size = max([len(x.size) for x in entries]) + 2
-        if w_size < 7:
-            w_size = 7
-
-        for entry in entries:
-            name = os.path.basename(entry.fullpath)
-            if name in extract:
-                marked = '*'
-            else:
-                marked = ' '
-
-            if entry.isdir():
-                name += '/'
-
-            # display owner and group together
-            owner = '%s/%s' % (entry.owner, entry.group)
-
-            out('%s %s %*s %s %s %s%s' % (entry.mode, owner,
-                                          w_size, entry.size,
-                                          entry.date, entry.mtime,
-                                          marked, name))
-
-    # Note: the next part of code is much the same as
-    # the scan_index() function (see above)
-    try:
-        f = open(filename)
-        with f:
-            if offset:
-                f.seek(offset, os.SEEK_SET)
-
-            pos = 0
-            while True:
-                # we need to know the file pointer position at each line
-                # so use f.readline() rather than f.readlines() or f.read()
-                line = f.readline()
-                if not line:
-                    break
-
-                if line[0] == 'M':
-                    # multivolume header line
-                    # skip it
-                    continue
-
-                # strip line, but do not eat whitespace
-                line = line.strip('\r\n')
-                if not line:
-                    continue
-
-                isdir = line[0] == 'd'  # mode 'd' bit
-                dirlevel = line.count('/')
-                if isdir:
-                    # has an extra slash; don't count
-                    dirlevel -= 1
-
-                if ((dirlevel == level and not isdir) or
-                        (dirlevel == level and isdir)):
-                    entry = DirEntry(volnum, pos)
-                    try:
-                        entry.parse(line)
-                    except ValueError as err:
-                        error('%s: %s' % (filename, err))
-                        continue
-
-                    entries.append(entry)
-
-                pos = f.tell()
-
-    except IOError as err:
-        # awww, we have an error
-        # show what we have so far
-        display_entries(entries)
-        print
-
-        error('failed to read index %s: %s' % (filename, err))
-        # well, this is rather fatal
-        sys.exit(-1)
-
     # FIXME add a '..' dir (if necessary?)
 
-    display_entries(entries)
-    return dirlist
+    # sort by name
+    entries = sorted(dirlist, key=lambda x: os.path.basename(x.fullpath))
+
+    w_size = max([len(x.size) for x in entries]) + 2
+    if w_size < 7:
+        w_size = 7
+
+    for entry in entries:
+        name = os.path.basename(entry.fullpath)
+        if name in extract:
+            marked = '*'
+        else:
+            marked = ' '
+
+        if entry.isdir():
+            name += '/'
+
+        # display owner and group together
+        owner = '%s/%s' % (entry.owner, entry.group)
+
+        out('%s %s %*s %s %s %s%s' % (entry.mode, owner, w_size, entry.size,
+                                      entry.date, entry.mtime, marked, name))
 
 
 def usage_add():
@@ -1309,7 +1226,7 @@ def shell(archive):
 
         elif cmd == 'ls':
             TERM_WIDTH, _height = terminal_size()
-            cmd_ls(archive, dirlist, argv[1:])
+            cmd_ls(dirlist, argv[1:])
 
         elif cmd == 'cd':
             dirlist = cmd_cd(archive, dirlist, argv[1:])
