@@ -23,7 +23,7 @@ import os
 import sys
 import getopt
 
-from dmftar import bytesize, remote
+from dmftar import bytesize, remote, interactive
 from dmftar.stdio import warning, error, debug, fatal
 from dmftar.archive import Archive
 from dmftar.checksum import Checksum
@@ -56,7 +56,8 @@ class Args(object):
         print ('''usage: %s -c       [options] -f [[USER@]REMOTE:]DEST/ '''
                '''[FILE|DIR ..]
 or:    %s -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
-or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
+or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
+or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
 
     def usage(self):
         '''display usage information'''
@@ -68,6 +69,7 @@ or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
   -x, --extract            Extract archive
   -d, --download           Download archive
   -V, --verify             Verify volume checksums
+  -i, --interactive        Interactively browse and extract local archive
   -f, --archive=DIR        Set local or remote archive directory
       --force-local        Archive dir is local even if it has a colon
   -L, --tape-length=SIZE   Set volume size (default is '%s')
@@ -77,6 +79,7 @@ or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/''' % (PROG, PROG, PROG))
       --no-checksum        Skip all checksumming
       --keep-cache         Do not delete any downloaded volumes
       --conf=CONFIGFILE    Change config file (default is '%s')
+      --files-from0=FILE   Extract null-terminated members listed in file
   -v, --verbose            Show verbose output
   -q, --quiet              Suppress informational messages
       --debug              Show debug output
@@ -103,12 +106,13 @@ Supported checksum algorithms are:''' %
             sys.exit(1)
 
         try:
-            opts, args = getopt.getopt(sys.argv[1:], 'hctxdVf:L:o:vq',
+            opts, args = getopt.getopt(sys.argv[1:], 'hctxdVif:L:o:vq',
                                        ['help', 'create', 'list', 'extract',
-                                        'download', 'verify', 'archive=',
-                                        'force-local', 'tape-length=',
-                                        'options=', 'tar=', 'checksum=',
-                                        'no-checksum', 'keep-cache', 'conf=',
+                                        'download', 'verify', 'interactive',
+                                        'archive=', 'force-local',
+                                        'tape-length=', 'options=', 'tar=',
+                                        'checksum=', 'no-checksum',
+                                        'keep-cache', 'conf=', 'files-from0=',
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
@@ -194,6 +198,14 @@ Supported checksum algorithms are:''' %
                            PROG, opt, self.tar_subcommand)
                     return False
 
+            elif opt in ('-i', '--interactive'):
+                if self.tar_subcommand is None:
+                    self.tar_subcommand = '--interactive'
+                elif self.tar_subcommand != '--interactive':
+                    print ("%s: options '%s' and '%s' can not be combined" %
+                           PROG, opt, self.tar_subcommand)
+                    return False
+
             elif opt in ('-f', '--archive'):
                 self.archive_dir = optarg
 
@@ -227,6 +239,9 @@ Supported checksum algorithms are:''' %
                 if not conf.set('keep_cache', True):
                     return False
 
+            elif opt == '--files-from0':
+                conf.from_file = optarg
+
             elif opt in ('-v', '--verbose'):
                 if not conf.set('verbose', True):
                     return False
@@ -258,6 +273,9 @@ Supported checksum algorithms are:''' %
             warning('checksumming was disabled, ignoring')
             conf.checksumming = True
 
+        if conf.from_file and self.tar_subcommand != '-x':
+            warning('option --from-file0 only works for --extract')
+
         if not sys.stdout.isatty():
             # turn off debug color codes
             dmftar.stdio.DEBUG_COLORS = False
@@ -270,7 +288,8 @@ Supported checksum algorithms are:''' %
         '''
 
         # args is only meaningful for --create and --extract (for now)
-        if len(args) > 0 and self.tar_subcommand in ('-t', '-d'):
+        if len(args) > 0 and self.tar_subcommand in ('-t', '-d', '--verify',
+                                                     '--interactive'):
             error('too many command-line arguments given')
             return False
 
@@ -389,7 +408,7 @@ def main():
         # make archive object from command-line arguments
         arch = Archive(conf, args.archive_dir, args.remote)
 
-        # check to rsh to remote address is working
+        # check that rsh to remote address is working
         if not remote.test_rsh(args.remote):
             sys.exit(-1)
 
@@ -407,6 +426,8 @@ def main():
             if success:
                 print 'OK'
             #else: error message already printed
+        elif args.tar_subcommand == '--interactive':
+            success = interactive.shell(arch)
 
         # delete temp file (if any)
         conf.cleanup()
