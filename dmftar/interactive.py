@@ -202,17 +202,18 @@ def open_archive(archive):
     vol = archive.volume_bynumber(1)
     index_filename = '%s.idx' % vol
     debug('index_filename == ' + index_filename)
+    offset = 0
     try:
         f = open(index_filename)
         with f:
             # root dir is the first entry, really
             line = f.readline()
+            offset = f.tell()
     except IOError as err:
         error('%s: %s' % (index_filename, err))
         return None
 
-    # volume 1, offset 0
-    entry = DirEntry(1, 0)
+    entry = DirEntry(1, offset)
     try:
         entry.parse(line)
     except ValueError as err:
@@ -233,11 +234,101 @@ def make_root(entry):
     '''
 
     root = entry.copy()
+    root.index = 1
+    root.offset = 0
     root.mode = 'd' + root.mode[1:]
     root.size = '0'
     root.fullpath = os.path.dirname(root.fullpath)
     root.name = ''
     return root
+
+
+def make_dot(entry):
+    '''make . directory DirEntry object from entry
+    Returns new DirEntry object
+    '''
+
+    d = entry.copy()
+    d.name = '.'
+    return d
+
+
+def make_dotdot(entry):
+    '''make .. directory DirEntry object from entry
+    Returns new DirEntry object
+    '''
+
+    parent = entry.copy()
+    parent.name = '..'
+    return parent
+
+
+def listdir_archive(archive, parent, entry):
+    '''list directory at entry
+    Returns list of DirEntry objects
+    '''
+
+    assert entry.isdir()
+    assert entry.index <= archive.num_volumes
+
+    dirlist = [make_dot(entry),]
+
+    if parent is not None:
+        dirlist.append(make_dotdot(parent))
+
+    level = entry.count('/')
+    path_len = len(entry.fullpath)
+
+    volume_number = entry.index
+    while volume_number <= archive.num_volumes:
+        vol = archive.volume_bynumber(entry.index)
+        index_filename = '%s.idx' % vol
+        debug('index_filename == ' + index_filename)
+        try:
+            f = open(index_filename)
+            with f:
+                f.seek(entry.offset, os.SEEK_SET)
+
+                while True:
+                    line = f.readline()
+                    if not line:
+                        break
+
+                    if line[0] == 'M':
+                        # multivolume header line
+                        # skip it
+                        continue
+
+                    isdir = line[0] == 'd'  # mode 'd' bit
+                    dirlevel = line.count('/') - 1
+                    if isdir:
+                        # has an extra slash; don't count
+                        dirlevel -= 1
+
+                    if ((dirlevel == level and not isdir) or
+                            (dirlevel == level and isdir)):
+                        d = DirEntry(volume_number, f.tell())
+                        try:
+                            d.parse(line)
+                        except ValueError as err:
+                            error('%s: %s' % (index_filename, err))
+                            continue
+
+                        if d.fullpath[:path_len] != entry.fullpath:
+                            # d is not under directory;
+                            # finished scanning
+                            return dirlist
+
+                        dirlist.append(entry)
+        except IOError as err:
+            error('%s: %s' % (index_filename, err))
+            return []
+
+        # directory may continue in next volume
+        volume_number += 1
+
+    # reached end of index
+    return dirlist
 
 
 def old_make_root():
@@ -334,6 +425,7 @@ def scan_index(volnum, filename, path, offset):
             if offset:
                 f.seek(offset, os.SEEK_SET)
 
+            # FIXME bug: if offset is set, pos can not be zero
             pos = 0
             while True:
                 # we need to know the file pointer position at each line
