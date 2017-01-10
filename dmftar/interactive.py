@@ -824,6 +824,13 @@ def cmd_ls(dirlist, argv):
         args = []
 
     if args:
+# FIXME must resolve path, something like this:
+#        for arg in args:
+#            entry, dirstack = resolv_path(archive, arg)
+#            if entry is None:
+#                # error message already printed
+#                return False
+
         # do file globbing; filter names
         dirlist = glob(dirlist, args)
         if not dirlist:
