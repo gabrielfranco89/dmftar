@@ -669,9 +669,9 @@ Changes the current directory.
 ''')
 
 
-def cmd_cd(archive, dirlist, argv):
+def cmd_cd(archive, argv):
     '''change directory command
-    Returns DirEntry or None on error
+    Returns True on success
     '''
 
     global CWD
@@ -683,19 +683,19 @@ def cmd_cd(archive, dirlist, argv):
             opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
             error('cd: %s' % err)
-            return dirlist
+            return False
 
         for opt, _optarg in opts:
             if opt in ('-h', '--help'):
                 usage_cd()
-                return dirlist
+                return True
 
         if args:
             try:
                 args = path_args('cd', args)
             except ValueError as err:
                 error('cd: %s' % err)
-                return
+                return False
 
         if not args:
             arg = None
@@ -707,16 +707,16 @@ def cmd_cd(archive, dirlist, argv):
     if not arg:
         # go to the root dir
         CWD = ROOT
-        return CWD
+        return True
 
     entry = resolv_path(archive, arg)
     if not entry.isdir():
         error('%s: not a directory' % arg)
-        return None
+        return False
 
     # FIXME what about DIRSTACK?
     CWD = entry
-    return entry
+    return True
 
 
 def change_dir(dirlist, name):
@@ -1461,17 +1461,28 @@ def shell(archive):
             cmd_ls(dirlist, argv[1:])
 
         elif cmd == 'cd':
-            # FIXME change cmd_cd()
-            dirlist = cmd_cd(archive, dirlist, argv[1:])
-            filenames = [x.name for x in dirlist]
-            readline.set_completer(Completer(filenames).complete)
-            readline.parse_and_bind('tab: complete')
+            if cmd_cd(archive, argv[1:]):
+                try:
+                    parent = DIRSTACK[-2]
+                except IndexError:
+                    parent = None
+
+                dirlist = listdir_archive(archive, parent, CWD)
+                filenames = [x.name for x in dirlist]
+                readline.set_completer(Completer(filenames).complete)
+                readline.parse_and_bind('tab: complete')
 
         elif cmd == '..':
-            dirlist = cmd_cd(archive, dirlist, ['..',])
-            filenames = [x.name for x in dirlist]
-            readline.set_completer(Completer(filenames).complete)
-            readline.parse_and_bind('tab: complete')
+            if cmd_cd(archive, ['..',]):
+                try:
+                    parent = DIRSTACK[-2]
+                except IndexError:
+                    parent = None
+
+                dirlist = listdir_archive(archive, parent, CWD)
+                filenames = [x.name for x in dirlist]
+                readline.set_completer(Completer(filenames).complete)
+                readline.parse_and_bind('tab: complete')
 
         elif cmd == 'add':
             cmd_add(dirlist, argv[1:])
