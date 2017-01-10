@@ -255,6 +255,7 @@ def make_dot(entry):
     Returns new DirEntry object
     '''
 
+    debug('dot directory points at: %s' % entry.fullpath)
     d = entry.copy()
     d.name = '.'
     return d
@@ -265,6 +266,7 @@ def make_dotdot(entry):
     Returns new DirEntry object
     '''
 
+    debug('dotdot directory points at: %s' % entry.fullpath)
     parent = entry.copy()
     parent.name = '..'
     return parent
@@ -283,8 +285,12 @@ def listdir_archive(archive, parent, entry):
     if parent is not None:
         dirlist.append(make_dotdot(parent))
 
-    level = entry.fullpath.count('/')
-    path_len = len(entry.fullpath)
+    path = entry.fullpath + '/'
+    level = path.count('/')
+    path_len = len(path)
+    debug('%d %d [%s]' % (level, path_len, path))
+
+    offset = entry.offset
 
     volume_number = entry.index
     while volume_number <= archive.num_volumes:
@@ -294,7 +300,10 @@ def listdir_archive(archive, parent, entry):
         try:
             f = open(index_filename)
             with f:
-                f.seek(entry.offset, os.SEEK_SET)
+                if offset:
+                    # only for first volume encountered
+                    f.seek(offset, os.SEEK_SET)
+                    offset = 0
 
                 while True:
                     line = f.readline()
@@ -321,12 +330,13 @@ def listdir_archive(archive, parent, entry):
                             error('%s: %s' % (index_filename, err))
                             continue
 
-                        if d.fullpath[:path_len] != entry.fullpath:
+                        if d.fullpath[:path_len] != path:
                             # d is not under directory;
                             # finished scanning
                             return dirlist
 
-                        dirlist.append(entry)
+#                        debug('append %s' % str(d))
+                        dirlist.append(d)
         except IOError as err:
             error('%s: %s' % (index_filename, err))
             return []
@@ -335,6 +345,10 @@ def listdir_archive(archive, parent, entry):
         volume_number += 1
 
     # reached end of index
+    debug('dirlist == [')
+    for x in dirlist:
+        debug('  %s' % str(x))
+    debug(']')
     return dirlist
 
 
@@ -354,12 +368,15 @@ def resolv_path(archive, path):
         d = ROOT
         elems.pop(0)
         dirstack = [ROOT,]
+        debug('absolute path; d == ROOT == [%s]' % d.fullpath)
     else:
         # relative path; start at CWD
         d = CWD
         dirstack = DIRSTACK[:]  # copy
+        debug('relative path; d == [%s]' % d.fullpath)
 
     for elem in elems:
+        debug('path elem == [%s]' % elem)
         if not d.isdir():
             error('%s: not a directory' % d.fullpath)
             return None
@@ -390,6 +407,7 @@ def resolv_path(archive, path):
 
         d = filtered[0]
 
+    debug('return d == [%s]' % d.fullpath)
     return d
 
 
