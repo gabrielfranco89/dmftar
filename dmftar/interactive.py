@@ -1439,7 +1439,7 @@ def shell(archive):
     while True:
         REDIRECTED = False
 
-        prompt = '\ndmftar %s:%s\n> ' % (archive.name, get_cwd())
+        prompt = '\ndmftar %s:%s\n> ' % (archive.name, CWD.fullpath + '/')
         try:
             line = raw_input(prompt)
         except EOFError:
