@@ -25,6 +25,10 @@ from dmftar.stdio import warning, error, debug
 
 DIRSTACK = []
 
+# DirEntry objects
+ROOT = None
+CWD = None
+
 # use to format columns for 'ls'
 # term width is detected
 TERM_WIDTH = 80
@@ -198,6 +202,8 @@ def open_archive(archive):
     or None on error
     '''
 
+    global ROOT, CWD
+
     # the root dir must be present in the first volume
     vol = archive.volume_bynumber(1)
     index_filename = '%s.idx' % vol
@@ -221,11 +227,12 @@ def open_archive(archive):
         return None
 
     if entry.isdir():
-        return entry
-
-    # first entry is not a directory
-    # make a new root DirEntry
-    return make_root(entry)
+        ROOT = CWD = entry
+    else:
+        # first entry is not a directory
+        # make a new root DirEntry
+        ROOT = CWD = make_root(entry)
+    return ROOT
 
 
 def make_root(entry):
@@ -331,6 +338,62 @@ def listdir_archive(archive, parent, entry):
     return dirlist
 
 
+def resolv_path(archive, path):
+    '''Returns DirEntry pointing at path
+    path may be an absolute or a relative path
+    '''
+
+    # "if not path" really depends on what it is you want to do;
+    # and should be handled by the command code, not here
+    assert path is not None
+    assert len(path) > 0
+
+    elems = path.split('/')
+    if not elems[0]:
+        # absolute path; start at root
+        d = ROOT
+        elems.pop(0)
+        dirstack = [ROOT,]
+    else:
+        # relative path; start at CWD
+        d = CWD
+        dirstack = DIRSTACK[:]  # copy
+
+    for elem in elems:
+        if not d.isdir():
+            error('%s: not a directory' % d.fullpath)
+            return None
+
+        if elem == '.':
+            continue
+
+        if elem == '..':
+            if len(dirstack) > 1:
+                dirstack.pop()
+            d = dirstack[-1]
+            continue
+
+        try:
+            parent = dirstack[-2]
+        except IndexError:
+            parent = None
+
+        dirlist = listdir_archive(archive, parent, d)
+        if not dirlist:
+            error('%s: no such file or directory' % path)
+            return None
+
+        filtered = glob(dirlist, elem)
+        if not filtered:
+            error('%s: no such file or directory' % path)
+            return None
+
+        d = filtered[0]
+
+    return d
+
+
+# FIXME remove functions tagged as 'old_'
 def old_make_root():
     '''Returns root directory object'''
 
@@ -396,7 +459,7 @@ def old_archive_listdir(archive):
         index_filename = '%s.idx' % vol
         debug('index_filename == ' + index_filename)
 
-        arr = scan_index(volnum, index_filename, path, offset)
+        arr = old_scan_index(volnum, index_filename, path, offset)
         dirlist.extend(arr)
 
         volnum += 1
@@ -405,7 +468,7 @@ def old_archive_listdir(archive):
     return dirlist
 
 
-def scan_index(volnum, filename, path, offset):
+def old_scan_index(volnum, filename, path, offset):
     '''scan a single index file for path
     Returns pair: list of DirEntry objects
     '''
@@ -608,8 +671,10 @@ Changes the current directory.
 
 def cmd_cd(archive, dirlist, argv):
     '''change directory command
-    Returns the new and updated directory listing
+    Returns DirEntry or None on error
     '''
+
+    global CWD
 
     if not argv:
         arg = None
@@ -639,23 +704,19 @@ def cmd_cd(archive, dirlist, argv):
             # any other arguments are bluntly ignored
             arg = args[0]
 
-            # do file globbing; filter names
-            filtered = glob(dirlist, arg)
-            if not filtered:
-                if arg == '.':
-                    # the dot dir is a special case;
-                    # not an error
-                    return dirlist
+    if not arg:
+        # go to the root dir
+        CWD = ROOT
+        return CWD
 
-                error('cd: %s: no such file or directory' % arg)
-                return dirlist
+    entry = resolv_path(archive, arg)
+    if not entry.isdir():
+        error('%s: not a directory' % arg)
+        return None
 
-            arg = filtered[0].name
-
-    if change_dir(dirlist, arg):
-        dirlist = old_archive_listdir(archive)
-
-    return dirlist
+    # FIXME what about DIRSTACK?
+    CWD = entry
+    return entry
 
 
 def change_dir(dirlist, name):
