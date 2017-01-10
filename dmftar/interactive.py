@@ -276,7 +276,7 @@ def listdir_archive(archive, parent, entry):
     if parent is not None:
         dirlist.append(make_dotdot(parent))
 
-    level = entry.count('/')
+    level = entry.fullpath.count('/')
     path_len = len(entry.fullpath)
 
     volume_number = entry.index
