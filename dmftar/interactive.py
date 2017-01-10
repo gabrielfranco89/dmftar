@@ -407,6 +407,7 @@ def resolv_path(archive, path):
             return None, None
 
         d = filtered[0]
+        dirstack.append(d)
 
     debug('return d == [%s]' % d.fullpath)
     return d, dirstack
@@ -835,7 +836,7 @@ def cmd_ls(dirlist, argv):
         dirlist = [x for x in dirlist if x.name[0] != '.']
 
     if not dirlist:
-        debug('#1 returning')
+        debug('dirlist is empty, returning')
         return
 
     # sort by name
