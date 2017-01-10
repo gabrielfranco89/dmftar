@@ -99,6 +99,20 @@ class DirEntry(object):
             self.fullpath = self.fullpath[:-1]
         self.name = os.path.basename(self.fullpath)
 
+    def copy(self):
+        '''Returns copy of self'''
+
+        d = DirEntry(self.index, self.offset)
+        d.mode = self.mode
+        d.owner = self.owner
+        d.group = self.group
+        d.size = self.size
+        d.date = self.date
+        d.mtime = self.mtime
+        d.fullpath = self.fullpath
+        d.name = self.name
+        return d
+
     def __eq__(self, other):
         '''Returns True if objects are equal'''
 
@@ -179,8 +193,55 @@ def flush():
     OUTPUT = []
 
 
-def make_root():
-    '''Returns root node'''
+def open_archive(archive):
+    '''Returns root directory DirEntry object
+    or None on error
+    '''
+
+    # the root dir must be present in the first volume
+    vol = archive.volume_bynumber(1)
+    index_filename = '%s.idx' % vol
+    debug('index_filename == ' + index_filename)
+    try:
+        f = open(index_filename)
+        with f:
+            # root dir is the first entry, really
+            line = f.readline()
+    except IOError as err:
+        error('%s: %s' % (index_filename, err))
+        return None
+
+    # volume 1, offset 0
+    entry = DirEntry(1, 0)
+    try:
+        entry.parse(line)
+    except ValueError as err:
+        error('%s: %s' % (index_filename, err))
+        return None
+
+    if entry.isdir():
+        return entry
+
+    # first entry is not a directory
+    # make a new root DirEntry
+    return make_root(entry)
+
+
+def make_root(entry):
+    '''make directory DirEntry object from entry
+    Returns new DirEntry object
+    '''
+
+    root = entry.copy()
+    root.mode = 'd' + root.mode[1:]
+    root.size = '0'
+    root.fullpath = os.path.dirname(root.fullpath)
+    root.name = ''
+    return root
+
+
+def old_make_root():
+    '''Returns root directory object'''
 
     root = DirEntry(1, 0)
     root.parse('drwxr-xr-x root/root 0 1970-01-01 00:00 /')
@@ -188,7 +249,7 @@ def make_root():
     return root
 
 
-def archive_listdir(archive):
+def old_archive_listdir(archive):
     '''list directory
     Returns list of DirEntry objects
     '''
@@ -198,7 +259,7 @@ def archive_listdir(archive):
     try:
         cwd = DIRSTACK[-1]
     except IndexError:
-        cwd = make_root()
+        cwd = old_make_root()
         DIRSTACK.append(cwd)
     else:
         # add '..' directory (if any)
@@ -500,7 +561,7 @@ def cmd_cd(archive, dirlist, argv):
             arg = filtered[0].name
 
     if change_dir(dirlist, arg):
-        dirlist = archive_listdir(archive)
+        dirlist = old_archive_listdir(archive)
 
     return dirlist
 
@@ -1189,11 +1250,11 @@ def shell(archive):
     # TODO dmget all volume index files?
 
     # start in the toplevel dir: 'root'
-    DIRSTACK = [make_root(),]
+    DIRSTACK = [old_make_root(),]
 
     TERM_WIDTH, _height = terminal_size()
 
-    dirlist = archive_listdir(archive)
+    dirlist = old_archive_listdir(archive)
     filenames = [x.name for x in dirlist]
     readline.set_completer(Completer(filenames).complete)
     readline.parse_and_bind('tab: complete')
