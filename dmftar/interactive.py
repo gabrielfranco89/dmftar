@@ -1341,15 +1341,19 @@ def shell(archive):
 
     # TODO dmget all volume index files?
 
-    # start in the toplevel dir: 'root'
-    DIRSTACK = [old_make_root(),]
+    root = open_archive(archive)
+    if root is None:
+        return False
 
-    TERM_WIDTH, _height = terminal_size()
+    # start in the toplevel dir
+    DIRSTACK = [root,]
 
-    dirlist = old_archive_listdir(archive)
+    dirlist = listdir_archive(archive, None, root)
     filenames = [x.name for x in dirlist]
     readline.set_completer(Completer(filenames).complete)
     readline.parse_and_bind('tab: complete')
+
+    TERM_WIDTH, _height = terminal_size()
 
     ret = True
 
@@ -1396,6 +1400,7 @@ def shell(archive):
             cmd_ls(dirlist, argv[1:])
 
         elif cmd == 'cd':
+            # FIXME change cmd_cd()
             dirlist = cmd_cd(archive, dirlist, argv[1:])
             filenames = [x.name for x in dirlist]
             readline.set_completer(Completer(filenames).complete)
