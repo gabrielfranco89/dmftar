@@ -993,7 +993,7 @@ def cmd_ls_long(dirlist):
         w_size = 7
 
     for entry in dirlist:
-        name = os.path.basename(entry.fullpath)
+        name = entry.name
         if name in extract:
             marked = '*'
         else:
