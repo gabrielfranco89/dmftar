@@ -353,7 +353,8 @@ def listdir_archive(archive, parent, entry):
 
 
 def resolv_path(archive, path):
-    '''Returns DirEntry pointing at path
+    '''Returns pair: DirEntry pointing at path, dirstack to DirEntry
+    or None on error
     path may be an absolute or a relative path
     '''
 
@@ -379,7 +380,7 @@ def resolv_path(archive, path):
         debug('path elem == [%s]' % elem)
         if not d.isdir():
             error('%s: not a directory' % d.fullpath)
-            return None
+            return None, None
 
         if elem == '.':
             continue
@@ -398,17 +399,17 @@ def resolv_path(archive, path):
         dirlist = listdir_archive(archive, parent, d)
         if not dirlist:
             error('%s: no such file or directory' % path)
-            return None
+            return None, None
 
         filtered = glob(dirlist, elem)
         if not filtered:
             error('%s: no such file or directory' % path)
-            return None
+            return None, None
 
         d = filtered[0]
 
     debug('return d == [%s]' % d.fullpath)
-    return d
+    return d, dirstack
 
 
 # FIXME remove functions tagged as 'old_'
@@ -642,7 +643,7 @@ dmftar shell can pipe command output, for example:
 ''')
 
 
-def path_args(cmd, args):
+def old_path_args(cmd, args):
     '''examine args; strip trailing slashes
     Raises ValueError on absolute or relative paths
     '''
@@ -692,7 +693,7 @@ def cmd_cd(archive, argv):
     Returns True on success
     '''
 
-    global CWD
+    global CWD, DIRSTACK
 
     if not argv:
         arg = None
@@ -708,13 +709,6 @@ def cmd_cd(archive, argv):
                 usage_cd()
                 return True
 
-        if args:
-            try:
-                args = path_args('cd', args)
-            except ValueError as err:
-                error('cd: %s' % err)
-                return False
-
         if not args:
             arg = None
         else:
@@ -727,13 +721,17 @@ def cmd_cd(archive, argv):
         CWD = ROOT
         return True
 
-    entry = resolv_path(archive, arg)
+    entry, dirstack = resolv_path(archive, arg)
+    if entry is None:
+        # error message already printed
+        return False
+
     if not entry.isdir():
         error('%s: not a directory' % arg)
         return False
 
-    # FIXME what about DIRSTACK?
     CWD = entry
+    DIRSTACK = dirstack
     return True
 
 
@@ -823,13 +821,6 @@ def cmd_ls(dirlist, argv):
                 opt_long = True
     else:
         args = []
-
-    if args:
-        try:
-            args = path_args('ls', args)
-        except ValueError as err:
-            error('ls: %s' % err)
-            return
 
     if args:
         # do file globbing; filter names
@@ -1045,13 +1036,6 @@ def cmd_add(dirlist, argv):
     else:
         args = []
 
-    if args:
-        try:
-            args = path_args('add', args)
-        except ValueError as err:
-            error('add: %s' % err)
-            return
-
     if not args:
         out('usage: add [-h] [pattern ...]')
         return
@@ -1120,13 +1104,6 @@ def cmd_remove(dirlist, argv):
 
     else:
         args = []
-
-    if args:
-        try:
-            args = path_args('remove', args)
-        except ValueError as err:
-            error('remove: %s' % err)
-            return
 
     if not args:
         out('usage: remove [-h] [pattern ...]')
