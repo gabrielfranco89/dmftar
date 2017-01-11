@@ -679,9 +679,11 @@ def cmd_ls(archive, argv):
             elif opt in ('-d', '--directory'):
                 options |= OPT_LS_DIRECTORY
 
+    auto_dot = False
     if not args:
         # list the current dir
         args = ['.',]
+        auto_dot = True
 
     for arg in args:
         dirlist = get_dirlist(archive, arg, options & OPT_LS_DIRECTORY)
@@ -690,6 +692,10 @@ def cmd_ls(archive, argv):
             # filter hidden files
             dirlist = [x for x in dirlist if x.name[0] != '.' or
                        x.name in args]
+
+            if auto_dot and not options & OPT_LS_DIRECTORY:
+                # filter the dot dir
+                dirlist = [x for x in dirlist if x.name != '.']
 
         if not dirlist:
             continue
