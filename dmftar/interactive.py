@@ -47,6 +47,11 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
                            r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
                            r'(?P<mtime>\d+\:\d+)\s+(?P<fullpath>.+)$')
 
+# option flags for command 'ls'
+OPT_LS_SINGLE = 1
+OPT_LS_ALL = 2
+OPT_LS_LONG = 4
+
 
 class DirEntry(object):
     '''represents an entry in a dmftar index'''
@@ -413,6 +418,30 @@ def resolv_path(archive, path):
     return d, dirstack
 
 
+def get_dirlist(archive, path):
+    '''returns dirlist for path'''
+
+    if not path:
+        # use current directory
+        entry = CWD
+        try:
+            parent = DIRSTACK[-2]
+        except IndexError:
+            parent = None
+
+    else:
+        entry, dirstack = resolv_path(archive, path)
+        if entry is None:
+            return []
+
+        try:
+            parent = dirstack[-2]
+        except IndexError:
+            parent = None
+
+    return listdir_archive(archive, parent, entry)
+
+
 def get_cwd():
     '''returns current fullpath'''
 
@@ -614,9 +643,7 @@ def cmd_ls(dirlist, argv):
         debug('  %s' % x)
     debug(']')
 
-    opt_long = False
-    opt_all = False
-    opt_single = False
+    options = 0
 
     if argv:
         try:
@@ -632,23 +659,36 @@ def cmd_ls(dirlist, argv):
                 return
 
             elif opt in ('-1', '--single'):
-                opt_single = True
+                options |= OPT_LS_SINGLE
 
             elif opt in ('-a', '--all'):
-                opt_all = True
+                options |= OPT_LS_ALL
 
             elif opt in ('-l', '--long'):
-                opt_long = True
+                options |= OPT_LS_LONG
     else:
         args = []
 
     if args:
-# FIXME must resolve path, something like this:
-#        for arg in args:
-#            entry, dirstack = resolv_path(archive, arg)
-#            if entry is None:
-#                # error message already printed
-#                return False
+        for arg in args:
+            dirlist = get_dirlist(archive, arg)
+            do_ls(dirlist, options)
+    else:
+        # no arguments given; just show current directory
+        dirlist = get_dirlist(archive, arg)
+        do_ls(dirlist, options)
+    return True
+
+
+def do_ls(dirlist, options):
+    '''show directory listing'''
+
+    debug('dirlist == [')
+    for x in dirlist:
+        debug('  %s' % str(x))
+    debug(']')
+
+    return  # FIXME remove this line
 
         # do file globbing; filter names
         dirlist = glob(dirlist, args)
@@ -1289,7 +1329,7 @@ def shell(archive):
                 except IndexError:
                     parent = None
 
-                dirlist = listdir_archive(archive, parent, CWD)
+                dirlist = get_dirlist(archive, None)
                 filenames = [x.name for x in dirlist]
                 readline.set_completer(Completer(filenames).complete)
                 readline.parse_and_bind('tab: complete')
@@ -1301,7 +1341,7 @@ def shell(archive):
                 except IndexError:
                     parent = None
 
-                dirlist = listdir_archive(archive, parent, CWD)
+                dirlist = get_dirlist(archive, None)
                 filenames = [x.name for x in dirlist]
                 readline.set_completer(Completer(filenames).complete)
                 readline.parse_and_bind('tab: complete')
