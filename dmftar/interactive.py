@@ -652,6 +652,7 @@ def cmd_ls(archive, argv):
     '''show the listing'''
 
     options = 0
+    args = []
     if argv:
         try:
             opts, args = getopt.getopt(argv, 'h1ald',
@@ -677,17 +678,15 @@ def cmd_ls(archive, argv):
 
             elif opt in ('-d', '--directory'):
                 options |= OPT_LS_DIRECTORY
-    else:
-        args = []
 
-    if args:
-        for arg in args:
-            dirlist = get_dirlist(archive, arg, options & OPT_LS_DIRECTORY)
-            do_ls(dirlist, options)
-    else:
-        # no arguments given; just show current directory
-        dirlist = get_dirlist(archive, None)
+    if not args:
+        # list the current dir
+        args = ['.',]
+
+    for arg in args:
+        dirlist = get_dirlist(archive, arg, options & OPT_LS_DIRECTORY)
         do_ls(dirlist, options)
+
     return True
 
 
