@@ -51,6 +51,7 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
 OPT_LS_SINGLE = 1
 OPT_LS_ALL = 2
 OPT_LS_LONG = 4
+OPT_LS_DIRECTORY = 8
 
 
 class DirEntry(object):
@@ -427,7 +428,7 @@ def resolv_path(archive, path):
     return d, dirstack
 
 
-def get_dirlist(archive, path):
+def get_dirlist(archive, path, no_contents=False):
     '''returns dirlist for path'''
 
     if not path:
@@ -447,7 +448,10 @@ def get_dirlist(archive, path):
         except IndexError:
             parent = None
 
-    return listdir_archive(archive, parent, entry)
+    if entry.isdir() and not no_contents:
+        return listdir_archive(archive, parent, entry)
+    else:
+        return [entry,]
 
 
 def get_cwd():
@@ -638,6 +642,7 @@ options:
   -1, --single      Output a single column
   -a, --all         Also show hidden files
   -l, --long        Use a long listing format
+  -d, --directory   list directory entries instead of contents
 
 Files shown with an asterisk ('*') are marked for extraction.
 ''')
@@ -649,8 +654,9 @@ def cmd_ls(archive, argv):
     options = 0
     if argv:
         try:
-            opts, args = getopt.getopt(argv, 'h1al', ['help', 'single',
-                                                      'long', 'all'])
+            opts, args = getopt.getopt(argv, 'h1ald',
+                                       ['help', 'single', 'all', 'long',
+                                        'directory'])
         except getopt.GetoptError as err:
             error('ls: %s' % err)
             return
@@ -668,12 +674,15 @@ def cmd_ls(archive, argv):
 
             elif opt in ('-l', '--long'):
                 options |= OPT_LS_LONG
+
+            elif opt in ('-d', '--directory'):
+                options |= OPT_LS_DIRECTORY
     else:
         args = []
 
     if args:
         for arg in args:
-            dirlist = get_dirlist(archive, arg)
+            dirlist = get_dirlist(archive, arg, options & OPT_LS_DIRECTORY)
             do_ls(dirlist, options)
     else:
         # no arguments given; just show current directory
