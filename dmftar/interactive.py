@@ -635,16 +635,10 @@ Files shown with an asterisk ('*') are marked for extraction.
 ''')
 
 
-def cmd_ls(dirlist, argv):
+def cmd_ls(archive, argv):
     '''show the listing'''
 
-    debug('dirlist == [')
-    for x in dirlist:
-        debug('  %s' % x)
-    debug(']')
-
     options = 0
-
     if argv:
         try:
             opts, args = getopt.getopt(argv, 'h1al', ['help', 'single',
@@ -690,6 +684,7 @@ def do_ls(dirlist, options):
 
     return  # FIXME remove this line
 
+'''
         # do file globbing; filter names
         dirlist = glob(dirlist, args)
         if not dirlist:
@@ -767,7 +762,7 @@ def do_ls(dirlist, options):
 
         out(out_line)
         out_line = ''
-
+'''
 
 def calculate_columns(files):
     '''calculate optimal number of columns
@@ -1320,15 +1315,10 @@ def shell(archive):
 
         elif cmd == 'ls':
             TERM_WIDTH, _height = terminal_size()
-            cmd_ls(dirlist, argv[1:])
+            cmd_ls(archive, argv[1:])
 
         elif cmd == 'cd':
             if cmd_cd(archive, argv[1:]):
-                try:
-                    parent = DIRSTACK[-2]
-                except IndexError:
-                    parent = None
-
                 dirlist = get_dirlist(archive, None)
                 filenames = [x.name for x in dirlist]
                 readline.set_completer(Completer(filenames).complete)
