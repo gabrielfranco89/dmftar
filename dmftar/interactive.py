@@ -682,17 +682,7 @@ def do_ls(dirlist, options):
         debug('  %s' % str(x))
     debug(']')
 
-    return  # FIXME remove this line
-
-'''
-        # do file globbing; filter names
-        dirlist = glob(dirlist, args)
-        if not dirlist:
-            for pattern in args:
-                out('ls: %s: no such file or directory' % pattern)
-            return
-
-    elif not opt_all:
+    if not options & OPT_LS_ALL:
         # filter hidden files
         dirlist = [x for x in dirlist if x.name[0] != '.']
 
@@ -703,18 +693,19 @@ def do_ls(dirlist, options):
     # sort by name
     dirlist = sorted(dirlist, key=lambda x: x.name)
 
-    if opt_long:
-        cmd_ls_long(dirlist)
+    if options & OPT_LS_LONG:
+        do_ls_long(dirlist, options)
         return
 
     # files marked for extraction in this dir
+    # FIXME this is now wrong ... use entry.fullpath instead
     cwd = get_cwd()
     try:
         extract = set(EXTRACT[cwd])
     except KeyError:
         extract = set([])
 
-    if opt_single or REDIRECTED:
+    if (options & OPT_LS_SINGLE) or REDIRECTED:
         for entry in dirlist:
             name = entry.name
             if name in extract:
@@ -762,7 +753,7 @@ def do_ls(dirlist, options):
 
         out(out_line)
         out_line = ''
-'''
+
 
 def calculate_columns(files):
     '''calculate optimal number of columns
@@ -819,22 +810,13 @@ def calculate_columns(files):
     return 1, col_arr[0]
 
 
-def cmd_ls_long(dirlist):
+def do_ls_long(dirlist, _options):
     '''show a 'long' directory listing for 'ls -l' '''
 
-    debug('dirlist == [')
-    for x in dirlist:
-        debug('  %s' % x)
-    debug(']')
-
-    # list the current dir; read long info from the index
     # dirlist is a filtered list of all entries that we want to see
 
-    if not dirlist:
-        debug('#2 returning')
-        return
-
     # files marked for extraction in this dir
+    # FIXME this needs fixing
     cwd = get_cwd()
     try:
         extract = set(EXTRACT[cwd])
