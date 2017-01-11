@@ -411,6 +411,11 @@ def resolv_path(archive, path):
             error('%s: no such file or directory' % path)
             return None, None
 
+        debug('filtered == [')
+        for x in filtered:
+            debug('  %s' % str(x))
+        debug(']')
+
         d = filtered[0]
         dirstack.append(d)
 
