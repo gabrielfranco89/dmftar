@@ -1310,6 +1310,9 @@ def shell(archive):
             continue
 
         cmd = argv[0]
+
+        # FIXME do file globbing for remaining argv arguments
+
         if cmd == 'quit':
             break
 
