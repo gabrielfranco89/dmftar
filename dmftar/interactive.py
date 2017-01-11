@@ -944,9 +944,10 @@ Related commands:
 ''')
 
 
-def cmd_remove(dirlist, argv):
+def cmd_remove(archive, argv):
     '''remove entries from extraction list'''
 
+    args = []
     if argv:
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
@@ -959,70 +960,27 @@ def cmd_remove(dirlist, argv):
                 usage_remove()
                 return
 
-    else:
-        args = []
-
     if not args:
         out('usage: remove [-h] [pattern ...]')
         return
 
-    # make a full extraction list
-    extract_list = []
-    for path in EXTRACT:
-        extract_list.extend([os.path.join(path, x) for x in EXTRACT[path]])
-
-    cwd = get_cwd()
-
     for arg in args:
-        if '/' in arg:
-            # user gave a fullpath
-            remove_list = glob_stringlist(extract_list, arg)
-            if not remove_list:
-                out('remove: %s: no such file or directory in extraction '
-                    'list' % arg)
-                continue
+        entry, _dirstack = resolv_path(archive, arg)
+        if entry is None:
+            continue
 
-            for fullpath in remove_list:
-                path, name = os.path.split(fullpath)
-                path += '/'
-                try:
-                    arr = EXTRACT[path]
-                except KeyError:
-                    out('remove: %s%s: no such directory in extraction '
-                        'list' % (path, name))
-                    continue
-                try:
-                    arr.remove(name)
-                except ValueError:
-                    out('remove: %s: no such file in extraction list' % name)
-        else:
-            # user gave a name, presumably for current dir
-            # FIXME remove this; file globbing belongs elsewhere
-            # do file globbing; filter names
-            direntries = glob(dirlist, arg)
-            if not direntries:
-                out('remove: %s: no such file or directory' % arg)
-                continue
+        path = os.path.dirname(entry.fullpath)
+        try:
+            arr = EXTRACT[path]
+        except KeyError:
+            continue
 
-            try:
-                arr = EXTRACT[cwd]
-            except KeyError:
-                out('remove: %s: no such directory in extraction list' % cwd)
-                continue
+        if entry.name in arr:
+            arr.remove(entry.name)
 
-            for entry in direntries:
-                try:
-                    arr.remove(entry.name)
-                except ValueError:
-                    if entry.name != '..':
-                        out('remove: %s: no such file in extraction list' %
-                            entry.name)
-
-    # cleanup any empty dirs
-    paths = EXTRACT.keys()[:]
-    for path in paths:
-        if not EXTRACT[path]:
-            del EXTRACT[path]
+            # remove empty lists
+            if not arr:
+                del EXTRACT[path]
 
 
 def usage_show():
@@ -1334,7 +1292,7 @@ def shell(archive):
             cmd_add(archive, argv[1:])
 
         elif cmd == 'remove':
-            cmd_remove(dirlist, argv[1:])
+            cmd_remove(archive, argv[1:])
 
         elif cmd == 'show':
             TERM_WIDTH, _height = terminal_size()
