@@ -721,23 +721,23 @@ def do_ls(dirlist, options):
         debug('  %s' % str(x))
     debug(']')
 
-    # files marked for extraction in this dir
-    # FIXME this is now wrong ... use entry.fullpath instead
-    cwd = get_cwd()
-    try:
-        extract = set(EXTRACT[cwd])
-    except KeyError:
-        extract = set([])
-
     if (options & OPT_LS_SINGLE) or REDIRECTED:
         for entry in dirlist:
             name = entry.name
-            if name in extract:
-                name = '*' + name
-            else:
+
+            # mark files on extraction list with asterisk
+            path = os.path.dirname(entry.fullpath)
+            try:
+                if name in EXTRACT[path]:
+                    name = '*' + name
+                else:
+                    name = ' ' + name
+            except KeyError:
                 name = ' ' + name
+
             if entry.isdir():
                 name += '/'
+
             out(name)
         return
 
@@ -760,10 +760,17 @@ def do_ls(dirlist, options):
         col = 0
         while col < num_cols:
             name = dirlist[idx].name
-            if name in extract:
-                name = '*' + name
-            else:
+
+            # mark files on extraction list with asterisk
+            path = os.path.dirname(dirlist[idx].fullpath)
+            try:
+                if name in EXTRACT[path]:
+                    name = '*' + name
+                else:
+                    name = ' ' + name
+            except KeyError:
                 name = ' ' + name
+
             if dirlist[idx].isdir():
                 name += '/'
 
@@ -839,24 +846,22 @@ def do_ls_long(dirlist, _options):
 
     # dirlist is a filtered list of all entries that we want to see
 
-    # files marked for extraction in this dir
-    # FIXME this needs fixing
-    cwd = get_cwd()
-    try:
-        extract = set(EXTRACT[cwd])
-    except KeyError:
-        extract = set([])
-
     w_size = max([len(x.size) for x in dirlist]) + 2
     if w_size < 7:
         w_size = 7
 
     for entry in dirlist:
         name = entry.name
-        if name in extract:
-            marked = '*'
-        else:
-            marked = ' '
+
+        # mark files on extraction list with asterisk
+        path = os.path.dirname(entry.fullpath)
+        try:
+            if name in EXTRACT[path]:
+                name = '*' + name
+            else:
+                name = ' ' + name
+        except KeyError:
+            name = ' ' + name
 
         if entry.isdir():
             name += '/'
@@ -864,8 +869,8 @@ def do_ls_long(dirlist, _options):
         # display owner and group together
         owner = '%s/%s' % (entry.owner, entry.group)
 
-        out('%s %s %*s %s %s %s%s' % (entry.mode, owner, w_size, entry.size,
-                                      entry.date, entry.mtime, marked, name))
+        out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size, entry.size,
+                                    entry.date, entry.mtime, name))
 
 
 def usage_add():
