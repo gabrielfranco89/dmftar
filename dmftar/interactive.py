@@ -358,15 +358,18 @@ def listdir_archive(archive, parent, entry):
 
 
 def resolv_path(archive, path):
-    '''Returns pair: DirEntry pointing at path, dirstack to DirEntry
+    '''Returns pair: list of DirEntry objects matching path,
+    dirstack to DirEntry
     or None on error
-    path may be an absolute or a relative path
+    path may be an absolute or a relative path, and may contain wildcards
     '''
 
     # "if not path" really depends on what it is you want to do;
     # and should be handled by the command code, not here
     assert path is not None
     assert len(path) > 0
+
+    arr = []
 
     elems = path.split('/')
     if not elems[0]:
@@ -416,35 +419,28 @@ def resolv_path(archive, path):
             debug('  %s' % str(x))
         debug(']')
 
-        d = filtered[0]
+        arr.extend(filtered)
         dirstack.append(d)
 
-    debug('return d == [%s]' % d.fullpath)
-    return d, dirstack
+    return arr, dirstack
 
 
 def get_dirlist(archive, path):
     '''returns dirlist for path'''
 
     if not path:
-        # use current directory
-        entry = CWD
         try:
             parent = DIRSTACK[-2]
         except IndexError:
             parent = None
 
+        dirlist = listdir_archive(archive, parent, CWD)
     else:
-        entry, dirstack = resolv_path(archive, path)
-        if entry is None:
+        dirlist, _dirstack = resolv_path(archive, path)
+        if dirlist is None:
             return []
 
-        try:
-            parent = dirstack[-2]
-        except IndexError:
-            parent = None
-
-    return listdir_archive(archive, parent, entry)
+    return dirlist
 
 
 def get_cwd():
@@ -575,11 +571,12 @@ def cmd_cd(archive, argv):
         CWD = ROOT
         return True
 
-    entry, dirstack = resolv_path(archive, arg)
-    if entry is None:
+    entries, dirstack = resolv_path(archive, arg)
+    if entries is None:
         # error message already printed
         return False
 
+    entry = entries[0]
     if not entry.isdir():
         error('%s: not a directory' % arg)
         return False
