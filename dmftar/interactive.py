@@ -688,8 +688,8 @@ def cmd_ls(archive, argv):
 
         if not options & OPT_LS_ALL:
             # filter hidden files
-            dirlist = [x for x in dirlist if x.name[0] != '.' and
-                       x.name not in args]
+            dirlist = [x for x in dirlist if x.name[0] != '.' or
+                       x.name in args]
 
         if not dirlist:
             continue
