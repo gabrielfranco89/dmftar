@@ -685,7 +685,22 @@ def cmd_ls(archive, argv):
 
     for arg in args:
         dirlist = get_dirlist(archive, arg, options & OPT_LS_DIRECTORY)
-        do_ls(dirlist, options)
+
+        if not options & OPT_LS_ALL:
+            # filter hidden files
+            dirlist = [x for x in dirlist if x.name[0] != '.' and
+                       x.name not in args]
+
+        if not dirlist:
+            continue
+
+        # sort by name
+        dirlist = sorted(dirlist, key=lambda x: x.name)
+
+        if options & OPT_LS_LONG:
+            do_ls_long(dirlist, options)
+        else:
+            do_ls(dirlist, options)
 
     return True
 
@@ -697,21 +712,6 @@ def do_ls(dirlist, options):
     for x in dirlist:
         debug('  %s' % str(x))
     debug(']')
-
-    if not options & OPT_LS_ALL:
-        # filter hidden files
-        dirlist = [x for x in dirlist if x.name[0] != '.']
-
-    if not dirlist:
-        debug('dirlist is empty, returning')
-        return
-
-    # sort by name
-    dirlist = sorted(dirlist, key=lambda x: x.name)
-
-    if options & OPT_LS_LONG:
-        do_ls_long(dirlist, options)
-        return
 
     # files marked for extraction in this dir
     # FIXME this is now wrong ... use entry.fullpath instead
