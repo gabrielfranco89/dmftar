@@ -685,16 +685,19 @@ def cmd_ls(archive, argv):
     for arg in args:
         dirlist = get_dirlist(archive, arg, options & OPT_LS_DIRECTORY)
 
-        # FIXME filter depends on three things:
-        # FIXME * option -a
-        # FIXME * option -d
-        # FIXME * what argument did user give
-        # FIXME all of these matter for making the correct output
-
         if not options & OPT_LS_ALL:
             # filter hidden files
-            dirlist = [x for x in dirlist if x.name[0] != '.' or
-                       x.name == arg]
+            filtered = []
+            for d in dirlist:
+                if d.name[0] == '.' and d.name != arg:
+                    continue
+
+                if d.name == '.' and not options & OPT_LS_DIRECTORY:
+                    continue
+
+                filtered.append(d)
+
+            dirlist = filtered
 
         if not dirlist:
             continue
