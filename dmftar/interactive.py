@@ -913,6 +913,7 @@ def cmd_add(dirlist, argv):
         out('usage: add [-h] [pattern ...]')
         return
 
+    # FIXME remove this; file globbing belongs elsewhere
     # do file globbing; filter names
     dirlist = glob(dirlist, args)
 
@@ -1013,6 +1014,7 @@ def cmd_remove(dirlist, argv):
                     out('remove: %s: no such file in extraction list' % name)
         else:
             # user gave a name, presumably for current dir
+            # FIXME remove this; file globbing belongs elsewhere
             # do file globbing; filter names
             direntries = glob(dirlist, arg)
             if not direntries:
