@@ -891,9 +891,10 @@ Related commands:
 ''')
 
 
-def cmd_add(dirlist, argv):
+def cmd_add(archive, argv):
     '''add file(s) or dir(s) to list of files to extract'''
 
+    args = []
     if argv:
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
@@ -906,45 +907,27 @@ def cmd_add(dirlist, argv):
                 usage_add()
                 return
 
-    else:
-        args = []
-
     if not args:
         out('usage: add [-h] [pattern ...]')
         return
 
-    # FIXME remove this; file globbing belongs elsewhere
-    # do file globbing; filter names
-    dirlist = glob(dirlist, args)
-
-    # important: remove the '..' dir
-    dirlist = [x for x in dirlist if x.name != '.' and x.name != '..']
-
-    if not dirlist:
-        for pattern in args:
-            out('add: %s: no such file or directory' % pattern)
-        return
-
     # add files to extraction list
-    # Note: at this point we do know what volume the files are in,
-    # but the extraction list doesn't care about that; it only wants
-    # a list of filenames
+    for arg in args:
+        entry, _dirstack = resolv_path(archive, arg)
+        if entry is None:
+            continue
 
-    path = get_cwd()
+        path = os.path.dirname(entry.fullpath)
+        # extraction list is a dict by directory (path)
+        # each dict member is a list of dir entries (only names)
+        try:
+            arr = EXTRACT[path]
+        except KeyError:
+            arr = []
+            EXTRACT[path] = arr
 
-    # extraction list is a dict by directory (path)
-    # each dict member is a list of dir entries (only names)
-    try:
-        arr = EXTRACT[path]
-    except KeyError:
-        arr = []
-        EXTRACT[path] = arr
-    arr.extend([x.name for x in dirlist])
-    no_duplicates = set(arr)
-    EXTRACT[path] = list(no_duplicates)
-    if not EXTRACT[path]:
-        # remove empty dirs
-        del EXTRACT[path]
+        if entry.name not in arr:
+            arr.append(entry.name)
 
 
 def usage_remove():
@@ -1348,7 +1331,7 @@ def shell(archive):
                 readline.parse_and_bind('tab: complete')
 
         elif cmd == 'add':
-            cmd_add(dirlist, argv[1:])
+            cmd_add(archive, argv[1:])
 
         elif cmd == 'remove':
             cmd_remove(dirlist, argv[1:])
