@@ -669,7 +669,7 @@ def cmd_ls(archive, argv):
             do_ls(dirlist, options)
     else:
         # no arguments given; just show current directory
-        dirlist = get_dirlist(archive, arg)
+        dirlist = get_dirlist(archive, None)
         do_ls(dirlist, options)
     return True
 
@@ -1326,11 +1326,6 @@ def shell(archive):
 
         elif cmd == '..':
             if cmd_cd(archive, ['..',]):
-                try:
-                    parent = DIRSTACK[-2]
-                except IndexError:
-                    parent = None
-
                 dirlist = get_dirlist(archive, None)
                 filenames = [x.name for x in dirlist]
                 readline.set_completer(Completer(filenames).complete)
