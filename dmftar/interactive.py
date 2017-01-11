@@ -420,6 +420,8 @@ def resolv_path(archive, path):
         debug(']')
 
         arr.extend(filtered)
+        # FIXME must do recursion here to visit all subdirs
+        d = filtered[0]
         dirstack.append(d)
 
     return arr, dirstack
