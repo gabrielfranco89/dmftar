@@ -358,10 +358,10 @@ def listdir_archive(archive, parent, entry):
 
 
 def resolv_path(archive, path):
-    '''Returns pair: list of DirEntry objects matching path,
-    dirstack to DirEntry
+    '''Returns pair: DirEntry to path, dirstack to DirEntry
     or None on error
-    path may be an absolute or a relative path, and may contain wildcards
+    path may be an absolute or a relative path
+    This function does not do globbing
     '''
 
     # "if not path" really depends on what it is you want to do;
@@ -369,7 +369,13 @@ def resolv_path(archive, path):
     assert path is not None
     assert len(path) > 0
 
-    arr = []
+    # collapse double slashes
+    while '//' in path:
+        path = path.replace('//', '/')
+
+    # strip trailing slash
+    if path and path[-1] == '/':
+        path = path[:-1]
 
     elems = path.split('/')
     if not elems[0]:
@@ -409,40 +415,39 @@ def resolv_path(archive, path):
             error('%s: no such file or directory' % path)
             return None, None
 
-        filtered = glob(dirlist, elem)
-        if not filtered:
+        try:
+            d = next(x for x in dirlist if x.name == elem)
+        except StopIteration:
             error('%s: no such file or directory' % path)
             return None, None
 
-        debug('filtered == [')
-        for x in filtered:
-            debug('  %s' % str(x))
-        debug(']')
+        if d.isdir():
+            dirstack.append(d)
 
-        arr.extend(filtered)
-        # FIXME must do recursion here to visit all subdirs
-        d = filtered[0]
-        dirstack.append(d)
-
-    return arr, dirstack
+    return d, dirstack
 
 
 def get_dirlist(archive, path):
     '''returns dirlist for path'''
 
     if not path:
+        entry = CWD
         try:
             parent = DIRSTACK[-2]
         except IndexError:
             parent = None
 
-        dirlist = listdir_archive(archive, parent, CWD)
     else:
-        dirlist, _dirstack = resolv_path(archive, path)
-        if dirlist is None:
+        entry, dirstack = resolv_path(archive, path)
+        if entry is None:
             return []
 
-    return dirlist
+        try:
+            parent = dirstack[-2]
+        except IndexError:
+            parent = None
+
+    return listdir_archive(archive, parent, entry)
 
 
 def get_cwd():
@@ -573,12 +578,11 @@ def cmd_cd(archive, argv):
         CWD = ROOT
         return True
 
-    entries, dirstack = resolv_path(archive, arg)
-    if entries is None:
+    entry, dirstack = resolv_path(archive, arg)
+    if entry is None:
         # error message already printed
         return False
 
-    entry = entries[0]
     if not entry.isdir():
         error('%s: not a directory' % arg)
         return False
