@@ -721,20 +721,7 @@ def listdir_files_long(files, _options):
         w_size = 7
 
     for entry in files:
-        name = entry.name
-
-        # mark files on extraction list with asterisk
-        path = os.path.dirname(entry.fullpath)
-        try:
-            if name in EXTRACT[path]:
-                name = '*' + name
-            else:
-                name = ' ' + name
-        except KeyError:
-            name = ' ' + name
-
-        if entry.isdir():
-            name += '/'
+        name = display_name(entry)
 
         # display owner and group together
         owner = '%s/%s' % (entry.owner, entry.group)
@@ -742,27 +729,35 @@ def listdir_files_long(files, _options):
         out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size, entry.size,
                                     entry.date, entry.mtime, name))
 
+def display_name(entry):
+    '''Returns name as displayed by 'ls'
+    Names in the extraction list are marked with an asterisk
+    Directories get a trailing slash
+    '''
+
+    # mark files on extraction list with asterisk
+    path = os.path.dirname(entry.fullpath)
+    name = os.path.basename(entry.fullpath)
+    try:
+        if name in EXTRACT[path]:
+            name = '*' + entry.name
+        else:
+            name = ' ' + entry.name
+    except KeyError:
+        name = ' ' + entry.name
+
+    if entry.isdir():
+        name += '/'
+
+    return name
+
 
 def listdir_files_short(files, options):
     '''Show short listing for individual files'''
 
     if (options & OPT_LS_SINGLE) or REDIRECTED:
         for entry in files:
-            name = entry.name
-
-            # mark files on extraction list with asterisk
-            path = os.path.dirname(entry.fullpath)
-            try:
-                if name in EXTRACT[path]:
-                    name = '*' + name
-                else:
-                    name = ' ' + name
-            except KeyError:
-                name = ' ' + name
-
-            if entry.isdir():
-                name += '/'
-
+            name = display_name(entry)
             out(name)
         return
 
@@ -781,20 +776,7 @@ def listdir_files_short(files, options):
         idx = row
         col = 0
         while col < num_cols:
-            name = files[idx].name
-
-            # mark files on extraction list with asterisk
-            path = os.path.dirname(files[idx].fullpath)
-            try:
-                if name in EXTRACT[path]:
-                    name = '*' + name
-                else:
-                    name = ' ' + name
-            except KeyError:
-                name = ' ' + name
-
-            if files[idx].isdir():
-                name += '/'
+            name = display_name(files[idx])
 
             width = min(column_widths[col], TERM_WIDTH - 1)
             out_line += '%-*s' % (width, name)
