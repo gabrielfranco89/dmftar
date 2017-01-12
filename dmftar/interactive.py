@@ -630,15 +630,14 @@ def cmd_ls(archive, argv):
     files = []
     dirs = []
     for arg in args:
-        # FIXME the name to display is really: arg
-
         entry, _dirstack = resolv_path(archive, arg)
         if entry is None:
             errs += 1
             continue
 
-        # manipulate name
-        # TODO FIXME is this safe to do?
+        # manipulate name so that it displays right
+        # make a copy so that we don't change ROOT or CWD
+        entry = entry.copy()
         entry.name = os.path.join(os.path.dirname(arg), entry.name)
 
         if entry.isdir():
@@ -862,39 +861,6 @@ def calculate_columns(files):
     debug('calculate_columns(): never reached! return 1, %s' %
           str(col_arr[0]))
     return 1, col_arr[0]
-
-
-# FIXME remove old code
-def do_ls_long(dirlist, _options):
-    '''show a 'long' directory listing for 'ls -l' '''
-
-    # dirlist is a filtered list of all entries that we want to see
-
-    w_size = max([len(x.size) for x in dirlist]) + 2
-    if w_size < 7:
-        w_size = 7
-
-    for entry in dirlist:
-        name = entry.name
-
-        # mark files on extraction list with asterisk
-        path = os.path.dirname(entry.fullpath)
-        try:
-            if name in EXTRACT[path]:
-                name = '*' + name
-            else:
-                name = ' ' + name
-        except KeyError:
-            name = ' ' + name
-
-        if entry.isdir():
-            name += '/'
-
-        # display owner and group together
-        owner = '%s/%s' % (entry.owner, entry.group)
-
-        out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size, entry.size,
-                                    entry.date, entry.mtime, name))
 
 
 def usage_add():
