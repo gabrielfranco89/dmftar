@@ -123,14 +123,6 @@ class DirEntry(object):
         d.name = self.name
         return d
 
-    def __eq__(self, other):
-        '''Returns True if objects are equal'''
-
-        # FIXME what is using this func? (and is it still needed?)
-        debug('__eq__ is still in use')
-        return (self.name == other.name and self.index == other.index and
-                self.offset == other.offset)
-
     def __repr__(self):
         '''returns string representation'''
 
@@ -463,32 +455,6 @@ def get_cwd():
     if path[0] != '/':
         path = '/' + path
     return path
-
-
-def old_glob(dirlist, patterns):
-    '''filter dirlist by pattern
-    pattern may be a list of patterns or a single string
-    Returns filtered list
-    '''
-
-    if not patterns:
-        return dirlist
-
-    filtered = set([])
-    if isinstance(patterns, list):
-        for pattern in patterns:
-            for entry in dirlist:
-                if fnmatch.fnmatch(entry.name, pattern):
-                    filtered.add(entry)
-
-    elif isinstance(patterns, str):
-        for entry in dirlist:
-            if fnmatch.fnmatch(entry.name, patterns):
-                filtered.add(entry)
-    else:
-        raise RuntimeError('pattern is of an invalid type')
-
-    return list(filtered)
 
 
 def cmd_help():
