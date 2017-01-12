@@ -25,12 +25,14 @@ from dmftar.stdio import warning, error, debug
 
 DIRSTACK = []
 
-# cache of DirEntry objects by path
-DCACHE = {}
-
 # DirEntry objects
 ROOT = None
 CWD = None
+
+# cache of DirEntry objects by path
+DCACHE = {}
+CACHED_FULLPATH = None
+CACHED_DIRLIST = None
 
 # use to format columns for 'ls'
 # term width is detected
@@ -278,8 +280,16 @@ def listdir_archive(archive, parent, entry):
     Returns list of DirEntry objects
     '''
 
+    global CACHED_FULLPATH, CACHED_DIRLIST
+
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
+
+    if entry.fullpath == CACHED_FULLPATH:
+        debug('cache hit: %s' % entry.fullpath)
+        return CACHED_DIRLIST
+    else:
+        debug('cache miss: %s' % entry.fullpath)
 
     dirlist = [make_dot(entry),]
 
@@ -334,6 +344,8 @@ def listdir_archive(archive, parent, entry):
                         if d.fullpath[:path_len] != path:
                             # d is not under directory;
                             # finished scanning
+                            CACHED_FULLPATH = entry.fullpath
+                            CACHED_DIRLIST = dirlist
                             return dirlist
 
 #                        debug('append %s' % str(d))
@@ -350,6 +362,9 @@ def listdir_archive(archive, parent, entry):
     for x in dirlist:
         debug('  %s' % str(x))
     debug(']')
+
+    CACHED_FULLPATH = entry.fullpath
+    CACHED_DIRLIST = dirlist
     return dirlist
 
 
@@ -382,13 +397,16 @@ def resolv_path(archive, path):
         elems.pop(0)
         dirstack = [ROOT,]
         debug('absolute path; d == ROOT == [%s]' % d.fullpath)
-        partial_path = '/'
+        partial_path = ROOT.fullpath
     else:
         # relative path; start at CWD
         d = CWD
         dirstack = DIRSTACK[:]  # copy
         debug('relative path; d == [%s]' % d.fullpath)
-        partial_path = '/' + CWD.fullpath
+        partial_path = CWD.fullpath
+
+    if partial_path[0] != '/':
+        partial_path = '/' + partial_path
 
     for elem in elems:
         debug('path elem == [%s]' % elem)
@@ -403,6 +421,10 @@ def resolv_path(archive, path):
             if len(dirstack) > 1:
                 dirstack.pop()
             d = dirstack[-1]
+
+            partial_path = d.fullpath
+            if partial_path[0] != '/':
+                partial_path = '/' + partial_path
             continue
 
         try:
@@ -427,7 +449,8 @@ def resolv_path(archive, path):
                 error('%s: no such file or directory' % path)
                 return None, None
 
-            DCACHE[partial_path] = d
+            if d.isdir():
+                DCACHE[partial_path] = d
 
         if d.isdir():
             dirstack.append(d)
@@ -1323,7 +1346,9 @@ def shell(archive):
     while True:
         REDIRECTED = False
 
-        debug('dcache: %d entries cached' % len(DCACHE))
+        debug('dcache:  %d entries cached : %s' % (len(DCACHE), str(DCACHE)))
+        debug('dirlist: %d entries cached : %s' % (len(CACHED_DIRLIST),
+                                                   str(CACHED_FULLPATH)))
 
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, CWD.fullpath + '/')
         try:
