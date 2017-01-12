@@ -620,47 +620,131 @@ def cmd_ls(archive, argv):
     if not args:
         args = ['.',]
 
+    # the following code is adapted from cdi-dmf-utils/dmls.py
+    # which is an excellent 'ls' implementation in Python
+
+    # used for printing newlines
+    first = True
+
+    errs = 0
+    files = []
+    dirs = []
     for arg in args:
-        dirlist = get_dirlist(archive, arg, options & OPT_LS_DIRECTORY)
+        # FIXME the name to display is really: arg
 
-        if not options & OPT_LS_ALL:
-            # filter hidden files
-            filtered = []
-            for d in dirlist:
-                if d.name[0] == '.' and d.name != arg:
-                    continue
-
-                if d.name == '.' and not options & OPT_LS_DIRECTORY:
-                    continue
-
-                filtered.append(d)
-
-            dirlist = filtered
-
-        if not dirlist:
+        entry, _dirstack = resolv_path(archive, arg)
+        if entry is None:
+            errs += 1
             continue
 
-        # sort by name
-        dirlist = sorted(dirlist, key=lambda x: x.name)
+        # manipulate name
+        # TODO FIXME is this safe to do?
+        entry.name = os.path.join(os.path.dirname(arg), entry.name)
 
-        if options & OPT_LS_LONG:
-            do_ls_long(dirlist, options)
+        if entry.isdir():
+            if options & OPT_LS_DIRECTORY:
+                # do not load directory contents
+                files.append(entry)
+            else:
+                dirs.append(entry)
         else:
-            do_ls(dirlist, options)
+            files.append(entry)
 
-    return True
+    if len(files) > 0:
+        first = False
+        listdir_files(files, options)
+
+    if len(dirs) > 0:
+        if not first:
+            out('')
+        else:
+            first = False
+
+        num_dirs = len(dirs)
+        n = 0
+        for entry in dirs:
+            if len(args) > 1:
+                out('%s:' % entry.fullpath)
+
+            if not listdir_content(archive, entry, options):
+                errs += 1
+
+            n += 1
+            if n < num_dirs:
+                out('')
+
+    return errs == 0
 
 
-def do_ls(dirlist, options):
-    '''show directory listing'''
+def listdir_content(archive, entry, options):
+    '''Show directory listing'''
 
-    debug('dirlist == [')
-    for x in dirlist:
-        debug('  %s' % str(x))
-    debug(']')
+    # FIXME super-inefficient code to get parent entry
+    _entry, dirstack = resolv_path(archive, entry.fullpath)
+    try:
+        parent = dirstack[-2]
+    except IndexError:
+        parent = None
+
+    dirlist = listdir_archive(archive, parent, entry)
+
+    if not options & OPT_LS_ALL:
+        # filter hidden files
+        dirlist = [x for x in dirlist if x.name[0] != '.']
+
+    listdir_files(dirlist, options)
+
+
+def listdir_files(files, options):
+    '''Show listing for individual files'''
+
+    if not files:
+        return
+
+    # sort by name
+    files = sorted(files, key=lambda x: x.name)
+
+    if options & OPT_LS_LONG:
+        listdir_files_long(files, options)
+    else:
+        listdir_files_short(files, options)
+
+
+def listdir_files_long(files, _options):
+    '''Show long listing for individual files'''
+
+    w_size = max([len(x.size) for x in files]) + 2
+    if w_size < 7:
+        w_size = 7
+
+    for entry in files:
+        name = entry.name
+
+        # mark files on extraction list with asterisk
+        path = os.path.dirname(entry.fullpath)
+        try:
+            if name in EXTRACT[path]:
+                name = '*' + name
+            else:
+                name = ' ' + name
+        except KeyError:
+            name = ' ' + name
+
+        if entry.isdir():
+            name += '/'
+
+        # display owner and group together
+        owner = '%s/%s' % (entry.owner, entry.group)
+
+        out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size, entry.size,
+                                    entry.date, entry.mtime, name))
+
+
+def listdir_files_short(files, options):
+    '''Show short listing for individual files'''
 
     if (options & OPT_LS_SINGLE) or REDIRECTED:
-        for entry in dirlist:
+        for entry in files:
             name = entry.name
 
             # mark files on extraction list with asterisk
@@ -679,13 +763,10 @@ def do_ls(dirlist, options):
             out(name)
         return
 
-    # Note: this is nearly the same as listdir_files_short() in dmls.py
-    # in cdi-rdmf-utils
-
     # list with variable width columns
-    num_cols, column_widths = calculate_columns(dirlist)
-    num_rows = len(dirlist) / num_cols
-    if len(dirlist) % num_cols > 0:
+    num_cols, column_widths = calculate_columns(files)
+    num_rows = len(files) / num_cols
+    if len(files) % num_cols > 0:
         num_rows += 1
 
     debug('num_cols == %d  num_rows == %d' % (num_cols, num_rows))
@@ -697,10 +778,10 @@ def do_ls(dirlist, options):
         idx = row
         col = 0
         while col < num_cols:
-            name = dirlist[idx].name
+            name = files[idx].name
 
             # mark files on extraction list with asterisk
-            path = os.path.dirname(dirlist[idx].fullpath)
+            path = os.path.dirname(files[idx].fullpath)
             try:
                 if name in EXTRACT[path]:
                     name = '*' + name
@@ -709,14 +790,14 @@ def do_ls(dirlist, options):
             except KeyError:
                 name = ' ' + name
 
-            if dirlist[idx].isdir():
+            if files[idx].isdir():
                 name += '/'
 
             width = min(column_widths[col], TERM_WIDTH - 1)
             out_line += '%-*s' % (width, name)
 
             idx += num_rows
-            if idx >= len(dirlist):
+            if idx >= len(files):
                 break
             col += 1
 
@@ -779,6 +860,7 @@ def calculate_columns(files):
     return 1, col_arr[0]
 
 
+# FIXME remove old code
 def do_ls_long(dirlist, _options):
     '''show a 'long' directory listing for 'ls -l' '''
 
