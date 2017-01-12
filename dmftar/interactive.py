@@ -679,8 +679,12 @@ def cmd_ls(archive, argv):
 def listdir_content(archive, entry, options):
     '''Show directory listing'''
 
-    # FIXME super-inefficient code to get parent entry
-    _entry, dirstack = resolv_path(archive, entry.fullpath)
+    # FIXME super-inefficient code; need to get parent entry
+    fullpath = entry.fullpath
+    if fullpath[0] != '/':
+        fullpath = '/' + fullpath
+    _entry, dirstack = resolv_path(archive, fullpath)
+    assert dirstack is not None
     try:
         parent = dirstack[-2]
     except IndexError:
