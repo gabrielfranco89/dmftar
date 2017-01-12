@@ -365,8 +365,10 @@ def resolv_path(archive, path):
     This function does not do globbing
     '''
 
+    debug('path: [%s]' % path)
+
     # "if not path" really depends on what it is you want to do;
-    # and should be handled by the command code, not here
+    # and should be handled by the calling code, not here
     assert path is not None
     assert len(path) > 0
 
@@ -457,10 +459,9 @@ def get_dirlist(archive, path, no_contents=False):
 def get_cwd():
     '''returns current fullpath'''
 
-    # construct cwd from DIRSTACK
-    path = '/'.join([x.name for x in DIRSTACK]) + '/'
-    if path[0] == '/':
-        path = path[1:]
+    path = CWD.fullpath
+    if path[0] != '/':
+        path = '/' + path
     return path
 
 
@@ -1136,9 +1137,11 @@ def path_listdir(archive, path):
 
     entry, dirstack = resolv_path(archive, path)
     if entry is None:
+        debug('%s: no such file or directory' % path)
         return []
 
     if not entry.isdir():
+        debug('%s: not a directory' % path)
         return []
 
     try:
@@ -1147,7 +1150,9 @@ def path_listdir(archive, path):
         parent = None
 
     entries = listdir_archive(archive, parent, entry)
-    return [x.name for x in entries]
+    names = [x.name for x in entries]
+    debug('return %s' % str(names))
+    return names
 
 
 # the globbing code was adapted from Python's own module glob
@@ -1158,6 +1163,7 @@ def glob(archive, pattern):
     Pattern may contain shell-style wildcards
     '''
 
+    debug('pattern == %s' % pattern)
     return list(_iglob(archive, pattern))
 
 
@@ -1165,6 +1171,7 @@ def _iglob(archive, pathname):
     '''return iterator which yields matching paths'''
 
     dirname, filename = os.path.split(pathname)
+    debug('dirname: [%s]  filename: [%s]' % (dirname, filename))
     if not is_pattern(pathname):
         if filename:
             if path_exists(archive, pathname):
@@ -1197,7 +1204,7 @@ def _glob1(archive, dirname, pattern):
     '''returns list of matching filenames in directory'''
 
     if not dirname:
-        dirname = CWD.fullpath
+        dirname = get_cwd()
 
     names = path_listdir(archive, dirname)
 
@@ -1239,6 +1246,7 @@ def do_globbing(archive, args):
 
     expanded = []
     for arg in args:
+        debug('arg == %s' % arg)
         if is_pattern(arg):
             expanded.extend(glob(archive, arg))
         else:
