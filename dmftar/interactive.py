@@ -25,6 +25,9 @@ from dmftar.stdio import warning, error, debug
 
 DIRSTACK = []
 
+# cache of DirEntry objects by path
+DCACHE = {}
+
 # DirEntry objects
 ROOT = None
 CWD = None
@@ -379,11 +382,13 @@ def resolv_path(archive, path):
         elems.pop(0)
         dirstack = [ROOT,]
         debug('absolute path; d == ROOT == [%s]' % d.fullpath)
+        partial_path = '/'
     else:
         # relative path; start at CWD
         d = CWD
         dirstack = DIRSTACK[:]  # copy
         debug('relative path; d == [%s]' % d.fullpath)
+        partial_path = '/' + CWD.fullpath
 
     for elem in elems:
         debug('path elem == [%s]' % elem)
@@ -405,16 +410,24 @@ def resolv_path(archive, path):
         except IndexError:
             parent = None
 
-        dirlist = listdir_archive(archive, parent, d)
-        if not dirlist:
-            error('%s: no such file or directory' % path)
-            return None, None
+        partial_path = os.path.join(partial_path, elem)
+        if partial_path in DCACHE:
+            debug('cache hit: %s' % partial_path)
+            d = DCACHE[partial_path]
+        else:
+            debug('cache miss: %s' % partial_path)
+            dirlist = listdir_archive(archive, parent, d)
+            if not dirlist:
+                error('%s: no such file or directory' % path)
+                return None, None
 
-        try:
-            d = next(x for x in dirlist if x.name == elem)
-        except StopIteration:
-            error('%s: no such file or directory' % path)
-            return None, None
+            try:
+                d = next(x for x in dirlist if x.name == elem)
+            except StopIteration:
+                error('%s: no such file or directory' % path)
+                return None, None
+
+            DCACHE[partial_path] = d
 
         if d.isdir():
             dirstack.append(d)
@@ -1309,6 +1322,8 @@ def shell(archive):
 
     while True:
         REDIRECTED = False
+
+        debug('dcache: %d entries cached' % len(DCACHE))
 
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, CWD.fullpath + '/')
         try:
