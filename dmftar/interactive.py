@@ -1331,7 +1331,7 @@ def shell(archive):
         cmd = argv[0]
         # expand wildcard arguments
         args = do_globbing(archive, argv[1:])
-        debug('args == %s' % str(arg))
+        debug('args == %s' % str(args))
 
         if cmd == 'quit':
             break
