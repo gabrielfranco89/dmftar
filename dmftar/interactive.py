@@ -1251,6 +1251,8 @@ def do_globbing(archive, args):
             expanded.extend(glob(archive, arg))
         else:
             expanded.append(arg)
+
+    debug('return %s' % str(expanded))
     return expanded
 
 
