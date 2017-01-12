@@ -464,7 +464,7 @@ def get_cwd():
     return path
 
 
-def glob(dirlist, patterns):
+def old_glob(dirlist, patterns):
     '''filter dirlist by pattern
     pattern may be a list of patterns or a single string
     Returns filtered list
@@ -483,32 +483,6 @@ def glob(dirlist, patterns):
     elif isinstance(patterns, str):
         for entry in dirlist:
             if fnmatch.fnmatch(entry.name, patterns):
-                filtered.add(entry)
-    else:
-        raise RuntimeError('pattern is of an invalid type')
-
-    return list(filtered)
-
-
-def glob_stringlist(stringlist, patterns):
-    '''filter stringlist by pattern
-    pattern may be a list of patterns or a single string
-    Returns filtered list
-    '''
-
-    if not patterns:
-        return stringlist
-
-    filtered = set([])
-    if isinstance(patterns, list):
-        for pattern in patterns:
-            for entry in stringlist:
-                if fnmatch.fnmatch(entry, pattern):
-                    filtered.add(entry)
-
-    elif isinstance(patterns, str):
-        for entry in stringlist:
-            if fnmatch.fnmatch(entry, patterns):
                 filtered.add(entry)
     else:
         raise RuntimeError('pattern is of an invalid type')
@@ -593,43 +567,6 @@ def cmd_cd(archive, argv):
 
     CWD = entry
     DIRSTACK = dirstack
-    return True
-
-
-def change_dir(dirlist, name):
-    '''enter the directory given by name'''
-
-    global DIRSTACK
-
-    if name is None:
-        name = '/'
-    else:
-        # strip trailing slash if any
-        name = name.rstrip('/')
-
-    if name == '/':
-        DIRSTACK = []
-
-    elif name == '..':
-        try:
-            entry = DIRSTACK.pop()
-        except IndexError:
-            # pop from empty stack
-            return True
-
-    else:
-        # directory by name
-        entry = next(x for x in dirlist if x.name == name)
-        if entry is None:
-            error('%s: no such directory' % name)
-            return False
-
-        if not entry.isdir():
-            error('%s: not a directory' % name)
-            return False
-
-        DIRSTACK.append(entry)
-
     return True
 
 
@@ -1178,6 +1115,137 @@ def split_pipe(line):
     return line, None
 
 
+def path_exists(archive, path):
+    '''returns True if path exists'''
+
+    entry, _dirstack = resolv_path(archive, path)
+    return entry is not None
+
+
+def path_isdir(archive, path):
+    '''return True if path is a directory'''
+
+    entry, _dirstack = resolv_path(archive, path)
+    if entry is None:
+        return False
+    return entry.isdir()
+
+
+def path_listdir(archive, path):
+    '''returns list of names in path'''
+
+    entry, dirstack = resolv_path(archive, path)
+    if entry is None:
+        return []
+
+    if not entry.isdir():
+        return []
+
+    try:
+        parent = dirstack[-2]
+    except IndexError:
+        parent = None
+
+    entries = listdir_archive(archive, parent, entry)
+    return [x.name for x in entries]
+
+
+# the globbing code was adapted from Python's own module glob
+# but made to work for dmftar index
+
+def glob(archive, pattern):
+    '''return list of paths matching pattern
+    Pattern may contain shell-style wildcards
+    '''
+
+    return list(_iglob(archive, pattern))
+
+
+def _iglob(archive, pathname):
+    '''return iterator which yields matching paths'''
+
+    dirname, filename = os.path.split(pathname)
+    if not is_pattern(pathname):
+        if filename:
+            if path_exists(archive, pathname):
+                yield pathname
+        else:
+            # no filename; must be a directory
+            if path_isdir(archive, dirname):
+                yield pathname
+        return
+
+    # pylint: disable=I0011,R0204
+    if dirname != pathname and is_pattern(dirname):
+        dirs = _iglob(archive, dirname)
+    else:
+        # Redefinition of dirs type from generator to list
+        # which is entirely OK in this context
+        dirs = [dirname,]
+
+    if is_pattern(filename):
+        glob_in_dir_func = _glob1
+    else:
+        glob_in_dir_func = _glob0
+
+    for dirname in dirs:
+        for name in glob_in_dir_func(archive, dirname, filename):
+            yield os.path.join(dirname, name)
+
+
+def _glob1(archive, dirname, pattern):
+    '''returns list of matching filenames in directory'''
+
+    if not dirname:
+        dirname = CWD.fullpath
+
+    names = path_listdir(archive, dirname)
+
+    if pattern[0] != '.':
+        # filter hidden entries
+        names = [x for x in names if x[0] != '.']
+
+    return fnmatch.filter(names, pattern)
+
+
+def _glob0(archive, dirname, filename):
+    '''return filename as list if it exists'''
+
+    if not filename:
+        if path_isdir(archive, dirname):
+            return ['',]
+    else:
+        if path_exists(archive, os.path.join(dirname, filename)):
+            return [filename,]
+    return []
+
+
+def is_pattern(pattern):
+    '''returns True if argument looks like a file matching pattern'''
+
+    if '*' in pattern or '?' in pattern:
+        return True
+
+    idx1 = pattern.find('[')
+    if idx1 >= 0:
+        idx2 = pattern.rfind(']')
+        if idx2 > idx1:
+            return True
+    return False
+
+
+def do_globbing(archive, args):
+    '''expand wildcards in args list'''
+
+    expanded = []
+    for arg in args:
+        if is_pattern(arg):
+            expanded.extend(glob(archive, arg))
+        else:
+            expanded.append(arg)
+    return expanded
+
+
 def do_pipe(pipe_cmd):
     '''execute pipe command with our output as input'''
 
@@ -1261,8 +1329,8 @@ def shell(archive):
             continue
 
         cmd = argv[0]
-
-        # FIXME do file globbing for remaining argv arguments
+        # expand wildcard arguments
+        args = do_globbing(archive, argv[1:])
 
         if cmd == 'quit':
             break
@@ -1272,10 +1340,10 @@ def shell(archive):
 
         elif cmd == 'ls':
             TERM_WIDTH, _height = terminal_size()
-            cmd_ls(archive, argv[1:])
+            cmd_ls(archive, args)
 
         elif cmd == 'cd':
-            if cmd_cd(archive, argv[1:]):
+            if cmd_cd(archive, args):
                 dirlist = get_dirlist(archive, None)
                 filenames = [x.name for x in dirlist]
                 readline.set_completer(Completer(filenames).complete)
@@ -1289,17 +1357,17 @@ def shell(archive):
                 readline.parse_and_bind('tab: complete')
 
         elif cmd == 'add':
-            cmd_add(archive, argv[1:])
+            cmd_add(archive, args)
 
         elif cmd == 'remove':
-            cmd_remove(archive, argv[1:])
+            cmd_remove(archive, args)
 
         elif cmd == 'show':
             TERM_WIDTH, _height = terminal_size()
-            cmd_show(argv[1:])
+            cmd_show(args)
 
         elif cmd == 'extract':
-            ret = cmd_extract(archive, argv[1:])
+            ret = cmd_extract(archive, args)
             # Note: if extract fails, ultimately return False
             # when quitting interactive mode
 
