@@ -213,6 +213,11 @@ class Completer(object):
                 else:
                     self.matches = self.filelist[:]
 
+            debug('matches == [')
+            for x in self.matches:
+                debug('  %s' % x)
+            debug(']')
+
         # other state code
         try:
             return self.matches[state]
