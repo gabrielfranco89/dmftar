@@ -117,8 +117,11 @@ class DirEntry(object):
         if ROOT is not None:
             # strip off the root dir
             root_path = ROOT.fullpath + '/'
+            debug('root_path == [%s]' % root_path)
             root_len = len(root_path)
             if self.fullpath[:root_len] == root_path:
+                debug('fullpath == [%s] => [%s]' % (self.fullpath,
+                                                    self.fullpath[root_len:]))
                 self.fullpath = self.fullpath[root_len:]
 
         self.name = os.path.basename(self.fullpath)
@@ -258,6 +261,7 @@ def make_root(entry):
     root.mode = 'd' + root.mode[1:]
     root.size = '0'
     root.fullpath = os.path.dirname(root.fullpath)
+    debug('root == [%s]' % root.fullpath)
     root.name = ''
     return root
 
