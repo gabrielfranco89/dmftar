@@ -16,13 +16,14 @@ import struct
 import fcntl
 import termios
 import fnmatch
-#import readline
+import readline
 import tempfile
 import subprocess
 import re
 
 from dmftar.stdio import warning, error, debug
 
+# FIXME ugly globals ... could be an InteractiveState object
 DIRSTACK = []
 
 # DirEntry objects
@@ -153,28 +154,50 @@ class DirEntry(object):
 class Completer(object):
     '''GNU readline tab-completion'''
 
-    def __init__(self, filelist):
+    def __init__(self, archive):
         '''initialize instance'''
 
-        self.filelist = filelist
+        self.archive = archive
+        self.filelist = []
         self.matches = []
 
     def complete(self, text, state):
         '''complete given text'''
 
+        debug('text: [%s]  state:%d' % (text, state))
+
         if state == 0:
             # first time
-            if text:
+            line = readline.get_line_buffer()
+            begin = readline.get_begidx()
+            end = readline.get_endidx()
+            being_completed = line[begin:end]
+            debug('line: [%s]' % line)
+            debug('being_completed: [%s]' % being_completed)
+
+            path = os.path.dirname(line)
+            if not path:
+                path = '.'
+            d, dirstack = resolv_path(self.archive, path)
+            try:
+                parent = dirstack[-2]
+            except IndexError:
+                parent = None
+            dirlist = listdir_archive(self.archive, parent, d)
+            self.filelist = [x.name for x in dirlist]
+
+            if being_completed:
                 self.matches = [x for x in self.filelist
-                                if x.startswith(text)]
+                                if x.startswith(being_completed)]
             else:
-                # copy the entire list
+                # empty string; copy the entire list
                 self.matches = self.filelist[:]
 
         try:
             return self.matches[state]
         except IndexError:
             return None
+
 
 
 def terminal_size():
@@ -1353,10 +1376,8 @@ def shell(archive):
     if not open_archive(archive):
         return False
 
-#    dirlist = listdir_archive(archive, None, root)
-#    filenames = [x.name for x in dirlist]
-#    readline.set_completer(Completer(filenames).complete)
-#    readline.parse_and_bind('tab: complete')
+    readline.set_completer(Completer(archive).complete)
+    readline.parse_and_bind('tab: complete')
 
     TERM_WIDTH, _height = terminal_size()
 
