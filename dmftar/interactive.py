@@ -32,7 +32,7 @@ CWD = None
 # cache of DirEntry objects by path
 DCACHE = {}
 CACHED_FULLPATH = None
-CACHED_DIRLIST = None
+CACHED_DIRLIST = []
 
 # use to format columns for 'ls'
 # term width is detected
