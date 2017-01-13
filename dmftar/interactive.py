@@ -503,7 +503,7 @@ def get_cwd():
 
     assert CWD is not None
     assert CWD.isdir()
-    return CWD.fullpath
+    return '/' + CWD.fullpath
 
 
 def cmd_help():
