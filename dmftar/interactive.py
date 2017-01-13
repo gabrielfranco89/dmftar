@@ -109,6 +109,7 @@ class DirEntry(object):
         except KeyError:
             raise ValueError('bug: unknown key for regex match')
 
+        assert self.fullpath
         if self.mode[0] == 'd' and self.fullpath[-1] == '/':
             # strip trailing slash
             self.fullpath = self.fullpath[:-1]
@@ -412,9 +413,6 @@ def resolv_path(archive, path):
         debug('relative path; d == [%s]' % d.fullpath)
         partial_path = CWD.fullpath
 
-    if partial_path[0] != '/':
-        partial_path = '/' + partial_path
-
     for elem in elems:
         debug('path elem == [%s]' % elem)
         if not d.isdir():
@@ -428,10 +426,7 @@ def resolv_path(archive, path):
             if len(dirstack) > 1:
                 dirstack.pop()
             d = dirstack[-1]
-
             partial_path = d.fullpath
-            if partial_path[0] != '/':
-                partial_path = '/' + partial_path
             continue
 
         try:
@@ -494,10 +489,9 @@ def get_dirlist(archive, path, no_contents=False):
 def get_cwd():
     '''returns current fullpath'''
 
-    path = CWD.fullpath
-    if path[0] != '/':
-        path = '/' + path
-    return path
+    assert CWD is not None
+    assert CWD.isdir()
+    return CWD.fullpath
 
 
 def cmd_help():
@@ -687,23 +681,22 @@ def cmd_ls(archive, argv):
 def listdir_content(archive, entry, options):
     '''Show directory listing'''
 
-    # FIXME super-inefficient code; need to get parent entry
-    fullpath = entry.fullpath
-    if fullpath[0] != '/':
-        fullpath = '/' + fullpath
-    _entry, dirstack = resolv_path(archive, fullpath)
+    # first find the parent
+    _entry, dirstack = resolv_path(archive, entry.fullpath)
     assert dirstack is not None
     try:
         parent = dirstack[-2]
     except IndexError:
         parent = None
 
+    # get directory listing
     dirlist = listdir_archive(archive, parent, entry)
 
     if not options & OPT_LS_ALL:
         # filter hidden files
         dirlist = [x for x in dirlist if x.name[0] != '.']
 
+    # show listing
     listdir_files(dirlist, options)
 
 
