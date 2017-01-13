@@ -168,24 +168,10 @@ class Completer(object):
 
         if state == 0:
             # first time
-            line = readline.get_line_buffer()
-            debug('line: [%s]' % line)
-
-            try:
-                words = shlex.split(line)
-            except ValueError:
-                words = line.split()
-
-            if not words:
-                text = ''
-                name = ''
+            path = os.path.dirname(text)
+            if not path:
                 path = '.'
-            else:
-                text = words[-1]
-                path = os.path.dirname(text)
-                if not path:
-                    path = '.'
-                name = os.path.basename(text)
+            name = os.path.basename(text)
             debug('text:[%s]  path:[%s]  name:[%s]' % (text, path, name))
 
             d, dirstack = resolv_path(self.archive, path)
@@ -212,9 +198,6 @@ class Completer(object):
                                     for x in self.filelist]
                 else:
                     self.matches = self.filelist[:]
-
-            # strip leading slashes because readline doesn't like them
-            self.matches = [x[1:] if x[0] == '/' else x for x in self.matches]
 
             debug('matches == [')
             for x in self.matches:
@@ -1406,6 +1389,7 @@ def shell(archive):
         return False
 
     readline.set_completer(Completer(archive).complete)
+    readline.set_completer_delims(' ')
     readline.parse_and_bind('tab: complete')
 
     TERM_WIDTH, _height = terminal_size()
