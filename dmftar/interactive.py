@@ -178,14 +178,15 @@ class Completer(object):
 
             if not words:
                 text = ''
+                name = ''
                 path = '.'
             else:
                 text = words[-1]
                 path = os.path.dirname(text)
                 if not path:
                     path = '.'
-            debug('text: [%s]' % text)
-            debug('path: [%s]' % path)
+                name = os.path.basename(text)
+            debug('text:[%s]  path:[%s]  name:[%s]' % (text, path, name))
 
             d, dirstack = resolv_path(self.archive, path)
             try:
@@ -195,10 +196,10 @@ class Completer(object):
             dirlist = listdir_archive(self.archive, parent, d)
             self.filelist = [x.name for x in dirlist]
 
-            if text:
+            if name:
                 # get matches
                 self.matches = [x for x in self.filelist
-                                if x.startswith(text)]
+                                if x.startswith(name)]
             else:
                 # empty string; copy the entire list
                 self.matches = self.filelist[:]
