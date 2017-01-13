@@ -169,15 +169,23 @@ class Completer(object):
         if state == 0:
             # first time
             line = readline.get_line_buffer()
-            begin = readline.get_begidx()
-            end = readline.get_endidx()
-            being_completed = line[begin:end]
             debug('line: [%s]' % line)
-            debug('being_completed: [%s]' % being_completed)
 
-            path = os.path.dirname(being_completed)
-            if not path:
+            try:
+                words = shlex.split(line)
+            except ValueError:
+                words = line.split()
+
+            if not words:
+                text = ''
                 path = '.'
+            else:
+                text = words[-1]
+                path = os.path.dirname(text)
+                if not path:
+                    path = '.'
+            debug('path: [%s]' % path)
+
             d, dirstack = resolv_path(self.archive, path)
             try:
                 parent = dirstack[-2]
@@ -186,9 +194,10 @@ class Completer(object):
             dirlist = listdir_archive(self.archive, parent, d)
             self.filelist = [x.name for x in dirlist]
 
-            if being_completed:
+            if text:
+                # get matches
                 self.matches = [x for x in self.filelist
-                                if x.startswith(being_completed)]
+                                if x.startswith(text)]
             else:
                 # empty string; copy the entire list
                 self.matches = self.filelist[:]
