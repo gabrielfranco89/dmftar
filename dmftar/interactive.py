@@ -175,7 +175,7 @@ class Completer(object):
             debug('line: [%s]' % line)
             debug('being_completed: [%s]' % being_completed)
 
-            path = os.path.dirname(line)
+            path = os.path.dirname(being_completed)
             if not path:
                 path = '.'
             d, dirstack = resolv_path(self.archive, path)
