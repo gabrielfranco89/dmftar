@@ -1322,7 +1322,7 @@ def prompt_path():
     # strip off the root path
     root_path = ROOT.fullpath + '/'
     root_len = len(root_path)
-    path = CWD.fullpath
+    path = CWD.fullpath + '/'
     if path[:root_len] == root_path:
         path = path[root_len:]
     return path
