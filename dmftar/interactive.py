@@ -182,6 +182,13 @@ class Completer(object):
             dirlist = listdir_archive(self.archive, parent, d)
             self.filelist = [x.name for x in dirlist]
 
+            # manipulate path: strip the root
+            root_path = ROOT.fullpath + '/'
+            root_len = len(root_path)
+            path = CWD.fullpath + '/'
+            if path[:root_len] == root_path:
+                path = path[root_len - 1:]
+
             if name:
                 # get matches
                 if text:
