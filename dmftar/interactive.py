@@ -184,6 +184,7 @@ class Completer(object):
                 path = os.path.dirname(text)
                 if not path:
                     path = '.'
+            debug('text: [%s]' % text)
             debug('path: [%s]' % path)
 
             d, dirstack = resolv_path(self.archive, path)
