@@ -247,6 +247,7 @@ def open_archive(archive):
         # first entry is not a directory
         # make a new root DirEntry
         ROOT = CWD = make_root(entry)
+    debug('ROOT == [%s]' % root.fullpath)
     return ROOT
 
 
@@ -261,7 +262,6 @@ def make_root(entry):
     root.mode = 'd' + root.mode[1:]
     root.size = '0'
     root.fullpath = os.path.dirname(root.fullpath)
-    debug('root == [%s]' % root.fullpath)
     root.name = ''
     return root
 
