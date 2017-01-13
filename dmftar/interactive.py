@@ -359,7 +359,7 @@ def listdir_archive(archive, parent, entry):
 #                        debug('append %s' % str(d))
                         dirlist.append(d)
 
-                        if isdir and parent is None:
+                        if isdir and dirlevel <= 1:
                             # "level 1" cache: cache all dirs that are
                             # directly under the root
                             debug("L1 dcache: %s" % d.fullpath)
