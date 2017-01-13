@@ -350,6 +350,13 @@ def listdir_archive(archive, parent, entry):
 
 #                        debug('append %s' % str(d))
                         dirlist.append(d)
+
+                        if isdir and parent is None:
+                            # "level 1" cache: cache all dirs that are
+                            # directly under the root
+                            debug("L1 dcache: %s" % d.fullpath)
+                            DCACHE[d.fullpath] = d
+
         except IOError as err:
             error('%s: %s' % (index_filename, err))
             return []
