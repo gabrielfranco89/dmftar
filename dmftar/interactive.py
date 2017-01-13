@@ -334,7 +334,7 @@ def listdir_archive(archive, parent, entry):
                         continue
 
                     isdir = line[0] == 'd'  # mode 'd' bit
-                    dirlevel = line.count('/') - 1
+                    dirlevel = line.count('/')
                     if isdir:
                         # has an extra slash; don't count
                         dirlevel -= 1
