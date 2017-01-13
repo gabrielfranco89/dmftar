@@ -122,7 +122,7 @@ class DirEntry(object):
             if self.fullpath[:root_len] == root_path:
                 debug('fullpath == [%s] => [%s]' % (self.fullpath,
                                                     self.fullpath[root_len:]))
-                self.fullpath = self.fullpath[root_len:]
+                self.fullpath = '/' + self.fullpath[root_len:]
 
         self.name = os.path.basename(self.fullpath)
 
@@ -503,7 +503,7 @@ def get_cwd():
 
     assert CWD is not None
     assert CWD.isdir()
-    return '/' + CWD.fullpath
+    return CWD.fullpath
 
 
 def cmd_help():
