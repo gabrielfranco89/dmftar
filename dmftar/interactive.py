@@ -114,6 +114,7 @@ class DirEntry(object):
             # strip trailing slash
             self.fullpath = self.fullpath[:-1]
 
+        assert self.fullpath
         if self.fullpath[0] != '/':
             self.fullpath = '/' + self.fullpath
 
@@ -1072,15 +1073,12 @@ def cmd_extract(arch, argv):
     with f:
         for dirname in EXTRACT:
             for name in EXTRACT[dirname]:
-                # fullpath is a "virtual" fullpath
-                # convert to real path
-                assert dirname[0] == '/'
-                path = ROOT.fullpath + os.path.join(dirname, name)
-                if path[0] == '/':
+                fullpath = os.path.join(dirname, name)
+                if fullpath[0] == '/':
                     # strip leading slash
-                    path = path[1:]
-                debug('extract path [%s]' % path)
-                f.write(path + '\0')
+                    fullpath = fullpath[1:]
+                debug('extract fullpath [%s]' % fullpath)
+                f.write(fullpath + '\0')
         f.flush()
 
         # execute dmftar itself to extract the filelist
