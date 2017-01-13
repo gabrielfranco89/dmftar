@@ -114,15 +114,8 @@ class DirEntry(object):
             # strip trailing slash
             self.fullpath = self.fullpath[:-1]
 
-        if ROOT is not None:
-            # strip off the root dir
-            root_path = ROOT.fullpath + '/'
-            debug('root_path == [%s]' % root_path)
-            root_len = len(root_path)
-            if self.fullpath[:root_len] == root_path:
-                debug('fullpath == [%s] => [%s]' % (self.fullpath,
-                                                    self.fullpath[root_len:]))
-                self.fullpath = '/' + self.fullpath[root_len:]
+        if self.fullpath[0] != '/':
+            self.fullpath = '/' + self.fullpath
 
         self.name = os.path.basename(self.fullpath)
 
@@ -213,11 +206,11 @@ def flush():
 
 
 def open_archive(archive):
-    '''Returns root directory DirEntry object
-    or None on error
+    '''Returns True on success
+    Initializes ROOT, CWD, DIRSTACK
     '''
 
-    global ROOT, CWD
+    global ROOT, CWD, DIRSTACK
 
     # the root dir must be present in the first volume
     vol = archive.volume_bynumber(1)
@@ -232,14 +225,14 @@ def open_archive(archive):
             offset = f.tell()
     except IOError as err:
         error('%s: %s' % (index_filename, err))
-        return None
+        return False
 
     entry = DirEntry(1, offset)
     try:
         entry.parse(line)
     except ValueError as err:
         error('%s: %s' % (index_filename, err))
-        return None
+        return False
 
     if entry.isdir():
         ROOT = CWD = entry
@@ -248,7 +241,8 @@ def open_archive(archive):
         # make a new root DirEntry
         ROOT = CWD = make_root(entry)
     debug('ROOT == [%s]' % ROOT.fullpath)
-    return ROOT
+    DIRSTACK = [ROOT,]
+    return True
 
 
 def make_root(entry):
@@ -417,7 +411,7 @@ def resolv_path(archive, path):
         elems.pop(0)
         dirstack = [ROOT,]
         debug('absolute path; d == ROOT == [%s]' % d.fullpath)
-        partial_path = ROOT.fullpath
+        partial_path = '/'
     else:
         # relative path; start at CWD
         d = CWD
@@ -1326,7 +1320,7 @@ def shell(archive):
     Returns True on success
     '''
 
-    global DIRSTACK, TERM_WIDTH, REDIRECTED
+    global TERM_WIDTH, REDIRECTED
 
     # first find out how many volumes or index files there are
     if not archive.count_volumes():
@@ -1339,12 +1333,8 @@ def shell(archive):
 
     # TODO dmget all volume index files?
 
-    root = open_archive(archive)
-    if root is None:
+    if not open_archive(archive):
         return False
-
-    # start in the toplevel dir
-    DIRSTACK = [root,]
 
 #    dirlist = listdir_archive(archive, None, root)
 #    filenames = [x.name for x in dirlist]
