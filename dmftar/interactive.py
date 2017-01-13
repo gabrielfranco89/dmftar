@@ -16,7 +16,7 @@ import struct
 import fcntl
 import termios
 import fnmatch
-import readline
+#import readline
 import tempfile
 import subprocess
 import re
@@ -1334,10 +1334,10 @@ def shell(archive):
     # start in the toplevel dir
     DIRSTACK = [root,]
 
-    dirlist = listdir_archive(archive, None, root)
-    filenames = [x.name for x in dirlist]
-    readline.set_completer(Completer(filenames).complete)
-    readline.parse_and_bind('tab: complete')
+#    dirlist = listdir_archive(archive, None, root)
+#    filenames = [x.name for x in dirlist]
+#    readline.set_completer(Completer(filenames).complete)
+#    readline.parse_and_bind('tab: complete')
 
     TERM_WIDTH, _height = terminal_size()
 
@@ -1395,17 +1395,19 @@ def shell(archive):
 
         elif cmd == 'cd':
             if cmd_cd(archive, args):
-                dirlist = get_dirlist(archive, None)
-                filenames = [x.name for x in dirlist]
-                readline.set_completer(Completer(filenames).complete)
-                readline.parse_and_bind('tab: complete')
+                pass
+#                dirlist = get_dirlist(archive, None)
+#                filenames = [x.name for x in dirlist]
+#                readline.set_completer(Completer(filenames).complete)
+#                readline.parse_and_bind('tab: complete')
 
         elif cmd == '..':
             if cmd_cd(archive, ['..',]):
-                dirlist = get_dirlist(archive, None)
-                filenames = [x.name for x in dirlist]
-                readline.set_completer(Completer(filenames).complete)
-                readline.parse_and_bind('tab: complete')
+                pass
+#                dirlist = get_dirlist(archive, None)
+#                filenames = [x.name for x in dirlist]
+#                readline.set_completer(Completer(filenames).complete)
+#                readline.parse_and_bind('tab: complete')
 
         elif cmd == 'add':
             cmd_add(archive, args)
