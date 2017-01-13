@@ -300,8 +300,9 @@ def listdir_archive(archive, parent, entry):
 
     dirlist = [make_dot(entry),]
 
-    if parent is not None:
-        dirlist.append(make_dotdot(parent))
+    if parent is None:
+        parent = ROOT
+    dirlist.append(make_dotdot(parent))
 
     path = entry.fullpath + '/'
     level = path.count('/')
