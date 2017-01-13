@@ -213,6 +213,9 @@ class Completer(object):
                 else:
                     self.matches = self.filelist[:]
 
+            # strip leading slashes because readline doesn't like them
+            self.matches = [x[1:] if x[0] == '/' else x for x in self.matches]
+
             debug('matches == [')
             for x in self.matches:
                 debug('  %s' % x)
