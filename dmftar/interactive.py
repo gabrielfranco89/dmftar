@@ -1062,8 +1062,7 @@ def cmd_extract(arch, argv):
         out('usage: extract [-h]')
         return True
 
-    dirlist = EXTRACT.keys()
-    if not dirlist:
+    if not len(EXTRACT):
         out('no files selected for extraction yet')
         return True
 
@@ -1071,10 +1070,17 @@ def cmd_extract(arch, argv):
     # the filenames end with a null byte
     f = tempfile.NamedTemporaryFile(prefix='dmftar_', suffix='.tmp')
     with f:
-        for path in dirlist:
-            for name in EXTRACT[path]:
-                fullpath = os.path.join(path, name)
-                f.write(fullpath + '\0')
+        for dirname in EXTRACT:
+            for name in EXTRACT[dirname]:
+                # fullpath is a "virtual" fullpath
+                # convert to real path
+                assert dirname[0] == '/'
+                path = ROOT.fullpath + os.path.join(dirname, name)
+                if path[0] == '/':
+                    # strip leading slash
+                    path = path[1:]
+                debug('extract path [%s]' % path)
+                f.write(path + '\0')
         f.flush()
 
         # execute dmftar itself to extract the filelist
