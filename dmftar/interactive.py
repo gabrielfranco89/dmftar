@@ -198,16 +198,20 @@ class Completer(object):
 
             if name:
                 # get matches
-                self.matches = [x for x in self.filelist
-                                if x.startswith(name)]
+                if text:
+                    self.matches = [os.path.join(path, x)
+                                    for x in self.filelist
+                                    if x.startswith(name)]
+                else:
+                    self.matches = [x for x in self.filelist
+                                    if x.startswith(name)]
             else:
                 # empty string; copy the entire list
-                self.matches = self.filelist[:]
-
-            if len(self.matches) == 1:
-                return self.matches[0]
-            else:
-                return None
+                if text:
+                    self.matches = [os.path.join(path, x)
+                                    for x in self.filelist]
+                else:
+                    self.matches = self.filelist[:]
 
         # other state code
         try:
