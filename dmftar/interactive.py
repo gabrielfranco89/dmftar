@@ -204,6 +204,12 @@ class Completer(object):
                 # empty string; copy the entire list
                 self.matches = self.filelist[:]
 
+            if len(self.matches) == 1:
+                return self.matches[0]
+            else:
+                return None
+
+        # other state code
         try:
             return self.matches[state]
         except IndexError:
