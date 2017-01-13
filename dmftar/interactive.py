@@ -113,6 +113,14 @@ class DirEntry(object):
         if self.mode[0] == 'd' and self.fullpath[-1] == '/':
             # strip trailing slash
             self.fullpath = self.fullpath[:-1]
+
+        if ROOT is not None:
+            # strip off the root dir
+            root_path = ROOT.fullpath + '/'
+            root_len = len(root_path)
+            if self.fullpath[:root_len] == root_path:
+                self.fullpath = self.fullpath[root_len:]
+
         self.name = os.path.basename(self.fullpath)
 
     def copy(self):
