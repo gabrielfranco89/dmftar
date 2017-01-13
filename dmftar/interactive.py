@@ -293,10 +293,10 @@ def listdir_archive(archive, parent, entry):
     assert entry.index <= archive.num_volumes
 
     if entry.fullpath == CACHED_FULLPATH:
-        debug('cache hit: %s' % entry.fullpath)
+        debug('dirlist cache hit: %s' % entry.fullpath)
         return CACHED_DIRLIST
     else:
-        debug('cache miss: %s' % entry.fullpath)
+        debug('dirlist cache miss: %s' % entry.fullpath)
 
     dirlist = [make_dot(entry),]
 
@@ -359,7 +359,7 @@ def listdir_archive(archive, parent, entry):
 #                        debug('append %s' % str(d))
                         dirlist.append(d)
 
-                        if isdir and dirlevel <= 1:
+                        if isdir and parent.fullpath == ROOT.fullpath:
                             # "level 1" cache: cache all dirs that are
                             # directly under the root
                             debug("L1 dcache: %s" % d.fullpath)
