@@ -1316,6 +1316,18 @@ def do_pipe(pipe_cmd):
     proc.wait()
 
 
+def prompt_path():
+    '''Returns cwd as displayed in the prompt'''
+
+    # strip off the root path
+    root_path = ROOT.fullpath + '/'
+    root_len = len(root_path)
+    path = CWD.fullpath
+    if path[:root_len] == root_path:
+        path = path[root_len:]
+    return path
+
+
 def shell(archive):
     '''do interactive shell
     Returns True on success
@@ -1353,7 +1365,7 @@ def shell(archive):
         debug('dirlist: %d entries cached : %s' % (len(CACHED_DIRLIST),
                                                    str(CACHED_FULLPATH)))
 
-        prompt = '\ndmftar %s:%s\n> ' % (archive.name, CWD.fullpath + '/')
+        prompt = '\ndmftar %s:%s\n> ' % (archive.name, prompt_path())
         try:
             line = raw_input(prompt)
         except EOFError:
