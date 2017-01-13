@@ -168,7 +168,7 @@ class Completer(object):
 
         if state == 0:
             # first time
-            path = os.path.dirname(text)
+            path = dirname = os.path.dirname(text)
             if not path:
                 path = '.'
             name = os.path.basename(text)
@@ -191,8 +191,10 @@ class Completer(object):
 
             if name:
                 # get matches
-                if text:
-                    self.matches = [os.path.join(path, x)
+                # mess around with dirname so that the Completer
+                # will actually complete what we were typing
+                if dirname:
+                    self.matches = [os.path.join(dirname, x)
                                     for x in self.filelist
                                     if x.startswith(name)]
                 else:
@@ -200,8 +202,8 @@ class Completer(object):
                                     if x.startswith(name)]
             else:
                 # empty string; copy the entire list
-                if text:
-                    self.matches = [os.path.join(path, x)
+                if dirname:
+                    self.matches = [os.path.join(dirname, x)
                                     for x in self.filelist]
                 else:
                     self.matches = self.filelist[:]
