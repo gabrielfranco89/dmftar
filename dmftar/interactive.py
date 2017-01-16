@@ -201,6 +201,11 @@ class Completer(object):
                 else:
                     self.matches = self.filelist[:]
 
+            if (len(dirlist) == 1 and dirlist[0].isdir() and
+                    len(self.matches) == 1 and len(self.matches[0]) and
+                    self.matches[0][-1] != '/'):
+                self.matches = [self.matches[0] + '/',]
+
             debug('matches == [')
             for x in self.matches:
                 debug('  %s' % x)
