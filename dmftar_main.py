@@ -163,7 +163,7 @@ Supported checksum algorithms are:''' %
                     self.tar_subcommand = '-c'
                 elif self.tar_subcommand != '-c':
                     print ("%s: options '%s' and '%s' can not be combined" %
-                           PROG, opt, self.tar_subcommand)
+                           (PROG, opt, self.tar_subcommand))
                     return False
 
             elif opt in ('-t', '--list'):
@@ -171,7 +171,7 @@ Supported checksum algorithms are:''' %
                     self.tar_subcommand = '-t'
                 elif self.tar_subcommand != '-t':
                     print ("%s: options '%s' and '%s' can not be combined" %
-                           PROG, opt, self.tar_subcommand)
+                           (PROG, opt, self.tar_subcommand))
                     return False
 
             elif opt in ('-x', '--extract'):
@@ -179,7 +179,7 @@ Supported checksum algorithms are:''' %
                     self.tar_subcommand = '-x'
                 elif self.tar_subcommand != '-x':
                     print ("%s: options '%s' and '%s' can not be combined" %
-                           PROG, opt, self.tar_subcommand)
+                           (PROG, opt, self.tar_subcommand))
                     return False
 
             elif opt in ('-d', '--download'):
@@ -187,7 +187,7 @@ Supported checksum algorithms are:''' %
                     self.tar_subcommand = '-d'
                 elif self.tar_subcommand != '-d':
                     print ("%s: options '%s' and '%s' can not be combined" %
-                           PROG, opt, self.tar_subcommand)
+                           (PROG, opt, self.tar_subcommand))
                     return False
 
             elif opt in ('-V', '--verify'):
@@ -195,7 +195,7 @@ Supported checksum algorithms are:''' %
                     self.tar_subcommand = '--verify'
                 elif self.tar_subcommand != '--verify':
                     print ("%s: options '%s' and '%s' can not be combined" %
-                           PROG, opt, self.tar_subcommand)
+                           (PROG, opt, self.tar_subcommand))
                     return False
 
             elif opt in ('-i', '--interactive'):
@@ -203,7 +203,7 @@ Supported checksum algorithms are:''' %
                     self.tar_subcommand = '--interactive'
                 elif self.tar_subcommand != '--interactive':
                     print ("%s: options '%s' and '%s' can not be combined" %
-                           PROG, opt, self.tar_subcommand)
+                           (PROG, opt, self.tar_subcommand))
                     return False
 
             elif opt in ('-f', '--archive'):
