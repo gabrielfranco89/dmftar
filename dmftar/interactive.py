@@ -19,6 +19,7 @@ import fnmatch
 import readline
 import tempfile
 import subprocess
+import errno
 import re
 
 from dmftar.stdio import warning, error, debug
@@ -1388,10 +1389,18 @@ def do_pipe(pipe_cmd):
         error('%s' % err)
         return
 
-    proc.communicate(input='\n'.join(OUTPUT) + '\n')
-    OUTPUT = []
+    try:
+        proc.communicate(input='\n'.join(OUTPUT) + '\n')
+        proc.wait()
+    except IOError as err:
+        if err.errno == errno.EPIPE:
+            # Broken pipe
+            # this is not an interesting error; ignore
+            pass
+        else:
+            error('dmftar pipe error: %s' % err.strerror)
 
-    proc.wait()
+    OUTPUT = []
 
 
 def prompt_path():
