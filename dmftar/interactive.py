@@ -581,7 +581,7 @@ dmftar archives. Available commands are:
   remove        Remove entries from extraction list
   show          Display the extraction list
   extract       Extract selected files and directories
-  quit          Exit the dmftar shell
+  exit, quit    Exit the dmftar shell
 
 
 dmftar shell can pipe command output, for example:
@@ -1484,7 +1484,7 @@ def shell(archive):
         args = do_globbing(archive, argv[1:])
         debug('args == %s' % str(args))
 
-        if cmd == 'quit':
+        if cmd == 'exit' or cmd == 'quit':
             break
 
         elif cmd in ('?', 'help'):
