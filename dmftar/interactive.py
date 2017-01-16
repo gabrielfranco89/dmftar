@@ -182,29 +182,29 @@ class Completer(object):
             dirlist = listdir_archive(self.archive, parent, d)
             self.filelist = [x.name for x in dirlist]
 
-            if name:
-                # get matches
-                # mess around with dirname so that the Completer
-                # will actually complete what we were typing
-                if dirname:
-                    self.matches = [os.path.join(dirname, x)
-                                    for x in self.filelist
-                                    if x.startswith(name)]
-                else:
-                    self.matches = [x for x in self.filelist
-                                    if x.startswith(name)]
-            else:
-                # empty string; copy the entire list
-                if dirname:
-                    self.matches = [os.path.join(dirname, x)
-                                    for x in self.filelist]
-                else:
-                    self.matches = self.filelist[:]
+            self.matches = []
+            for entry in dirlist:
+                if entry.name == '.' or entry.name == '..':
+                    continue
 
-            if (len(dirlist) == 1 and dirlist[0].isdir() and
-                    len(self.matches) == 1 and len(self.matches[0]) and
-                    self.matches[0][-1] != '/'):
-                self.matches = [self.matches[0] + '/',]
+                match = None
+                if name:
+                    if entry.name.startswith(name):
+                        if dirname:
+                            match = os.path.join(dirname, entry.name)
+                        else:
+                            match = entry.name
+
+                else:
+                    if dirname:
+                        match = os.path.join(dirname, entry.name)
+                    else:
+                        match = entry.name
+
+                if match is not None:
+                    if entry.isdir():
+                        match += '/'
+                    self.matches.append(match)
 
             debug('matches == [')
             for x in self.matches:
