@@ -356,7 +356,7 @@ def listdir_archive(archive, parent, entry):
 
     volume_number = entry.index
     while volume_number <= archive.num_volumes:
-        vol = archive.volume_bynumber(entry.index)
+        vol = archive.volume_bynumber(volume_number)
         index_filename = '%s.idx' % vol
         debug('index_filename == ' + index_filename)
         try:
