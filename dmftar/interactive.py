@@ -555,6 +555,7 @@ dmftar archives. Available commands are:
   help          Show this information
   ls            Show directory listing
   cd            Change directory
+  pwd           Show current directory
   add           Add entries to extraction list
   remove        Remove entries from extraction list
   show          Display the extraction list
@@ -621,6 +622,13 @@ def cmd_cd(archive, argv):
 
     CWD = entry
     DIRSTACK = dirstack
+    return True
+
+
+def cmd_pwd():
+    '''print current working directory'''
+
+    out(get_cwd())
     return True
 
 
@@ -1468,6 +1476,9 @@ def shell(archive):
 #                filenames = [x.name for x in dirlist]
 #                readline.set_completer(Completer(filenames).complete)
 #                readline.parse_and_bind('tab: complete')
+
+        elif cmd == 'pwd':
+            cmd_pwd()
 
         elif cmd == 'add':
             cmd_add(archive, args)
