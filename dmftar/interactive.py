@@ -448,6 +448,23 @@ def resolv_path(archive, path):
     if path and path[-1] == '/':
         path = path[:-1]
 
+    if path == ROOT.fullpath:
+        dirstack = [ROOT,]
+        return ROOT, dirstack
+    else:
+        root_path = ROOT.fullpath + '/'
+        if path.startswith(root_path):
+            # replace root path with just a leading slash
+            path = path.replace(root_path, '/', 1)
+            debug('stripped root; path: [%s]' % path)
+            if not path:
+                dirstack = [ROOT,]
+                return ROOT, dirstack
+
+    if path == CWD:
+        dirstack = DIRSTACK[:]  # copy
+        return CWD, dirstack
+
     elems = path.split('/')
     if not elems[0]:
         # absolute path; start at root
@@ -467,6 +484,7 @@ def resolv_path(archive, path):
         debug('path elem == [%s]' % elem)
         if not d.isdir():
             error('%s: not a directory' % d.fullpath)
+            debug('returning None (1)')
             return None, None
 
         if elem == '.':
@@ -493,12 +511,14 @@ def resolv_path(archive, path):
             dirlist = listdir_archive(archive, parent, d)
             if not dirlist:
                 error('%s: no such file or directory' % path)
+                debug('returning None (2)')
                 return None, None
 
             try:
                 d = next(x for x in dirlist if x.name == elem)
             except StopIteration:
                 error('%s: no such file or directory' % path)
+                debug('returning None (3)')
                 return None, None
 
             if d.isdir():
@@ -609,6 +629,7 @@ def cmd_cd(archive, argv):
     if not arg:
         # go to the root dir
         CWD = ROOT
+        DIRSTACK = [ROOT,]
         return True
 
     entry, dirstack = resolv_path(archive, arg)
@@ -738,6 +759,9 @@ def cmd_ls(archive, argv):
 
 def listdir_content(archive, entry, options):
     '''Show directory listing'''
+
+    debug('entry == %s' % str(entry))
+    debug('entry.fullpath == %s' % entry.fullpath)
 
     # first find the parent
     _entry, dirstack = resolv_path(archive, entry.fullpath)
