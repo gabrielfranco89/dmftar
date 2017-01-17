@@ -280,7 +280,7 @@ Supported checksum algorithms are:''' %
             conf.checksumming = True
 
         if conf.from_file and self.tar_subcommand != '-x':
-            warning('option --from-file0 only works for --extract')
+            warning('option --from-file only works for --extract')
 
         if not sys.stdout.isatty():
             # turn off debug color codes
