@@ -83,9 +83,6 @@ def create(arch, patterns):
         return False
 
     if arch.remote is not None:
-        # put REMOTE in environment
-        os.environ['DMFTAR_REMOTE'] = arch.remote
-
         # remote mkdir -p
         # because the destination dir has to exist
         first_dir = os.path.dirname('%s' % vol)

@@ -8,7 +8,6 @@
 # this code is really an extension of class Archive,
 # rewritten as simple functions
 
-import os
 import sys
 import subprocess
 
@@ -31,10 +30,6 @@ def extract(arch, patterns=None):
     # first find out how many volumes there are
     if not arch.count_volumes():
         return False
-
-    # put REMOTE in environment (for volume-changer)
-    if arch.remote is not None:
-        os.environ['DMFTAR_REMOTE'] = arch.remote
 
     # start by bringing volume online
     vol = arch.volume_bynumber(1)

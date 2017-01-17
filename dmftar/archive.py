@@ -83,10 +83,7 @@ class Archive(object):
         debug('archive.path = %s' % self.path)
         debug('archive.name = %s' % self.name)
 
-        if 'DMFTAR_REMOTE' in os.environ:
-            self.remote = os.environ['DMFTAR_REMOTE']
-        else:
-            self.remote = None
+        self.remote = None
         debug('archive.remote = %s' % self.remote)
 
     def mkdir(self):
