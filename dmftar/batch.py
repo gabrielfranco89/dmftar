@@ -294,7 +294,6 @@ class Batch(object):
 
         ret = _do_dmget(self)
         # afterwards, delete the temp file
-        # FIXME how about using tempfile; auto-cleanup
         self.cleanup()
         return ret
 
