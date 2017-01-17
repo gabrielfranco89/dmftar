@@ -23,53 +23,55 @@ def _init():
     # set of device numbers
     DMF_CAPABLE = set([])
 
-    # FIXME catch IOError later
     try:
         f = open('/etc/mtab')
     except IOError as err:
         error('failed to open /etc/mtab: %s' % err.strerror)
         return
 
-    with f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
+    try:
+        with f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
 
-            arr = line.split()
-            if len(arr) < 4:
-                error('invalid line in /etc/mtab: %s' % line)
-                return
+                arr = line.split()
+                if len(arr) < 4:
+                    error('invalid line in /etc/mtab: %s' % line)
+                    return
 
-            device = arr[0]
-            mountpoint = arr[1]
-            fstype = arr[2]
-            options = arr[3].split(',')
-            debug('mountinfo: %s %s %s %s' % (device, mountpoint, fstype,
-                                              arr[3]))
-            dmf_cap = False
-            if 'dmapi' in options:
-                debug('%s is mounted with dmapi' % mountpoint)
-                # DMF utils can be used
-                dmf_cap = True
+                device = arr[0]
+                mountpoint = arr[1]
+                fstype = arr[2]
+                options = arr[3].split(',')
+                debug('mountinfo: %s %s %s %s' % (device, mountpoint, fstype,
+                                                  arr[3]))
+                dmf_cap = False
+                if 'dmapi' in options:
+                    debug('%s is mounted with dmapi' % mountpoint)
+                    # DMF utils can be used
+                    dmf_cap = True
 
-            if fstype == 'nfs' and ':/cxfs/archive' in device:
-                debug('%s is an NFS mounted /cxfs/archive filesystem' %
-                      mountpoint)
-                # rdmf can be used
-                dmf_cap = True
+                if fstype == 'nfs' and ':/cxfs/archive' in device:
+                    debug('%s is an NFS mounted /cxfs/archive filesystem' %
+                          mountpoint)
+                    # rdmf can be used
+                    dmf_cap = True
 
-            if dmf_cap:
-                # get the device number by stat()ing the mountpoint
-                # Note that we could also stat the device path
-                # and examine st_rdev
-                try:
-                    statbuf = os.stat(mountpoint)
-                except OSError as err:
-                    debug('stat(%s): %s' % (mountpoint, err.strerror))
-                else:
-                    debug('DMF_CAPABLE.add(%d)' % statbuf.st_dev)
-                    DMF_CAPABLE.add(statbuf.st_dev)
+                if dmf_cap:
+                    # get the device number by stat()ing the mountpoint
+                    # Note that we could also stat the device path
+                    # and examine st_rdev
+                    try:
+                        statbuf = os.stat(mountpoint)
+                    except OSError as err:
+                        debug('stat(%s): %s' % (mountpoint, err.strerror))
+                    else:
+                        debug('DMF_CAPABLE.add(%d)' % statbuf.st_dev)
+                        DMF_CAPABLE.add(statbuf.st_dev)
+    except IOError as err:
+        error('read error: /etc/mtab: %s' % err.strerror)
 
 
 def dmf_capable(path):
@@ -96,6 +98,8 @@ def dmf_capable(path):
 
 # unit test
 if __name__ == '__main__':
+    # pylint complains: import should be in top of file
+    # pylint: disable=I0011,C0413
     import dmftar.stdio
     dmftar.stdio.DEBUG = True
     dmf_capable('/')

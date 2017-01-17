@@ -130,7 +130,6 @@ class Config(object):
             return True
 
         debug('reading config %s' % filename)
-        # FIXME catch IOError later
         try:
             f = open(filename)
         except IOError as err:
@@ -143,34 +142,38 @@ class Config(object):
             return True
 
         errors = 0
-        with f:
-            lineno = 0
-            for line in f:
-                lineno += 1
-                line = line.strip()
-                if not line:
-                    continue
+        try:
+            with f:
+                lineno = 0
+                for line in f:
+                    lineno += 1
+                    line = line.strip()
+                    if not line:
+                        continue
 
-                if line[0] == '#':
-                    # skip comments
-                    continue
+                    if line[0] == '#':
+                        # skip comments
+                        continue
 
-                try:
-                    key, value = line.split('=', 1)
-                except ValueError:
-                    error('%s:%d: syntax error' % (filename, lineno))
-                    errors += 1
-                    continue
+                    try:
+                        key, value = line.split('=', 1)
+                    except ValueError:
+                        error('%s:%d: syntax error' % (filename, lineno))
+                        errors += 1
+                        continue
 
-                key = key.strip()
-                if not key:
-                    error('%s:%d: syntax error' % (filename, lineno))
-                    errors += 1
-                    continue
+                    key = key.strip()
+                    if not key:
+                        error('%s:%d: syntax error' % (filename, lineno))
+                        errors += 1
+                        continue
 
-                value = value.strip()
-                if not self.set(key, value, filename, lineno):
-                    errors += 1
+                    value = value.strip()
+                    if not self.set(key, value, filename, lineno):
+                        errors += 1
+        except IOError as err:
+            error('read error: %s: %s' % (filename, err.strerror))
+            return False
 
         return errors == 0
 

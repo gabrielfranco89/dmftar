@@ -249,7 +249,6 @@ class Batch(object):
             stdout('dmgetting batch #%d' % self.volnum)
 
             # open the batch data file
-            # FIXME catch IOError later
             try:
                 f = open(filename, 'rb')
             except IOError as err:
@@ -278,7 +277,12 @@ class Batch(object):
                 while True:
                     # copy data from batch file to xargs -0
                     # note that self.filelist is never used
-                    data = f.read(4096)
+                    try:
+                        data = f.read(4096)
+                    except IOError as err:
+                        error('read error %s: %s' % (filename, err.strerror))
+                        return False
+
                     if not data:
                         break
 
@@ -290,6 +294,7 @@ class Batch(object):
 
         ret = _do_dmget(self)
         # afterwards, delete the temp file
+        # FIXME how about using tempfile; auto-cleanup
         self.cleanup()
         return ret
 

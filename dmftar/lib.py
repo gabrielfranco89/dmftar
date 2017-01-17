@@ -117,7 +117,6 @@ def cat_file(filename):
         error('%s: no such file' % filename)
         return False
 
-    # FIXME catch IOError later
     try:
         f = open(filename, 'rb')
     except IOError as err:
@@ -126,7 +125,13 @@ def cat_file(filename):
 
     with f:
         while True:
-            data = f.read(4096)
+            try:
+                data = f.read(64 * 1024)
+            except IOError as err:
+                sys.stdout.flush()
+                error('read error: %s: %s' % (filename, err.strerror))
+                return False
+
             if not data:
                 break
 

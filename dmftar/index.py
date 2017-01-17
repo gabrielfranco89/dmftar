@@ -27,35 +27,40 @@ def create(arch, volnum):
 
     index_file = '%s.idx' % vol
     debug('create index: %s' % index_file)
-    # FIXME catch IOError later
     try:
         f = open(index_file, 'w+b')
     except IOError as err:
         error('failed to write %s: %s' % (index_file, err.strerror))
         return False
 
-    with f:
-        stdout('indexing volume #%d' % volnum)
+    try:
+        with f:
+            stdout('indexing volume #%d' % volnum)
 
-        f_devnull = open(os.devnull, 'w')
-        with f_devnull:
-            cmd_arr = [arch.config.tar_binary, '-t', '-v', '-f', '%s' % vol]
+            f_devnull = open(os.devnull, 'w')
+            with f_devnull:
+                cmd_arr = [arch.config.tar_binary, '-t', '-v', '-f',
+                           '%s' % vol]
 
-            if arch.config.force_local:
-                cmd_arr.append('--force-local')
+                if arch.config.force_local:
+                    cmd_arr.append('--force-local')
 
-            debug('running ' + ' '.join(cmd_arr))
-            sys.stdout.flush()
-            try:
-                # redirect output of tar tvf into the index file
-                # redirect stderr to /dev/null; we ignore errors
-                # because tar always prints errors for multi-volumes
-                subprocess.call(cmd_arr, shell=False, stdout=f,
-                                stderr=f_devnull)
-            except OSError as err:
-                error('failed to run %s tvf: %s' % (arch.config.tar_binary,
-                                                    err.strerror))
-                return False
+                debug('running ' + ' '.join(cmd_arr))
+                sys.stdout.flush()
+                try:
+                    # redirect output of tar tvf into the index file
+                    # redirect stderr to /dev/null; we ignore errors
+                    # because tar always prints errors for multi-volumes
+                    subprocess.call(cmd_arr, shell=False, stdout=f,
+                                    stderr=f_devnull)
+                except OSError as err:
+                    error('failed to run %s tvf: %s' %
+                          (arch.config.tar_binary, err.strerror))
+                    return False
+
+    except IOError as err:
+        error('write error: %s: %s' % (index_file, err.strerror))
+        return False
 
     return True
 
