@@ -50,8 +50,8 @@ class TarEnv(object):
             fatal('environment variable TAR_SUBCOMMAND is not set')
         else:
             debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
-            if self.tar_subcommand not in ('-c', '-t', '-x', '-d',
-                                           '--verify'):
+            if self.tar_subcommand not in ('-c', '-t', '-x', '--download',
+                                           '--verify', '--interactive'):
                 fatal('invalid value in environment var TAR_SUBCOMMAND')
 
         try:

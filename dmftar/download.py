@@ -43,7 +43,7 @@ def download(arch):
         vol = arch.volume_bynumber(volnum)
 
         # put params in environment variables
-        env.tar_subcommand = '-d'
+        env.tar_subcommand = '--download'
         env.tar_archive = '%s' % vol
         env.tar_volume = volnum + 1
         env.tar_fd = -1

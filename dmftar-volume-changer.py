@@ -8,7 +8,7 @@
 #   - writes the name of the next volume to TAR_FD
 #   - set TAR_FD=1 for debugging (write to stdout)
 #
-#   TAR_SUBCOMMAND is -c, -t, -x, -d, --verify
+#   TAR_SUBCOMMAND is -c, -t, -x, --download, --verify
 #   TAR_ARCHIVE is the filename of the current volume
 #   TAR_VOLUME is the number of the next volume
 #   TAR_FD is file descriptor to write new name to
@@ -100,7 +100,7 @@ def change_volume():
         if not vol.store():
             return False
 
-    elif env.tar_subcommand in ('-t', '-x', '-d', '--verify'):
+    elif env.tar_subcommand in ('-t', '-x', '--download', '--verify'):
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
         if vol is not None:
@@ -108,7 +108,7 @@ def change_volume():
                 return False
 
         # when not downloading, cleanup local cache
-        if env.tar_subcommand != '-d':
+        if env.tar_subcommand != '--download':
             # on success, cleanup local cache
             vol = arch.volume_bynumber(env.tar_volume - 1)
             if vol is not None:

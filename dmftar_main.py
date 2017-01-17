@@ -186,8 +186,8 @@ Supported checksum algorithms are:''' %
 
             elif opt in ('-d', '--download'):
                 if self.tar_subcommand is None:
-                    self.tar_subcommand = '-d'
-                elif self.tar_subcommand != '-d':
+                    self.tar_subcommand = '--download'
+                elif self.tar_subcommand != '--download':
                     print ("%s: options '%s' and '%s' can not be combined" %
                            (PROG, opt, self.tar_subcommand))
                     return False
@@ -294,7 +294,8 @@ Supported checksum algorithms are:''' %
         '''
 
         # args is only meaningful for --create and --extract (for now)
-        if len(args) > 0 and self.tar_subcommand in ('-t', '-d', '--verify',
+        if len(args) > 0 and self.tar_subcommand in ('-t', '--download',
+                                                     '--verify',
                                                      '--interactive'):
             error('too many command-line arguments given')
             return False
@@ -425,7 +426,7 @@ def main():
             success = arch.do_list()
         elif args.tar_subcommand == '-x':
             success = arch.extract(args.patterns)
-        elif args.tar_subcommand == '-d':
+        elif args.tar_subcommand == '--download':
             success = arch.download()
         elif args.tar_subcommand == '--verify':
             success = arch.verify()

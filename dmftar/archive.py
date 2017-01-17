@@ -241,7 +241,7 @@ class Archive(object):
     def download(self):
         '''download the archive'''
 
-        self.tar_subcommand = '-d'
+        self.tar_subcommand = '--download'
         ret = dmftar.download.download(self)
         self.cleanup_environment()
         return ret
