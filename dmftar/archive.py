@@ -17,6 +17,7 @@ import dmftar.index
 import dmftar.extract
 import dmftar.download
 import dmftar.verify
+import dmftar.regen
 
 
 class Archive(object):
@@ -251,6 +252,14 @@ class Archive(object):
 
         self.tar_subcommand = '--verify'
         ret = dmftar.verify.verify(self)
+        self.cleanup_environment()
+        return ret
+
+    def regenerate(self, regen_index, regen_checksum):
+        '''re-create index and/or checksum files'''
+
+        self.tar_subcommand = '--regen'
+        ret = dmftar.regen.regen(self, regen_index, regen_checksum)
         self.cleanup_environment()
         return ret
 

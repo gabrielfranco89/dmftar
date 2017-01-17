@@ -49,6 +49,9 @@ class Args(object):
         self.archive_dir = None
         self.patterns = None
         self.force_local = False
+        self.opt_null = False
+        self.regen_index = False
+        self.regen_checksum = False
 
     def short_usage(self):
         '''display short usage information'''
@@ -70,7 +73,11 @@ or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
   -d, --download           Download archive
   -V, --verify             Verify volume checksums
   -i, --interactive        Interactively browse and extract local archive
+      --regen-index        Re-create the index files
+      --regen-checksum     Re-create volume checksums
   -f, --archive=DIR        Set local or remote archive directory
+
+options:
       --force-local        Archive dir is local even if it has a colon
   -L, --tape-length=SIZE   Set volume size (default is '%s')
   -o, --options=OPTIONS    Pass extra options to 'tar'
@@ -110,6 +117,7 @@ Supported checksum algorithms are:''' %
             opts, args = getopt.getopt(sys.argv[1:], 'hctxdVif:L:o:vq',
                                        ['help', 'create', 'list', 'extract',
                                         'download', 'verify', 'interactive',
+                                        'regen-index', 'regen-checksum',
                                         'archive=', 'force-local',
                                         'tape-length=', 'options=', 'tar=',
                                         'checksum=', 'no-checksum',
@@ -208,6 +216,24 @@ Supported checksum algorithms are:''' %
                            (PROG, opt, self.tar_subcommand))
                     return False
 
+            elif opt == '--regen-index':
+                self.regen_index = True
+                if self.tar_subcommand is None:
+                    self.tar_subcommand = '--regen'
+                elif self.tar_subcommand != '--regen':
+                    print ("%s: options '%s' and '%s' can not be combined" %
+                           (PROG, opt, self.tar_subcommand))
+                    return False
+
+            elif opt == '--regen-checksum':
+                self.regen_checksum = True
+                if self.tar_subcommand is None:
+                    self.tar_subcommand = '--regen'
+                elif self.tar_subcommand != '--regen':
+                    print ("%s: options '%s' and '%s' can not be combined" %
+                           (PROG, opt, self.tar_subcommand))
+                    return False
+
             elif opt in ('-f', '--archive'):
                 self.archive_dir = optarg
 
@@ -276,8 +302,12 @@ Supported checksum algorithms are:''' %
             return False
 
         if self.tar_subcommand == '--verify' and not conf.checksumming:
-            warning('checksumming was disabled, ignoring')
+            warning('checksumming was disabled, auto-enabling it')
             conf.checksumming = True
+
+        if self.regen_checksum and conf.checksumming:
+            # disable checksumming during staging
+            conf.checksumming = False
 
         if conf.from_file and self.tar_subcommand != '-x':
             warning('option --from-file only works for --extract')
@@ -296,7 +326,8 @@ Supported checksum algorithms are:''' %
         # args is only meaningful for --create and --extract (for now)
         if len(args) > 0 and self.tar_subcommand in ('-t', '--download',
                                                      '--verify',
-                                                     '--interactive'):
+                                                     '--interactive',
+                                                     '--regen'):
             error('too many command-line arguments given')
             return False
 
@@ -395,6 +426,7 @@ Supported checksum algorithms are:''' %
         return True
 
 
+
 def main():
     '''main program'''
 
@@ -435,6 +467,8 @@ def main():
             #else: error message already printed
         elif args.tar_subcommand == '--interactive':
             success = interactive.shell(arch)
+        elif args.tar_subcommand == '--regen':
+            success = arch.regenerate(args.regen_index, args.regen_checksum)
 
         # delete temp file (if any)
         conf.cleanup()
