@@ -13,3 +13,5 @@ TODO
 * add/remove ssh key
 * do larger prefetches; how to manage this?
 * add filelist to existing archive
+  - can not do because of how 'dmftar -i' works
+
