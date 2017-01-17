@@ -8,7 +8,7 @@
 #   - writes the name of the next volume to TAR_FD
 #   - set TAR_FD=1 for debugging (write to stdout)
 #
-#   TAR_SUBCOMMAND is -c, -t, or -x
+#   TAR_SUBCOMMAND is -c, -t, -x, -d, --verify
 #   TAR_ARCHIVE is the filename of the current volume
 #   TAR_VOLUME is the number of the next volume
 #   TAR_FD is file descriptor to write new name to
