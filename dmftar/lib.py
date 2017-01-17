@@ -7,8 +7,12 @@
 
 import os
 import sys
+import re
 
 from dmftar.stdio import error
+
+# matches "${cmd}" syntax
+REGEX_EXPAND_CMD = re.compile(r'\$\{(\w+)\}')
 
 
 def read_nul_strings(f):
@@ -106,6 +110,29 @@ def search_path(cmd):
             return fullpath
 
     return None
+
+
+def expand_cmd(cmd_str):
+    '''expand command variable(s) in command string to fullpath
+    by searching the PATH for the command
+    Returns substituted string
+    Raises ValueError on error or not found
+    '''
+
+    while True:
+        m = REGEX_EXPAND_CMD.search(cmd_str)
+        if m is None:
+            break
+
+        cmd = m.groups()[0]
+        fullpath = search_path(cmd)
+        if fullpath is None:
+            raise ValueError('%s: command not found in PATH' % cmd)
+
+        cmd_var = '${%s}' % cmd
+        cmd_str = cmd_str.replace(cmd_var, fullpath)
+
+    return cmd_str
 
 
 def cat_file(filename):

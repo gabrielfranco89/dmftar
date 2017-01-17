@@ -31,17 +31,17 @@ class Config(object):
     MAXIMUM_SIZE = 50 * TB
 
     # Note: This must be a GNU tar command
-    DEFAULT_TAR_BINARY = 'tar'
-    DEFAULT_VOLUME_CHANGER = 'dmftar-volume-changer'
+    DEFAULT_TAR_BINARY = '${tar}'
+    DEFAULT_VOLUME_CHANGER = '${dmftar-volume-changer}'
     DEFAULT_ALGORITHM = 'md5'
-    DEFAULT_CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
+    DEFAULT_CMD_RSH = ('${ssh} -c arcfour -o ConnectTimeout=10 '
                        '-o BatchMode=yes -q --')
-    DEFAULT_CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
+    DEFAULT_CMD_RCP = ('${scp} -c arcfour -o ConnectTimeout=10 '
                        '-o BatchMode=yes -p $QUIET --')
-    DEFAULT_DMGET_OPTIONS = '-n -q'
-    DEFAULT_DMPUT_OPTIONS = '-n'
-    DEFAULT_PIPE_CMD_DMGET_BATCH = '/usr/bin/xargs -0 $DMGET -n -q'
-    DEFAULT_CMD_FIND_BATCH = '/usr/bin/find $SRCDIR -print0'
+    DEFAULT_CMD_DMGET = '${dmget} -n -q'
+    DEFAULT_CMD_DMPUT = '${dmput} -n'
+    DEFAULT_PIPE_CMD_DMGET_BATCH = '${xargs} -0 ${dmget} -n -q'
+    DEFAULT_CMD_FIND_BATCH = '${find} $SRCDIR -print0'
 
     @staticmethod
     def find_config():
@@ -73,33 +73,23 @@ class Config(object):
         self.verbose = False
         self.quiet = False
         self.debug = False
-        self.tar_binary = Config.DEFAULT_TAR_BINARY
-        self.tar_options = ''
-        self.volume_size = Config.DEFAULT_VOLUME_SIZE
-        self.volume_changer = lib.search_path(Config.DEFAULT_VOLUME_CHANGER)
-        if self.volume_changer is None:
-            self.volume_changer = Config.DEFAULT_VOLUME_CHANGER
-        self.checksumming = True
-        self.algorithm = Config.DEFAULT_ALGORITHM
-        self.cmd_rsh = Config.DEFAULT_CMD_RSH
-        self.cmd_rcp = Config.DEFAULT_CMD_RCP
 
-        # FIXME dmget and dmput are detected in the PATH
-        # FIXME shouldn't we do this for _all_ commands?
-        self.cmd_dmget = lib.search_path('dmget')
-        if self.cmd_dmget is None:
-            debug('cmd_dmget is None')
-        else:
-            self.cmd_dmget += ' ' + Config.DEFAULT_DMGET_OPTIONS
-
-        self.cmd_dmput = lib.search_path('dmput')
-        if self.cmd_dmput is None:
-            debug('cmd_dmput is None')
-        else:
-            self.cmd_dmput += ' ' + Config.DEFAULT_DMPUT_OPTIONS
-
-        self.pipe_cmd_dmget_batch = Config.DEFAULT_PIPE_CMD_DMGET_BATCH
-        self.cmd_find_batch = Config.DEFAULT_CMD_FIND_BATCH
+        try:
+            self.tar_binary = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
+            self.tar_options = ''
+            self.volume_size = Config.DEFAULT_VOLUME_SIZE
+            self.volume_changer = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
+            self.checksumming = True
+            self.algorithm = Config.DEFAULT_ALGORITHM
+            self.cmd_rsh = lib.expand_cmd(Config.DEFAULT_CMD_RSH)
+            self.cmd_rcp = lib.expand_cmd(Config.DEFAULT_CMD_RCP)
+            self.cmd_dmget = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)
+            self.cmd_dmput = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
+            self.pipe_cmd_dmget_batch = lib.expand_cmd( \
+                Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
+            self.cmd_find_batch = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
+        except ValueError as err:
+            fatal(err)
 
         # well ... these are not a truly config variables;
         # just command-line options passed via Config object
@@ -210,7 +200,11 @@ class Config(object):
 
         elif var == 'tar_binary':
             if not val:
-                val = Config.DEFAULT_TAR_BINARY
+                try:
+                    val = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
+                except ValueError as err:
+                    Config.error(filename, lineno,
+                                 'invalid tar binary: %s; %s' % (val, err))
 
             self.tar_binary = lib.search_path(val)
             if self.tar_binary is None:
@@ -231,7 +225,7 @@ class Config(object):
         elif var == 'volume_size':
             size = 0
             if not val:
-                size = lib.search_path(Config.DEFAULT_VOLUME_SIZE)
+                size = Config.DEFAULT_VOLUME_SIZE
             else:
                 try:
                     size = bytesize.parse(val)
@@ -261,9 +255,18 @@ class Config(object):
 
         elif var == 'volume_changer':
             if not val:
-                val = Config.DEFAULT_VOLUME_CHANGER
+                try:
+                    val = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
+                except ValueError as err:
+                    Config.error(filename, lineno,
+                                 'invalid volume changer: %s; %s' % (val,
+                                                                     err))
+            self.volume_changer = lib.search_path(val)
+            if self.volume_changer is None:
+                Config.error(filename, lineno,
+                             'invalid volume changer: %s' % val)
+                return False
 
-            self.volume_changer = val
             debug('config.volume_changer = %s' % self.volume_changer)
 
         elif var == 'checksumming':
@@ -290,43 +293,55 @@ class Config(object):
 
         elif var == 'cmd_rsh':
             if not val:
-                val = Config.DEFAULT_CMD_RSH
+                try:
+                    val = lib.expand_cmd(Config.DEFAULT_CMD_RSH)
+                except ValueError as err:
+                    Config.error(filename, lineno,
+                                 'invalid rsh command: %s; %s' % (val, err))
 
             remote.CMD_RSH = self.cmd_rsh = val
             debug('config.cmd_rsh = %s' % self.cmd_rsh)
 
         elif var == 'cmd_rcp':
             if not val:
-                val = Config.DEFAULT_CMD_RCP
+                try:
+                    val = lib.expand_cmd(Config.DEFAULT_CMD_RCP)
+                except ValueError as err:
+                    Config.error(filename, lineno,
+                                 'invalid rcp command: %s; %s' % (val, err))
 
             remote.CMD_RCP = self.cmd_rcp = val
             debug('config.cmd_rcp = %s' % self.cmd_rcp)
 
         elif var == 'cmd_dmget':
             if not val:
-                val = lib.search_path('dmget')
-                if val is None:
-                    debug('cmd_dmget is None')
-                else:
-                    val += ' ' + Config.DEFAULT_DMGET_OPTIONS
+                try:
+                    val = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)
+                except ValueError as err:
+                    Config.error(filename, lineno,
+                                 'invalid dmget command: %s; %s' % (val, err))
 
             self.cmd_dmget = val
             debug('config.cmd_dmget = %s' % self.cmd_dmget)
 
         elif var == 'cmd_dmput':
             if not val:
-                val = lib.search_path('dmput')
-                if val is None:
-                    debug('cmd_dmput is None')
-                else:
-                    val += ' ' + Config.DEFAULT_DMPUT_OPTIONS
+                try:
+                    val = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
+                except ValueError as err:
+                    Config.error(filename, lineno,
+                                 'invalid dmput command: %s; %s' % (val, err))
 
             self.cmd_dmput = val
             debug('config.cmd_dmput = %s' % self.cmd_dmput)
 
         elif var == 'pipe_cmd_dmget_batch':
             if not val:
-                val = Config.DEFAULT_PIPE_CMD_DMGET_BATCH
+                try:
+                    val = lib.expand_cmd(Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
+                except ValueError as err:
+                    Config.error(filename, lineno,
+                                 'invalid pipe command: %s; %s' % (val, err))
 
             self.pipe_cmd_dmget_batch = val
             debug('config.pipe_cmd_dmget_batch = %s' %
@@ -334,7 +349,11 @@ class Config(object):
 
         elif var == 'cmd_find_batch':
             if not val:
-                val = Config.DEFAULT_CMD_FIND_BATCH
+                try:
+                    val = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
+                except ValueError as err:
+                    Config.error(filename, lineno,
+                                 'invalid find command: %s; %s' % (val, err))
 
             self.cmd_find_batch = val
             debug('config.cmd_find_batch = %s' % self.cmd_find_batch)
