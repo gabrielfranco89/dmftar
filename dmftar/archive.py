@@ -46,25 +46,13 @@ class Archive(object):
         # the 'archive' equals the path to the archive
         return self.path
 
-    def getenv(self):
-        '''set members from environment variables'''
+    def init_from_env(self, env):
+        '''initialize from a TarEnv object'''
 
-        # FIXME is this double code in regards to class tar_env.TarEnv ?
-        if 'TAR_SUBCOMMAND' in os.environ:
-            self.tar_subcommand = os.environ['TAR_SUBCOMMAND']
-            if self.tar_subcommand not in ('-c', '-t', '-x', '-d',
-                                           '--verify'):
-                debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
-                fatal('invalid value in TAR_SUBCOMMAND environment variable')
-        debug('archive.tar_subcommand = %s' % self.tar_subcommand)
+        # Note: does not set self.config;
+        # must have been set by __init__(conf)
 
-        try:
-            tar_archive = os.environ['TAR_ARCHIVE']
-        except KeyError:
-            fatal('environment variable TAR_ARCHIVE is not set')
-        debug('TAR_ARCHIVE = %s' % tar_archive)
-
-        arr = tar_archive.split(os.sep)
+        arr = env.tar_archive.split(os.sep)
         if len(arr) < 3:
             fatal('invalid path in TAR_ARCHIVE environment variable')
 
@@ -83,8 +71,7 @@ class Archive(object):
         debug('archive.path = %s' % self.path)
         debug('archive.name = %s' % self.name)
 
-        self.remote = None
-        debug('archive.remote = %s' % self.remote)
+        self.tar_subcommand = env.tar_subcommand
 
     def mkdir(self):
         '''make archive directory'''

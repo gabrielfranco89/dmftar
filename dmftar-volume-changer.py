@@ -82,7 +82,7 @@ def change_volume():
 
     # make archive object and initialise it from environment vars
     arch = Archive(conf)
-    arch.getenv()
+    arch.init_from_env(env)
 
     # if creating an archive ...
     if env.tar_subcommand == '-c':
