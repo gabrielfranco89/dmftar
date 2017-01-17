@@ -65,8 +65,9 @@ def extract(arch, patterns=None):
                             '$FROM_FILE': from_file,
                             '$TAR_OPTIONS': arch.config.tar_options,
                             '$VOLUME_CHANGER': arch.config.volume_changer})
-    if from_file:
-        # also pass these options when --files-from= is used
+
+    if from_file and arch.config.opt_null:
+        # also pass these options when --files-from0= is used
         # they must come before --files-from=
         cmd_arr.insert(1, '--no-unquote')
         cmd_arr.insert(2, '--null')

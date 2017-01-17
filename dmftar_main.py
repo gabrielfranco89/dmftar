@@ -79,6 +79,7 @@ or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
       --no-checksum        Skip all checksumming
       --keep-cache         Do not delete any downloaded volumes
       --conf=CONFIGFILE    Change config file (default is '%s')
+      --files-from=FILE    Extract members listed in file
       --files-from0=FILE   Extract null-terminated members listed in file
   -v, --verbose            Show verbose output
   -q, --quiet              Suppress informational messages
@@ -112,7 +113,8 @@ Supported checksum algorithms are:''' %
                                         'archive=', 'force-local',
                                         'tape-length=', 'options=', 'tar=',
                                         'checksum=', 'no-checksum',
-                                        'keep-cache', 'conf=', 'files-from0=',
+                                        'keep-cache', 'conf=',
+                                        'files-from=', 'files-from0=',
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
@@ -239,8 +241,12 @@ Supported checksum algorithms are:''' %
                 if not conf.set('keep_cache', True):
                     return False
 
+            elif opt == '--files-from':
+                conf.from_file = optarg
+
             elif opt == '--files-from0':
                 conf.from_file = optarg
+                conf.opt_null = True
 
             elif opt in ('-v', '--verbose'):
                 if not conf.set('verbose', True):

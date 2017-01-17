@@ -96,6 +96,7 @@ class Config(object):
         self.force_local = False
         self.keep_cache = False
         self.from_file = None
+        self.opt_null = False
         self.tmpfile = None
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
