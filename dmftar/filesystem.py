@@ -23,6 +23,7 @@ def _init():
     # set of device numbers
     DMF_CAPABLE = set([])
 
+    # FIXME catch IOError later
     try:
         f = open('/etc/mtab')
     except IOError as err:

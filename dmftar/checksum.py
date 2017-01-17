@@ -93,6 +93,7 @@ class Checksum(object):
         self.sum = None
 
         # open file
+        # FIXME catch IOError later
         try:
             f = open(self.filename, 'rb')
         except IOError as err:
@@ -121,6 +122,7 @@ class Checksum(object):
         checksum_file = self.filename + '.chksum'
         debug('loading checksum from %s' % checksum_file)
 
+        # FIXME catch IOError later
         try:
             f = open(checksum_file, 'rb')
         except IOError as err:
@@ -178,6 +180,7 @@ class Checksum(object):
             error('checksum is None, not saving it')
             return False
 
+        # FIXME catch IOError later
         try:
             f = open(checksum_file, 'w+b')
         except IOError as err:

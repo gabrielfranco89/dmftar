@@ -27,6 +27,7 @@ def create(arch, volnum):
 
     index_file = '%s.idx' % vol
     debug('create index: %s' % index_file)
+    # FIXME catch IOError later
     try:
         f = open(index_file, 'w+b')
     except IOError as err:

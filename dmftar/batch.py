@@ -249,6 +249,7 @@ class Batch(object):
             stdout('dmgetting batch #%d' % self.volnum)
 
             # open the batch data file
+            # FIXME catch IOError later
             try:
                 f = open(filename, 'rb')
             except IOError as err:

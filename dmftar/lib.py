@@ -117,6 +117,7 @@ def cat_file(filename):
         error('%s: no such file' % filename)
         return False
 
+    # FIXME catch IOError later
     try:
         f = open(filename, 'rb')
     except IOError as err:

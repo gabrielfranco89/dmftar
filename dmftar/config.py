@@ -130,6 +130,7 @@ class Config(object):
             return True
 
         debug('reading config %s' % filename)
+        # FIXME catch IOError later
         try:
             f = open(filename)
         except IOError as err:
