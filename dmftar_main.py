@@ -322,9 +322,19 @@ Supported checksum algorithms are:''' %
         if conf.from_file and self.tar_subcommand != '-x':
             warning('option --from-file only works for --extract')
 
-        if not sys.stdout.isatty():
-            # turn off debug color codes
-            dmftar.stdio.DEBUG_COLORS = False
+        if self.remote is not None:
+            # require cmd_rsh and cmd_rcp
+            if conf.cmd_rsh is None:
+                error('the configured rsh command was not found on PATH')
+                return False
+            else:
+                remote.init_cmd_rsh(conf.cmd_rsh)
+
+            if conf.cmd_rcp is None:
+                error('the configured rcp command was not found on PATH')
+                return False
+            else:
+                remote.init_cmd_rcp(conf.cmd_rcp)
 
         return True
 
@@ -493,6 +503,10 @@ def main():
 
 
 if __name__ == '__main__':
+    if not sys.stdout.isatty():
+        # turn off debug color codes
+        dmftar.stdio.DEBUG_COLORS = False
+
     # note: I don't like this coding style of using main(), but
     # it does scope local vars nicely
     main()

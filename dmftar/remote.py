@@ -12,17 +12,31 @@ import urllib
 from dmftar import stdio
 from dmftar.stdio import error, fatal, debug
 
-# Note: these commands may be changed by module 'config'
-CMD_RSH = ('/usr/bin/ssh -c arcfour -o ConnectTimeout=10 '
-           '-o BatchMode=yes -q --')
-CMD_RCP = ('/usr/bin/scp -c arcfour -o ConnectTimeout=10 '
-           '-o BatchMode=yes -p $QUIET --')
+# Note: these commands must be set via init_cmd_rsh|rcp()
+CMD_RSH = None
+CMD_RCP = None
 
 CMD_REMOTE_SERVER = 'dmftar-server'
 SERVER_IDENT = 'dmftar-server'
 
 RSH_TEST_MSG = 'remote shell test'
 CMD_RSH_TEST = 'echo ' + RSH_TEST_MSG
+
+
+def init_cmd_rsh(cmd_rsh):
+    '''initialize module global'''
+
+    global CMD_RSH
+
+    CMD_RSH = cmd_rsh
+
+
+def init_cmd_rcp(cmd_rcp):
+    '''initialize module global'''
+
+    global CMD_RCP
+
+    CMD_RCP = cmd_rcp
 
 
 def command(remote_addr, cmd):
@@ -35,6 +49,8 @@ def command(remote_addr, cmd):
     debug('issue remote cmd: ' + cmd)
     if remote_addr is None:
         fatal('remote_addr is None')
+
+    assert CMD_RSH is not None
 
     cmd_arr = CMD_RSH.split()
     cmd_arr.append(remote_addr)
@@ -97,6 +113,8 @@ def test_rsh(remote_addr):
         # we are not going remote
         return True
 
+    assert CMD_RSH is not None
+
     cmd = CMD_RSH + ' ' + remote_addr + ' ' + CMD_RSH_TEST
     cmd_arr = cmd.split()
     debug('running %s' % ' '.join(cmd_arr))
@@ -135,6 +153,8 @@ def copy_stage(remote_addr, filelist, dstdir):
     Returns True on success, False on error
     '''
 
+    assert CMD_RCP is not None
+
     # Note: remote dmget is not handled here
     # This func only does the remote-copy action
 
@@ -163,6 +183,8 @@ def copy_stage(remote_addr, filelist, dstdir):
 
 def copy_store(filelist, remote_addr, dstdir):
     '''remote-copy filelist to remote destination directory'''
+
+    assert CMD_RCP is not None
 
     # Note: remote dmput is not handled here
     # This func only does the remote-copy action

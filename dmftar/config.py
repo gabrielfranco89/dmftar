@@ -74,22 +74,53 @@ class Config(object):
         self.quiet = False
         self.debug = False
 
+        self.tar_options = ''
+        self.volume_size = Config.DEFAULT_VOLUME_SIZE
+        self.checksumming = True
+        self.algorithm = Config.DEFAULT_ALGORITHM
+
         try:
             self.tar_binary = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
-            self.tar_options = ''
-            self.volume_size = Config.DEFAULT_VOLUME_SIZE
             self.volume_changer = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
-            self.checksumming = True
-            self.algorithm = Config.DEFAULT_ALGORITHM
-            self.cmd_rsh = lib.expand_cmd(Config.DEFAULT_CMD_RSH)
-            self.cmd_rcp = lib.expand_cmd(Config.DEFAULT_CMD_RCP)
-            self.cmd_dmget = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)
-            self.cmd_dmput = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
-            self.pipe_cmd_dmget_batch = lib.expand_cmd( \
-                Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
             self.cmd_find_batch = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
         except ValueError as err:
-            fatal('%s' % str(err))
+            fatal(str(err))
+
+        # these are not fatal
+        try:
+            # cmd_rsh may be missing if not using remote functionality
+            self.cmd_rsh = lib.expand_cmd(Config.DEFAULT_CMD_RSH)
+        except ValueError:
+            self.cmd_rsh = None
+
+        try:
+            # cmd_rcp may be missing if not using remote functionality
+            self.cmd_rcp = lib.expand_cmd(Config.DEFAULT_CMD_RCP)
+        except ValueError:
+            self.cmd_rcp = None
+
+        try:
+            # cmd_dmget may be missing (eg, local workstation)
+            self.cmd_dmget = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)
+        except ValueError:
+            self.cmd_dmget = None
+
+        try:
+            # cmd_dmput may be missing (eg, local workstation)
+            self.cmd_dmput = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
+        except ValueError:
+            self.cmd_dmput = False
+
+        try:
+            # may be missing if we don't have dmget
+            self.pipe_cmd_dmget_batch = lib.expand_cmd( \
+                Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
+        except ValueError as err:
+            # only fatal if we do have dmget
+            if self.cmd_dmget is not None:
+                fatal(str(err))
+            else:
+                self.pipe_cmd_dmget_batch = None
 
         # well ... these are not a truly config variables;
         # just command-line options passed via Config object
