@@ -196,7 +196,8 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        if not self.archive.config.checksumming:
+        if (not self.archive.config.checksumming and
+                not self.archive.conf.regen_checksum):
             # skip checksumming because cmd-line option --no-chksum
             return True
 
