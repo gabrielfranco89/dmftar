@@ -259,11 +259,10 @@ class Batch(object):
                 # go run xargs -0 dmget
                 # the input to xargs are nul-terminated strings from
                 # the batch data file
+                # Note: sgi dmget has option '-0' nowadays, but
+                # we still need xargs for rDMF dmget
 
-                # substitute $DMGET in the pipe xargs command
-                cmd_dmget = self.config.cmd_dmget.split()[0]
-                cmd_xargs = lib.make_cmd_arr(self.config.pipe_cmd_dmget_batch,
-                                             {'$DMGET': cmd_dmget})
+                cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
                 debug('running ' + ' '.join(cmd_xargs))
                 sys.stdout.flush()
                 try:
