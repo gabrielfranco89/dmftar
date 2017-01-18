@@ -114,6 +114,26 @@ def change_volume():
             if vol is not None:
                 vol.cleanup_cache()
 
+    elif env.tar_subcommand == '--regen':
+        # get volume
+        vol = arch.volume_bynumber(env.tar_volume)
+        if vol is not None:
+            if not vol.stage():
+                return False
+
+            if conf.regen_index:
+                if not vol.create_index():
+                    return False
+
+            if conf.regen_checksum:
+                if not vol.create_chksum():
+                    return False
+
+        # cleanup local cache
+        vol = arch.volume_bynumber(env.tar_volume - 1)
+        if vol is not None:
+            vol.cleanup_cache()
+
     else:
         fatal('invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)
 

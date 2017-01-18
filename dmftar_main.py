@@ -217,6 +217,11 @@ Supported checksum algorithms are:''' %
                     return False
 
             elif opt == '--regen-index':
+                # we need to pass this to the volume-changer
+                # so also use conf.set()
+                if not conf.set('regen_index', True):
+                    return False
+
                 self.regen_index = True
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--regen'
@@ -226,6 +231,11 @@ Supported checksum algorithms are:''' %
                     return False
 
             elif opt == '--regen-checksum':
+                # we need to pass this to the volume-changer
+                # so also use conf.set()
+                if not conf.set('regen_checksum', True):
+                    return False
+
                 self.regen_checksum = True
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--regen'
@@ -468,7 +478,7 @@ def main():
         elif args.tar_subcommand == '--interactive':
             success = interactive.shell(arch)
         elif args.tar_subcommand == '--regen':
-            success = arch.regenerate(args.regen_index, args.regen_checksum)
+            success = arch.regenerate()
 
         # delete temp file (if any)
         conf.cleanup()

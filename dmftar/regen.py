@@ -15,7 +15,7 @@ from dmftar.stdio import stdout, error, debug
 from dmftar.tar_env import TarEnv
 
 
-def regenerate(arch, regen_index, regen_checksum):
+def regenerate(arch):
     '''recreate index + checksum files
     Returns True on success
     '''
@@ -25,9 +25,9 @@ def regenerate(arch, regen_index, regen_checksum):
         return False
 
     options = 0
-    if regen_index:
+    if arch.config.regen_index:
         options += 1
-    if regen_checksum:
+    if arch.config.regen_checksum:
         options += 2
     assert options != 0
 

@@ -97,6 +97,8 @@ class Config(object):
         self.keep_cache = False
         self.from_file = None
         self.opt_null = False
+        self.regen_index = False
+        self.regen_checksum = False
         self.tmpfile = None
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
@@ -375,6 +377,22 @@ class Config(object):
 
             debug('config.keep_cache = %s' % self.keep_cache)
 
+        elif var == 'regen_index':
+            self.regen_index, ok = Config.set_boolean(var, val, filename,
+                                                      lineno)
+            if not ok:
+                return False
+
+            debug('config.regen_index = %s' % self.regen_index)
+
+        elif var == 'regen_checksum':
+            self.regen_checksum, ok = Config.set_boolean(var, val, filename,
+                                                         lineno)
+            if not ok:
+                return False
+
+            debug('config.regen_checksum = %s' % self.regen_checksum)
+
         else:
             Config.error(filename, lineno,
                          'unknown config parameter: %s' % var)
@@ -480,10 +498,13 @@ cmd_rsh = %s
 cmd_rcp = %s
 force_local = %s
 keep_cache = %s
+regen_index = %s
+regen_checksum = %s
 ''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
        self.tar_options, self.volume_size, self.volume_changer,
        self.checksumming, self.algorithm, self.cmd_rsh, self.cmd_rcp,
-       self.force_local, self.keep_cache))
+       self.force_local, self.keep_cache, self.regen_index,
+       self.regen_checksum))
 
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename

@@ -255,11 +255,11 @@ class Archive(object):
         self.cleanup_environment()
         return ret
 
-    def regenerate(self, regen_index, regen_checksum):
+    def regenerate(self):
         '''re-create index and/or checksum files'''
 
         self.tar_subcommand = '--regen'
-        ret = dmftar.regen.regen(self, regen_index, regen_checksum)
+        ret = dmftar.regen.regenerate(self)
         self.cleanup_environment()
         return ret
 
