@@ -197,7 +197,7 @@ class Volume(object):
         '''
 
         if (not self.archive.config.checksumming and
-                not self.archive.conf.regen_checksum):
+                not self.archive.config.regen_checksum):
             # skip checksumming because cmd-line option --no-chksum
             return True
 
