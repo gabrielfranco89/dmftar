@@ -2,16 +2,13 @@ ISSUES
 * cache may leave files behind
 * cache-dir may be left behind;
 * should have a unique dot-dir, rename/move files when you wish to keep?
-* possible code duplication? Archive.getenv() => TarEnv
 
 
 TODO
-* try determine # of MB/s
-* add option to regenerate index files
-* add option to regenerate chksum files
-* should have a separate cache dir
-* add/remove ssh key
 * do larger prefetches; how to manage this?
-* add filelist to existing archive
-  - can not do because of how 'dmftar -i' works
+* try determine # of MB/s
+* should have a separate cache dir
+
+x add filelist to existing archive
+  ! can not do because of how 'dmftar -i' works
 
