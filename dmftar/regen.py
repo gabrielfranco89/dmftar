@@ -38,11 +38,22 @@ def regenerate(arch):
     # bring first volume online
     vol = arch.volume_bynumber(1)
     vol.dmget()
+
+    # this will dmget the next volume
     if not vol.stage():
         return False
 
+    # do the first volume
+    # any other volumes are done by dmftar-volume-changer
+    if arch.config.regen_index:
+        if not vol.create_index():
+            return False
+
+    if arch.config.regen_checksum:
+        if not vol.create_chksum():
+            return False
+
     env = TarEnv()
-    errs = 0
     volnum = 1
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
@@ -65,9 +76,7 @@ def regenerate(arch):
             return False
 
         if ret != 0:
-            # there was some kind of error (like eg. checksum failure)
-            # keep it in mind, but continue nevertheless
-            errs += 1
+            return False
 
         volnum += 1
 
@@ -75,7 +84,6 @@ def regenerate(arch):
     vol = arch.volume_bynumber(arch.num_volumes)
     vol.cleanup_cache()
 
-    # return True on success
-    return errs == 0
+    return True
 
 # EOB
