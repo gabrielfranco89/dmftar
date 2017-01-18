@@ -12,7 +12,7 @@ import re
 from dmftar.stdio import error
 
 # matches "${cmd}" syntax
-REGEX_EXPAND_CMD = re.compile(r'\$\{(\w+)\}')
+REGEX_EXPAND_CMD = re.compile(r'\$\{([a-zA-Z0-9_+-]+)\}')
 
 
 def read_nul_strings(f):
