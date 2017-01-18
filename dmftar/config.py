@@ -333,8 +333,9 @@ class Config(object):
                     Config.error(filename, lineno,
                                  'invalid rsh command: %s; %s' % (val, err))
 
-            remote.CMD_RSH = self.cmd_rsh = val
+            self.cmd_rsh = val
             debug('config.cmd_rsh = %s' % self.cmd_rsh)
+            remote.init_cmd_rsh(self.cmd_rsh)
 
         elif var == 'cmd_rcp':
             if not val:
@@ -346,6 +347,7 @@ class Config(object):
 
             remote.CMD_RCP = self.cmd_rcp = val
             debug('config.cmd_rcp = %s' % self.cmd_rcp)
+            remote.init_cmd_rcp(self.cmd_rcp)
 
         elif var == 'cmd_dmget':
             if not val:
