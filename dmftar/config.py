@@ -89,7 +89,7 @@ class Config(object):
                 Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
             self.cmd_find_batch = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
         except ValueError as err:
-            fatal(err)
+            fatal('%s' % str(err))
 
         # well ... these are not a truly config variables;
         # just command-line options passed via Config object
