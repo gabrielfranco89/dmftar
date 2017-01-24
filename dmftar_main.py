@@ -490,11 +490,12 @@ def main():
         elif args.tar_subcommand == '--regen':
             success = arch.regenerate()
 
-        # delete temp file (if any)
-        conf.cleanup()
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
         sys.exit(127)
+    finally:
+        # delete temp file (if any)
+        conf.cleanup()
 
     if not success:
         sys.exit(-1)
