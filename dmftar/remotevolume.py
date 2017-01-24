@@ -23,6 +23,20 @@ class RemoteVolume(Volume):
 
         super(RemoteVolume, self).__init__(archive)
 
+    def getsize(self):
+        '''Return size of this volume
+        or -1 on error
+        '''
+
+        output, ok = remote.command(self.archive.remote, 'size %s' % self)
+        if not ok:
+            return -1
+
+        try:
+            return int(output)
+        except ValueError:
+            return -1
+
     def stage(self, missing_checksum_is_error=False):
         '''get files here
         Returns True on success, False on error

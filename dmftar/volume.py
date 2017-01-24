@@ -48,6 +48,17 @@ class Volume(object):
 
         return True
 
+    def getsize(self):
+        '''Return size of this volume
+        or -1 on error (probably no such volume or permission denied)
+        '''
+
+        filename = str(self)
+        try:
+            return os.path.getsize(filename)
+        except OSError:
+            return -1
+
     def stage(self, missing_checksum_is_error=False):
         '''get files here
         Returns True on success, False on error
