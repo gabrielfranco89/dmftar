@@ -29,6 +29,7 @@ class Config(object):
     DEFAULT_VOLUME_SIZE = 10 * GB
     MINIMUM_SIZE = 200 * MB
     MAXIMUM_SIZE = 50 * TB
+    DEFAULT_VOLBATCH_SIZE = 1 * TB
 
     # Note: This must be a GNU tar command
     DEFAULT_TAR_BINARY = '${tar}'
@@ -76,6 +77,7 @@ class Config(object):
 
         self.tar_options = ''
         self.volume_size = Config.DEFAULT_VOLUME_SIZE
+        self.volbatch_size = Config.DEFAULT_VOLBATCH_SIZE
         self.checksumming = True
         self.algorithm = Config.DEFAULT_ALGORITHM
 
@@ -286,6 +288,37 @@ class Config(object):
 
             self.volume_size = size
             debug('config.volume_size = %d' % self.volume_size)
+
+        elif var == 'volbatch_size':
+            size = 0
+            if not val:
+                size = Config.DEFAULT_VOLBATCH_SIZE
+            else:
+                try:
+                    size = bytesize.parse(val)
+                except ValueError:
+                    Config.error(filename, lineno,
+                                 "invalid volbatch size: '%s'" % val)
+                    return False
+
+            if size <= 0:
+                Config.error(filename, lineno, 'invalid volbatch size')
+                return False
+
+            if size < Config.MINIMUM_SIZE:
+                Config.error(filename, lineno,
+                             'volbatch size is too small; minimum is %s' %
+                             bytesize.sprint(Config.MINIMUM_SIZE))
+                return False
+
+            if size > Config.MAXIMUM_SIZE:
+                Config.error(filename, lineno,
+                             'volbatch size is too large; maximum is %s' %
+                             bytesize.sprint(Config.MAXIMUM_SIZE))
+                return False
+
+            self.volbatch_size = size
+            debug('config.volbatch_size = %d' % self.volbatch_size)
 
         elif var == 'volume_changer':
             if not val:
@@ -524,6 +557,7 @@ debug = %s
 tar_binary = %s
 tar_options = %s
 volume_size = %d
+volbatch_size = %d
 volume_changer = %s
 checksumming = %s
 algorithm = %s
@@ -534,8 +568,8 @@ keep_cache = %s
 regen_index = %s
 regen_checksum = %s
 ''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
-       self.tar_options, self.volume_size, self.volume_changer,
-       self.checksumming, self.algorithm, self.cmd_rsh, self.cmd_rcp,
+       self.tar_options, self.volume_size, self.volbatch_size,
+       self.volume_changer, self.checksumming, self.algorithm, self.cmd_rsh, self.cmd_rcp,
        self.force_local, self.keep_cache, self.regen_index,
        self.regen_checksum))
 
