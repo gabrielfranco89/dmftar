@@ -10,6 +10,7 @@ import os
 from dmftar.stdio import error, debug
 from dmftar.volume import Volume
 from dmftar import remote
+from dmftar.volbatch import VolBatch
 
 
 class RemoteVolume(Volume):
@@ -42,12 +43,11 @@ class RemoteVolume(Volume):
         Returns True on success, False on error
         '''
 
-        # prefetch: dmget the _next_ volume (if it exists)
-        next_vol = self.archive.volume_bynumber(self.number + 1)
-        if next_vol is not None:
-            if not next_vol.dmget():
-                # Note: should we ignore this error?
-                return False
+        # prefetch: dmget next bunch of volumes
+        if self.number + 1 <= self.archive.num_volumes:
+            batch_volumes = VolBatch(self.number + 1, self.archive)
+            batch_volumes.make()
+            batch_volumes.dmget()
 
         # copy file to here
         if not self.remote_copy_stage():

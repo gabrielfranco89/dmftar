@@ -10,17 +10,21 @@ staged online with dmget
 class VolBatch(object):
     '''represents a batch of volumes'''
 
-    def __init__(self, volnum, arch, conf):
+    # FIXME volbatch is very naive, not good enough because
+    # FIXME volbatch creates duplicate requests because
+    # FIXME it doesn't know about state
+
+    def __init__(self, volnum, arch):
         '''initialize instance'''
 
         self.start_number = volnum
         self.archive = arch
-        self.config = conf
+        self.config = arch.config
         self.size = 0
         self.volume_list = []
 
     def make(self):
-        '''make filelist'''
+        '''make list of volumes to get'''
 
         self.volume_list = []
 
@@ -51,6 +55,8 @@ class VolBatch(object):
             # this executes a dmget command per volume
             # which is not super efficient, but coded most easily
             vol.dmget()
+
+            # any errors are ignored
 
     def dmget_idx(self):
         '''issue asynchronous call to dmget to bring
