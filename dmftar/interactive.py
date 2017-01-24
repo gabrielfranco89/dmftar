@@ -268,7 +268,7 @@ def open_archive(archive):
             line = f.readline()
             offset = f.tell()
     except IOError as err:
-        error('%s: %s' % (index_filename, err))
+        error('%s: %s' % (index_filename, err.strerror))
         return False
 
     entry = DirEntry(1, offset)
@@ -410,7 +410,7 @@ def listdir_archive(archive, parent, entry):
                             DCACHE[d.fullpath] = d
 
         except IOError as err:
-            error('%s: %s' % (index_filename, err))
+            error('%s: %s' % (index_filename, err.strerror))
             return []
 
         # directory may continue in next volume
