@@ -320,9 +320,12 @@ def cmd_dmget(volume):
     if not sane_path(volume):
         return False
 
-    # FIXME use os.access() ?
     if not os.path.isfile(volume):
         error('%s: no such file' % volume)
+        return False
+
+    if not os.access(volume, os.R_OK):
+        error('%s: permission denied' % volume)
         return False
 
     path = archive_path_for_volume(volume)
@@ -351,6 +354,10 @@ def cmd_dmput(volume):
 
     if not os.path.isfile(volume):
         error('%s: no such file' % volume)
+        return False
+
+    if not os.access(volume, os.R_OK):
+        error('%s: permission denied' % volume)
         return False
 
     path = archive_path_for_volume(volume)
@@ -393,6 +400,15 @@ def do_dmget_idx(volume):
     # make volume object
     vol = Volume(arch)
     vol.number = volume_number(volume)
+
+    idx_filename = str(volume) + '.idx'
+    if not os.path.isfile(idx_filename):
+        error('%s: no such file' % idx_filename)
+        return False
+
+    if not os.access(idx_filename, os.R_OK):
+        error('%s: permission denied' % idx_filename)
+        return False
 
     # dmget the volume index
     if not vol.dmget_idx():
