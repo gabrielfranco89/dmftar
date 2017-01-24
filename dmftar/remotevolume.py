@@ -45,8 +45,8 @@ class RemoteVolume(Volume):
 
         # prefetch: dmget next bunch of volumes
         if self.number + 1 <= self.archive.num_volumes:
-            batch_volumes = VolBatch(self.number + 1, self.archive)
-            batch_volumes.make()
+            batch_volumes = VolBatch(self.archive)
+            batch_volumes.make_list(self.number + 1)
             batch_volumes.dmget()
 
         # copy file to here
