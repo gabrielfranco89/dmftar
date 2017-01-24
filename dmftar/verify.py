@@ -29,7 +29,7 @@ def verify(arch):
     # bring first volume online
     vol = arch.volume_bynumber(1)
     vol.dmget()
-    if not vol.stage():
+    if not vol.stage(missing_checksum_is_error=True):
         return False
 
     env = TarEnv()
