@@ -132,6 +132,7 @@ class Config(object):
         self.opt_null = False
         self.regen_index = False
         self.regen_checksum = False
+        self.volbatch_start = 1
         self.tmpfile = None
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
@@ -459,6 +460,16 @@ class Config(object):
 
             debug('config.regen_checksum = %s' % self.regen_checksum)
 
+        elif var == 'volbatch_start':
+            try:
+                self.volbatch_start = int(val)
+            except ValueError:
+                Config.error(filename, lineno,
+                             "invalid volbatch_start: '%s'" % val)
+                return False
+
+            debug('config.volbatch_start = %d' % self.volbatch_start)
+
         else:
             Config.error(filename, lineno,
                          'unknown config parameter: %s' % var)
@@ -525,28 +536,39 @@ class Config(object):
     def putenv(self):
         '''put certain config settings in the environment'''
 
-        # make temp file
-        fd, filename = tempfile.mkstemp(suffix='.tmp', prefix='dmftar-')
-        if fd < 0 or filename is None:
-            error('failed to create temp file')
-            return False
+        if self.tmpfile is None:
+            # make temp file
+            fd, filename = tempfile.mkstemp(suffix='.tmp', prefix='dmftar-')
+            if fd < 0 or filename is None:
+                error('failed to create temp file')
+                return False
 
-        # make file object
-        try:
-            f = os.fdopen(fd, 'w+b')
-        except OSError as err:
-            error('failed to make temp file: %s' % err.strerror)
-
+            # make file object
             try:
-                os.close(fd)
-            except OSError:
-                pass
+                f = os.fdopen(fd, 'w+b')
+            except OSError as err:
+                error('failed to make temp file: %s' % err.strerror)
 
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+
+                try:
+                    os.unlink(filename)
+                except OSError:
+                    pass
+                return False
+
+        else:
+            # we already have a temp file; rewrite it
+            filename = self.tmpfile
             try:
-                os.unlink(filename)
-            except OSError:
-                pass
-            return False
+                f = open(filename, 'w+b')
+            except IOError as err:
+                error('failed to write tempfile %s: %s' % (filename,
+                                                           err.strerror))
+                return False
 
         debug('writing temp file %s' % filename)
         with f:
@@ -567,12 +589,13 @@ force_local = %s
 keep_cache = %s
 regen_index = %s
 regen_checksum = %s
+volbatch_start = %d
 ''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
        self.tar_options, self.volume_size, self.volbatch_size,
        self.volume_changer, self.checksumming, self.algorithm,
        self.cmd_rsh, self.cmd_rcp,
        self.force_local, self.keep_cache, self.regen_index,
-       self.regen_checksum))
+       self.regen_checksum, self.volbatch_start))
 
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename
