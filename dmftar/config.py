@@ -569,7 +569,8 @@ regen_index = %s
 regen_checksum = %s
 ''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
        self.tar_options, self.volume_size, self.volbatch_size,
-       self.volume_changer, self.checksumming, self.algorithm, self.cmd_rsh, self.cmd_rcp,
+       self.volume_changer, self.checksumming, self.algorithm,
+       self.cmd_rsh, self.cmd_rcp,
        self.force_local, self.keep_cache, self.regen_index,
        self.regen_checksum))
 
