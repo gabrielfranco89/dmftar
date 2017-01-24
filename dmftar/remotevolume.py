@@ -23,7 +23,7 @@ class RemoteVolume(Volume):
 
         super(RemoteVolume, self).__init__(archive)
 
-    def stage(self):
+    def stage(self, missing_checksum_is_error=False):
         '''get files here
         Returns True on success, False on error
         '''
@@ -39,7 +39,7 @@ class RemoteVolume(Volume):
         if not self.remote_copy_stage():
             return False
 
-        if not self.verify_chksum():
+        if not self.verify_chksum(missing_checksum_is_error):
             return False
 
         return True
