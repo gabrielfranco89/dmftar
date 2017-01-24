@@ -104,7 +104,8 @@ def change_volume():
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
         if vol is not None:
-            if not vol.stage():
+            missing_checksum_is_error = env.tar_subcommand == '--verify'
+            if not vol.stage(missing_checksum_is_error):
                 return False
 
         # when not downloading, cleanup local cache

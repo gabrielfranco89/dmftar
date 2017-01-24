@@ -48,7 +48,7 @@ class Volume(object):
 
         return True
 
-    def stage(self):
+    def stage(self, missing_checksum_is_error=False):
         '''get files here
         Returns True on success, False on error
         '''
@@ -60,7 +60,7 @@ class Volume(object):
                 # Note: should we ignore this error?
                 return False
 
-        if not self.verify_chksum():
+        if not self.verify_chksum(missing_checksum_is_error):
             return False
 
         return True
@@ -214,7 +214,7 @@ class Volume(object):
 
         return True
 
-    def verify_chksum(self):
+    def verify_chksum(self, missing_is_error=False):
         '''verify volume data against .chksum file
         Returns True if OK, or False on error
         '''
@@ -227,8 +227,12 @@ class Volume(object):
 
         chksum1 = Checksum('%s' % self)
         if not chksum1.load():
-            warning('unable to verify checksum: %s' % self)
-            return True
+            if missing_is_error:
+                error('unable to verify checksum: %s' % self)
+                return False
+            else:
+                warning('unable to verify checksum: %s' % self)
+                return True
 
         chksum2 = Checksum('%s' % self, chksum1.algorithm)
         if not chksum2.calc():
