@@ -109,7 +109,7 @@ class Config(object):
             # cmd_dmput may be missing (eg, local workstation)
             self.cmd_dmput = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
         except ValueError:
-            self.cmd_dmput = False
+            self.cmd_dmput = None
 
         try:
             # may be missing if we don't have dmget
