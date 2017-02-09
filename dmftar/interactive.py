@@ -257,6 +257,8 @@ def open_archive(archive):
 
     global ROOT, CWD, DIRSTACK
 
+    # TODO dmget all index files in background thread
+
     # the root dir must be present in the first volume
     vol = archive.volume_bynumber(1)
     index_filename = '%s.idx' % vol
@@ -1431,11 +1433,6 @@ def shell(archive):
     if archive.remote is not None:
         error('can not work with remote volumes, sorry')
         return False
-
-    # dmget all volume index files
-    batch = VolBatch(archive)
-    batch.make_list(1)
-    batch.dmget_idx()
 
     if not open_archive(archive):
         return False
