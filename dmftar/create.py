@@ -98,13 +98,16 @@ def create(arch, patterns):
         stdout('tarring %s to %s:%s' % (' '.join(patterns), arch.remote,
                                         arch))
     # exec tar
-    if run_tar_create(arch, patterns, vol) != 0:
-        # do not delete broken archive in this case
+    ret = run_tar_create(arch, patterns, vol)
+    if ret >= 2:
+        error('tar exited with an error')
         warning('leaving behind a half-finished archive in %s' % arch.path)
         return False
 
+    if ret == 1:
+        warning('tar exited with a warning')
+
     if not create_final_volume(arch):
-        # do not delete broken archive in this case
         warning('leaving behind a half-finished archive in %s' % arch.path)
         return False
 
