@@ -23,6 +23,7 @@ import errno
 import re
 
 from dmftar.stdio import warning, error, debug
+from dmftar.volbatch import VolBatch
 
 # FIXME ugly globals ... could be an InteractiveState object
 DIRSTACK = []
@@ -1431,7 +1432,10 @@ def shell(archive):
         error('can not work with remote volumes, sorry')
         return False
 
-    # TODO dmget all volume index files?
+    # dmget all volume index files
+    batch = VolBatch(archive)
+    batch.make_list(1)
+    batch.dmget_idx()
 
     if not open_archive(archive):
         return False
