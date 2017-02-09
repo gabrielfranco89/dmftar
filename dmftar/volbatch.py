@@ -72,12 +72,4 @@ class VolBatch(object):
 
             # any errors are ignored
 
-    def dmget_idx(self):
-        '''issue asynchronous call to dmget to bring
-        the indexes of list of volumes online
-        '''
-
-        for vol in self.volume_list:
-            vol.dmget_idx()
-
 # EOB
