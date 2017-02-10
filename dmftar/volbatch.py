@@ -62,7 +62,7 @@ class VolBatch(object):
             self.config.volbatch_start = idx
             self.config.putenv()
 
-    def dmget(self):
+    def dmget(self, index_only=False):
         '''issue dmget to bring list of volumes online'''
 
         # Note: we only do dmget here
@@ -87,7 +87,8 @@ class VolBatch(object):
         arr = []
         for vol in self.volume_list:
             arr.append(str(vol) + '.idx')
-            arr.append(str(vol))
+            if not index_only:
+                arr.append(str(vol))
         input_str = '\0'.join(arr) + '\0'
 
         cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
