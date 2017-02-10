@@ -65,6 +65,8 @@ class VolBatch(object):
         # Note: we only do dmget here; no checksum verification
         # at this moment
 
+        # FIXME do a piped dmget to get filelist
+
         for vol in self.volume_list:
             # this executes a dmget command per volume
             # which is not super efficient, but coded most easily
