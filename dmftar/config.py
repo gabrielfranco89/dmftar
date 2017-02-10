@@ -29,6 +29,7 @@ class Config(object):
     DEFAULT_VOLUME_SIZE = 10 * GB
     MINIMUM_SIZE = 200 * MB
     MAXIMUM_SIZE = 50 * TB
+    DEFAULT_VOLBATCH_SIZE = 1 * TB
 
     # Note: This must be a GNU tar command
     DEFAULT_TAR_BINARY = '${tar}'
@@ -76,6 +77,7 @@ class Config(object):
 
         self.tar_options = ''
         self.volume_size = Config.DEFAULT_VOLUME_SIZE
+        self.volbatch_size = Config.DEFAULT_VOLBATCH_SIZE
         self.checksumming = True
         self.algorithm = Config.DEFAULT_ALGORITHM
 
@@ -122,6 +124,7 @@ class Config(object):
             else:
                 self.pipe_cmd_dmget_batch = None
 
+        # FIXME pass parameters via separate temp file / Params object
         # well ... these are not a truly config variables;
         # just command-line options passed via Config object
         self.force_local = False
@@ -130,6 +133,7 @@ class Config(object):
         self.opt_null = False
         self.regen_index = False
         self.regen_checksum = False
+        self.volbatch_start = 1
         self.tmpfile = None
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
@@ -287,6 +291,37 @@ class Config(object):
             self.volume_size = size
             debug('config.volume_size = %d' % self.volume_size)
 
+        elif var == 'volbatch_size':
+            size = 0
+            if not val:
+                size = Config.DEFAULT_VOLBATCH_SIZE
+            else:
+                try:
+                    size = bytesize.parse(val)
+                except ValueError:
+                    Config.error(filename, lineno,
+                                 "invalid volbatch size: '%s'" % val)
+                    return False
+
+            if size <= 0:
+                Config.error(filename, lineno, 'invalid volbatch size')
+                return False
+
+            if size < Config.MINIMUM_SIZE:
+                Config.error(filename, lineno,
+                             'volbatch size is too small; minimum is %s' %
+                             bytesize.sprint(Config.MINIMUM_SIZE))
+                return False
+
+            if size > Config.MAXIMUM_SIZE:
+                Config.error(filename, lineno,
+                             'volbatch size is too large; maximum is %s' %
+                             bytesize.sprint(Config.MAXIMUM_SIZE))
+                return False
+
+            self.volbatch_size = size
+            debug('config.volbatch_size = %d' % self.volbatch_size)
+
         elif var == 'volume_changer':
             if not val:
                 try:
@@ -426,6 +461,16 @@ class Config(object):
 
             debug('config.regen_checksum = %s' % self.regen_checksum)
 
+        elif var == 'volbatch_start':
+            try:
+                self.volbatch_start = int(val)
+            except ValueError:
+                Config.error(filename, lineno,
+                             "invalid volbatch_start: '%s'" % val)
+                return False
+
+            debug('config.volbatch_start = %d' % self.volbatch_start)
+
         else:
             Config.error(filename, lineno,
                          'unknown config parameter: %s' % var)
@@ -492,28 +537,39 @@ class Config(object):
     def putenv(self):
         '''put certain config settings in the environment'''
 
-        # make temp file
-        fd, filename = tempfile.mkstemp(suffix='.tmp', prefix='dmftar-')
-        if fd < 0 or filename is None:
-            error('failed to create temp file')
-            return False
+        if self.tmpfile is None:
+            # make temp file
+            fd, filename = tempfile.mkstemp(suffix='.tmp', prefix='dmftar-')
+            if fd < 0 or filename is None:
+                error('failed to create temp file')
+                return False
 
-        # make file object
-        try:
-            f = os.fdopen(fd, 'w+b')
-        except OSError as err:
-            error('failed to make temp file: %s' % err.strerror)
-
+            # make file object
             try:
-                os.close(fd)
-            except OSError:
-                pass
+                f = os.fdopen(fd, 'w+b')
+            except OSError as err:
+                error('failed to make temp file: %s' % err.strerror)
 
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+
+                try:
+                    os.unlink(filename)
+                except OSError:
+                    pass
+                return False
+
+        else:
+            # we already have a temp file; rewrite it
+            filename = self.tmpfile
             try:
-                os.unlink(filename)
-            except OSError:
-                pass
-            return False
+                f = open(filename, 'w+b')
+            except IOError as err:
+                error('failed to write tempfile %s: %s' % (filename,
+                                                           err.strerror))
+                return False
 
         debug('writing temp file %s' % filename)
         with f:
@@ -524,6 +580,7 @@ debug = %s
 tar_binary = %s
 tar_options = %s
 volume_size = %d
+volbatch_size = %d
 volume_changer = %s
 checksumming = %s
 algorithm = %s
@@ -533,11 +590,13 @@ force_local = %s
 keep_cache = %s
 regen_index = %s
 regen_checksum = %s
+volbatch_start = %d
 ''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
-       self.tar_options, self.volume_size, self.volume_changer,
-       self.checksumming, self.algorithm, self.cmd_rsh, self.cmd_rcp,
+       self.tar_options, self.volume_size, self.volbatch_size,
+       self.volume_changer, self.checksumming, self.algorithm,
+       self.cmd_rsh, self.cmd_rcp,
        self.force_local, self.keep_cache, self.regen_index,
-       self.regen_checksum))
+       self.regen_checksum, self.volbatch_start))
 
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename

@@ -10,6 +10,7 @@ import os
 from dmftar.stdio import error, debug
 from dmftar.volume import Volume
 from dmftar import remote
+from dmftar.volbatch import VolBatch
 
 
 class RemoteVolume(Volume):
@@ -23,23 +24,36 @@ class RemoteVolume(Volume):
 
         super(RemoteVolume, self).__init__(archive)
 
-    def stage(self):
+    def getsize(self):
+        '''Return size of this volume
+        or -1 on error
+        '''
+
+        output, ok = remote.command(self.archive.remote, 'size %s' % self)
+        if not ok:
+            return -1
+
+        try:
+            return int(output)
+        except ValueError:
+            return -1
+
+    def stage(self, missing_checksum_is_error=False):
         '''get files here
         Returns True on success, False on error
         '''
 
-        # prefetch: dmget the _next_ volume (if it exists)
-        next_vol = self.archive.volume_bynumber(self.number + 1)
-        if next_vol is not None:
-            if not next_vol.dmget():
-                # Note: should we ignore this error?
-                return False
+        # prefetch: dmget next bunch of volumes
+        if self.number + 1 <= self.archive.num_volumes:
+            batch_volumes = VolBatch(self.archive)
+            batch_volumes.make_list(self.number + 1)
+            batch_volumes.dmget()
 
         # copy file to here
         if not self.remote_copy_stage():
             return False
 
-        if not self.verify_chksum():
+        if not self.verify_chksum(missing_checksum_is_error):
             return False
 
         return True

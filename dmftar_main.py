@@ -37,6 +37,7 @@ PROG = dmftar.stdio.PROG
 
 VERSION = '0.7.0-beta'
 
+# TODO add option --verify-content : match index vs. directory content
 
 class Args(object):
     '''represents program arguments'''

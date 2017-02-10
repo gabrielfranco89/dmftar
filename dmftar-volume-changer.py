@@ -149,15 +149,20 @@ def change_volume():
 
 if __name__ == '__main__':
 #    debug('start')
-    if not sys.stdout.isatty():
-        # turn off debug color codes
-        dmftar.stdio.DEBUG_COLORS = False
+    try:
+        if not sys.stdout.isatty():
+            # turn off debug color codes
+            dmftar.stdio.DEBUG_COLORS = False
 
-    if not change_volume():
-        debug('end: error status')
-        sys.exit(-1)
+        if not change_volume():
+            debug('volume-changer: end: error status')
+            sys.exit(-1)
 
-    debug('end: success')
+    except KeyboardInterrupt:   # user hit Ctrl-C
+        print
+        sys.exit(127)
+
+    debug('volume-changer: end: success')
     # exit code 0
 
 # EOB

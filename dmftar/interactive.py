@@ -23,6 +23,7 @@ import errno
 import re
 
 from dmftar.stdio import warning, error, debug
+from dmftar.volbatch import VolBatch
 
 # FIXME ugly globals ... could be an InteractiveState object
 DIRSTACK = []
@@ -255,6 +256,12 @@ def open_archive(archive):
     '''
 
     global ROOT, CWD, DIRSTACK
+
+    # issue dmget for all index files
+    idx_volbatch = VolBatch(archive)
+    while idx_volbatch.config.volbatch_start < archive.num_volumes:
+        idx_volbatch.make_list(idx_volbatch.config.volbatch_start)
+        idx_volbatch.dmget(index_only=True)
 
     # the root dir must be present in the first volume
     vol = archive.volume_bynumber(1)
@@ -1430,8 +1437,6 @@ def shell(archive):
     if archive.remote is not None:
         error('can not work with remote volumes, sorry')
         return False
-
-    # TODO dmget all volume index files?
 
     if not open_archive(archive):
         return False

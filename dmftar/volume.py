@@ -11,6 +11,7 @@ import subprocess
 from dmftar.stdio import stdout, warning, error, debug
 from dmftar.checksum import Checksum
 from dmftar.filesystem import dmf_capable
+from dmftar.volbatch import VolBatch
 
 import dmftar.index
 
@@ -48,17 +49,27 @@ class Volume(object):
 
         return True
 
+    def getsize(self):
+        '''Return size of this volume
+        or -1 on error (probably no such volume or permission denied)
+        '''
+
+        filename = str(self)
+        try:
+            return os.path.getsize(filename)
+        except OSError:
+            return -1
+
     def stage(self, missing_checksum_is_error=False):
         '''get files here
         Returns True on success, False on error
         '''
 
-        # prefetch: dmget the _next_ volume (if it exists)
-        next_vol = self.archive.volume_bynumber(self.number + 1)
-        if next_vol is not None:
-            if not next_vol.dmget():
-                # Note: should we ignore this error?
-                return False
+        # prefetch: dmget next bunch of volumes
+        if self.number + 1 <= self.archive.num_volumes:
+            batch_volumes = VolBatch(self.archive)
+            batch_volumes.make_list(self.number + 1)
+            batch_volumes.dmget()
 
         if not self.verify_chksum(missing_checksum_is_error):
             return False

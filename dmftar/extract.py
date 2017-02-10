@@ -11,7 +11,7 @@
 import sys
 import subprocess
 
-from dmftar.stdio import stdout, debug
+from dmftar.stdio import stdout, debug, error, warning
 from dmftar.lib import make_cmd_arr
 
 CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
@@ -79,6 +79,10 @@ def extract(arch, patterns=None):
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     ret = subprocess.call(cmd_arr, shell=False)
+    if ret >= 2:
+        error('tar exited with an error')
+    elif ret == 1:
+        warning('tar exited with a warning')
 
     # cleanup cache of final volume
     vol = arch.volume_bynumber(arch.num_volumes)

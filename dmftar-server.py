@@ -97,6 +97,9 @@ def init_cmd_table():
          'chksum':
          ServerCommand('chksum', cmd_chksum,
                        'chksum volume      Display volume checksum file'),
+         'size':
+         ServerCommand('size', cmd_size,
+                       'size volume        Query volume file size'),
          'mkdir':
          ServerCommand('mkdir', cmd_mkdir,
                        'mkdir archive      Make archive directory'),
@@ -116,7 +119,8 @@ def init_cmd_table():
 
     # only used to pretty-print help text
     CMD_LIST = ('help', 'list', 'list0', 'exists', 'count', 'index',
-                'chksum', 'mkdir', 'dmget', 'dmput', 'version', 'quit')
+                'chksum', 'size', 'mkdir', 'dmget', 'dmput', 'version',
+                'quit')
 
     # if this assert fails, there probably is a command missing
     assert len(CMD_TABLE) == len(CMD_LIST)
@@ -436,6 +440,22 @@ def cmd_chksum(volume):
         return False
 
     return lib.cat_file(volume + '.chksum')
+
+
+def cmd_size(volume):
+    '''display size of file'''
+
+    if not sane_path(volume):
+        return False
+
+    try:
+        size = os.path.getsize(volume)
+    except OSError as err:
+        error('%s: %s' % (volume, err.strerror))
+        return False
+
+    stdout('%d' % size)
+    return True
 
 
 def cmd_count(archive_dir):

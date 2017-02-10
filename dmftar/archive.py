@@ -74,6 +74,18 @@ class Archive(object):
 
         self.tar_subcommand = env.tar_subcommand
 
+        # FIXME num_volumes should be passed via tempfile
+        # set number of volumes (if available)
+        if 'DMFTAR_NUMVOLS' in os.environ:
+            try:
+                self.num_volumes = int(os.environ['DMFTAR_NUMVOLS'])
+            except ValueError:
+                fatal("invalid value for DMFTAR_NUMVOLS: '%s'" %
+                      os.environ['DMFTAR_NUMVOLS'])
+        else:
+            self.num_volumes = 0
+        debug('archive.num_volumes = %d' % self.num_volumes)
+
     def mkdir(self):
         '''make archive directory'''
 
@@ -121,6 +133,10 @@ class Archive(object):
                 return False
 
         debug('archive.num_volumes = %d' % self.num_volumes)
+
+        # FIXME num_volumes should be passed via tempfile
+        # put into environment for volume-changer
+        os.environ['DMFTAR_NUMVOLS'] = '%d' % self.num_volumes
         return True
 
     def _remote_count(self):
