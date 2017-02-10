@@ -82,7 +82,12 @@ class VolBatch(object):
             return
 
         # make list of null-terminated filenames
-        arr = [str(x) for x in self.volume_list]
+        # bring online both volume + index files
+        # checksum files are too small to be migrated
+        arr = []
+        for vol in self.volume_list:
+            arr.append(str(vol) + '.idx')
+            arr.append(str(vol))
         input_str = '\0'.join(arr) + '\0'
 
         cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
