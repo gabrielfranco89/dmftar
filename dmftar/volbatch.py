@@ -7,7 +7,11 @@
 staged online with dmget
 '''
 
-from dmftar.stdio import debug
+import sys
+import subprocess
+
+from dmftar.stdio import debug, error
+from dmftar.filesystem import dmf_capable
 from dmftar import bytesize
 
 
@@ -28,7 +32,8 @@ class VolBatch(object):
 
         # only get volumes for which no dmget has been issued yet
         if start_number < self.config.volbatch_start:
-            debug('dmget already issued for volume #%d' % start_number)
+            debug('volbatch: dmget already issued for volume #%d' %
+                  start_number)
             return
 
         batch_size = 0
@@ -58,20 +63,41 @@ class VolBatch(object):
             self.config.putenv()
 
     def dmget(self):
-        '''issue asynchronous call to dmget to bring
-        list of volumes online
-        '''
+        '''issue dmget to bring list of volumes online'''
 
-        # Note: we only do dmget here; no checksum verification
-        # at this moment
+        # Note: we only do dmget here
+        # checksum verification is handled elsewhere
 
-        # FIXME do a piped dmget to get filelist
+        if not self.volume_list:
+            debug('volbatch: volume list is empty')
+            return
 
-        for vol in self.volume_list:
-            # this executes a dmget command per volume
-            # which is not super efficient, but coded most easily
-            vol.dmget()
+        if self.config.pipe_cmd_dmget_batch is None:
+            debug('volbatch: config.pipe_cmd_dmget_batch is None')
+            return
 
-            # any errors are ignored
+        filename = str(self.volume_list[0])
+        if not dmf_capable(filename):
+            debug('volbatch: not a (r)DMF capable filesystem')
+            return
+
+        # make list of null-terminated filenames
+        arr = [str(x) for x in self.volume_list]
+        input_str = '\0'.join(arr) + '\0'
+
+        cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
+        debug('volbatch: running ' + ' '.join(cmd_xargs))
+        sys.stdout.flush()
+        try:
+            proc = subprocess.Popen(cmd_xargs, shell=False,
+                                    stdin=subprocess.PIPE)
+        except OSError as err:
+            error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
+            return
+
+        # any output from dmget will appear on stdout/stderr
+        # because we didn't redirect those
+        proc.communicate(input_str)
+        proc.wait()
 
 # EOB
