@@ -124,6 +124,7 @@ class Config(object):
             else:
                 self.pipe_cmd_dmget_batch = None
 
+        # FIXME pass parameters via separate temp file / Params object
         # well ... these are not a truly config variables;
         # just command-line options passed via Config object
         self.force_local = False
