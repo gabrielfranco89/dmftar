@@ -50,11 +50,11 @@ class VolBatch(object):
 
         debug('volbatch size == %s' % bytesize.sprint(batch_size))
 
-        if idx + 1 > self.config.volbatch_start:
+        if idx > self.config.volbatch_start:
             # save the volume number where we left off
             # the next batch starts at the next volume index
-            debug('next volbatch_start := %d' % (idx + 1))
-            self.config.volbatch_start = idx + 1
+            debug('next volbatch_start := %d' % idx)
+            self.config.volbatch_start = idx
             self.config.putenv()
 
     def dmget(self):
