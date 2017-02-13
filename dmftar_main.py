@@ -35,7 +35,7 @@ dmftar.stdio.PROG = 'dmftar'
 # set program name
 PROG = dmftar.stdio.PROG
 
-VERSION = '0.7.0-beta'
+VERSION = '1.0'
 
 # TODO add option --verify-content : match index vs. directory content
 
