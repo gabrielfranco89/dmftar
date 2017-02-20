@@ -442,7 +442,7 @@ class Config(object):
             self.cmd_find_batch = val
             debug('config.cmd_find_batch = %s' % self.cmd_find_batch)
 
-        elif var == 'force_local' and pure:
+        elif var == 'force_local' and not pure:
             self.force_local, ok = Config.set_boolean(var, val, filename,
                                                       lineno)
             if not ok:
@@ -450,7 +450,7 @@ class Config(object):
 
             debug('config.force_local = %s' % self.force_local)
 
-        elif var == 'keep_cache' and pure:
+        elif var == 'keep_cache' and not pure:
             self.keep_cache, ok = Config.set_boolean(var, val, filename,
                                                      lineno)
             if not ok:
@@ -461,7 +461,7 @@ class Config(object):
         # Note: from_file is never passed between main and volume-changer
         # Note: opt_null is never passed between main and volume-changer
 
-        elif var == 'regen_index' and pure:
+        elif var == 'regen_index' and not pure:
             self.regen_index, ok = Config.set_boolean(var, val, filename,
                                                       lineno)
             if not ok:
@@ -469,7 +469,7 @@ class Config(object):
 
             debug('config.regen_index = %s' % self.regen_index)
 
-        elif var == 'regen_checksum' and pure:
+        elif var == 'regen_checksum' and not pure:
             self.regen_checksum, ok = Config.set_boolean(var, val, filename,
                                                          lineno)
             if not ok:
@@ -477,7 +477,7 @@ class Config(object):
 
             debug('config.regen_checksum = %s' % self.regen_checksum)
 
-        elif var == 'volbatch_start' and pure:
+        elif var == 'volbatch_start' and not pure:
             try:
                 self.volbatch_start = int(val)
             except ValueError:
