@@ -46,11 +46,11 @@ def regenerate(arch):
     # do the first volume
     # any other volumes are done by dmftar-volume-changer
     if arch.config.regen_index:
-        if not vol.create_index():
+        if not vol.recreate_index():
             return False
 
     if arch.config.regen_checksum:
-        if not vol.create_chksum():
+        if not vol.recreate_chksum():
             return False
 
     env = TarEnv()
