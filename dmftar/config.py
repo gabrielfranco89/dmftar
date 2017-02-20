@@ -124,9 +124,12 @@ class Config(object):
             else:
                 self.pipe_cmd_dmget_batch = None
 
-        # FIXME pass parameters via separate temp file / Params object
         # well ... these are not a truly config variables;
         # just command-line options passed via Config object
+        # I call them 'parameters';
+        # they are not loaded in 'pure' mode, but they are
+        # present in the temp file for passing them from the
+        # main program to the volume-changer
         self.force_local = False
         self.keep_cache = False
         self.from_file = None
@@ -139,8 +142,13 @@ class Config(object):
         if '$PREFIX' in Config.DEFAULT_CONFIG:
             Config.find_config()
 
-    def load(self, filename=None, hard_fail=False):
-        '''load config file'''
+    def load(self, filename=None, hard_fail=False, pure=True):
+        '''load config file
+        if hard_fail returns False on error
+        if pure then only 'true' configurables are loaded,
+        else it also loads parameters passed between main program
+        and the volume-changer
+        '''
 
         if filename is None:
             if not self.load(Config.DEFAULT_CONFIG):
@@ -197,7 +205,7 @@ class Config(object):
                         continue
 
                     value = value.strip()
-                    if not self.set(key, value, filename, lineno):
+                    if not self.set(key, value, filename, lineno, pure):
                         errors += 1
         except IOError as err:
             error('read error: %s: %s' % (filename, err.strerror))
@@ -205,7 +213,12 @@ class Config(object):
 
         return errors == 0
 
-    def set(self, var, val, filename=None, lineno=-1):
+    def load_params(self, filename):
+        '''load parameters'''
+
+        return self.load(filename, hard_fail=True, pure=False)
+
+    def set(self, var, val, filename=None, lineno=-1, pure=True):
         '''set parameter or option
         Returns True on success, or False on error
         '''
@@ -429,7 +442,7 @@ class Config(object):
             self.cmd_find_batch = val
             debug('config.cmd_find_batch = %s' % self.cmd_find_batch)
 
-        elif var == 'force_local':
+        elif var == 'force_local' and pure:
             self.force_local, ok = Config.set_boolean(var, val, filename,
                                                       lineno)
             if not ok:
@@ -437,7 +450,7 @@ class Config(object):
 
             debug('config.force_local = %s' % self.force_local)
 
-        elif var == 'keep_cache':
+        elif var == 'keep_cache' and pure:
             self.keep_cache, ok = Config.set_boolean(var, val, filename,
                                                      lineno)
             if not ok:
@@ -445,7 +458,10 @@ class Config(object):
 
             debug('config.keep_cache = %s' % self.keep_cache)
 
-        elif var == 'regen_index':
+        # Note: from_file is never passed between main and volume-changer
+        # Note: opt_null is never passed between main and volume-changer
+
+        elif var == 'regen_index' and pure:
             self.regen_index, ok = Config.set_boolean(var, val, filename,
                                                       lineno)
             if not ok:
@@ -453,7 +469,7 @@ class Config(object):
 
             debug('config.regen_index = %s' % self.regen_index)
 
-        elif var == 'regen_checksum':
+        elif var == 'regen_checksum' and pure:
             self.regen_checksum, ok = Config.set_boolean(var, val, filename,
                                                          lineno)
             if not ok:
@@ -461,7 +477,7 @@ class Config(object):
 
             debug('config.regen_checksum = %s' % self.regen_checksum)
 
-        elif var == 'volbatch_start':
+        elif var == 'volbatch_start' and pure:
             try:
                 self.volbatch_start = int(val)
             except ValueError:
@@ -517,8 +533,9 @@ class Config(object):
             stdio.error('%s:%d: %s' % (filename, lineno, msg))
 
     def getenv(self):
-        '''get config via tempfile, pointed at by environment var
-        Exits on errors
+        '''get config + parameters via tempfile
+        temp filename is in environment variable DMFTAR_TMPFILE
+        Exits the program on error
         '''
 
         try:
@@ -529,13 +546,16 @@ class Config(object):
         if not filename:
             fatal('environment variable DMFTAR_TMPFILE is not set')
 
-        if not self.load(filename, hard_fail=True):
+        if not self.load_params(filename):
             sys.exit(-1)
 
         self.tmpfile = filename
 
     def putenv(self):
-        '''put certain config settings in the environment'''
+        '''put config settings + params in a temp file
+        The temp filename is published in
+        environment variable DMFTAR_TMPFILE
+        '''
 
         if self.tmpfile is None:
             # make temp file
