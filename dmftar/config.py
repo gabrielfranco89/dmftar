@@ -205,7 +205,7 @@ class Config(object):
                         continue
 
                     value = value.strip()
-                    if not self.set(key, value, filename, lineno, pure):
+                    if not self.set_value(key, value, filename, lineno, pure):
                         errors += 1
         except IOError as err:
             error('read error: %s: %s' % (filename, err.strerror))
@@ -218,14 +218,24 @@ class Config(object):
 
         return self.load(filename, hard_fail=True, pure=False)
 
-    def set(self, var, val, filename=None, lineno=-1, pure=True):
-        '''set parameter or option
+    def set_value(self, var, val, filename=None, lineno=-1, pure=True):
+        '''set value
         Returns True on success, or False on error
         '''
 
-        # some settings are mirrored elsewhere
-        # btw, this is both clumsy and practical; it keeps the
-        # other code simple and not everything dependent on config
+        # just a wrapper around set(), but note
+        # the different default in argument 'pure'
+        return self.set(var, val, filename, lineno, pure)
+
+    def set(self, var, val, filename=None, lineno=-1, pure=False):
+        '''set config setting or parameter
+        Returns True on success, or False on error
+        '''
+
+        # note the default pure=False, meaning that
+        # we can set parameters that do not belong in config files
+        # This is notably used by dmftar_main.get_options()
+
         if var == 'verbose':
             self.verbose, ok = Config.set_boolean(var, val, filename, lineno)
             if not ok:
