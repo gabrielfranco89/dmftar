@@ -74,7 +74,6 @@ class Archive(object):
 
         self.tar_subcommand = env.tar_subcommand
 
-        # FIXME num_volumes should be passed via tempfile
         # set number of volumes (if available)
         if 'DMFTAR_NUMVOLS' in os.environ:
             try:
@@ -134,7 +133,6 @@ class Archive(object):
 
         debug('archive.num_volumes = %d' % self.num_volumes)
 
-        # FIXME num_volumes should be passed via tempfile
         # put into environment for volume-changer
         os.environ['DMFTAR_NUMVOLS'] = '%d' % self.num_volumes
         return True
