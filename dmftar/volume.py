@@ -272,6 +272,7 @@ class Volume(object):
             mode = stat.S_IMODE(statbuf.st_mode)
             # clear write access bits
             mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+            debug('chmod %04o %s' % (mode, filename))
             os.chmod(filename, mode)
         except OSError as err:
             warning('failed to make volume #%d read-only: %s' %
@@ -286,6 +287,7 @@ class Volume(object):
             mode = stat.S_IMODE(statbuf.st_mode)
             # clear write access bits
             mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+            debug('chmod %04o %s' % (mode, filename))
             os.chmod(filename, mode)
         except OSError as err:
             warning('failed to make volume index #%d read-only: %s' %
@@ -300,6 +302,7 @@ class Volume(object):
             mode = stat.S_IMODE(statbuf.st_mode)
             # clear write access bits
             mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+            debug('chmod %04o %s' % (mode, filename))
             os.chmod(filename, mode)
         except OSError as err:
             warning('failed to make volume checksum #%d read-only: %s' %
@@ -322,6 +325,7 @@ class Volume(object):
             mode = stat.S_IMODE(statbuf.st_mode)
             # set user write access bit
             mode |= stat.S_IWUSR
+            debug('chmod %04o %s' % (mode, filename))
             os.chmod(filename, mode)
         except OSError as err:
             # silently ignored (unless debug mode)
@@ -345,6 +349,7 @@ class Volume(object):
             mode = stat.S_IMODE(statbuf.st_mode)
             # set user write access bit
             mode |= stat.S_IWUSR
+            debug('chmod %04o %s' % (mode, filename))
             os.chmod(filename, mode)
         except OSError as err:
             # silently ignored (unless debug mode)
