@@ -63,6 +63,8 @@ class RemoteVolume(Volume):
         Returns True on success, False on error
         '''
 
+        self.make_readonly()
+
         if not self.create_index():
             return False
 

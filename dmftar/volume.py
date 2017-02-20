@@ -6,6 +6,7 @@
 '''implements class Volume'''
 
 import os
+import stat
 import subprocess
 
 from dmftar.stdio import stdout, warning, error, debug
@@ -80,6 +81,8 @@ class Volume(object):
         '''put files on server
         Returns True on success, False on error
         '''
+
+        self.make_readonly()
 
         if not self.create_index():
             return False
@@ -200,7 +203,10 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        return dmftar.index.create(self.archive, self.number)
+        ret = dmftar.index.create(self.archive, self.number)
+        if ret:
+            self.make_index_readonly()
+        return ret
 
     def create_chksum(self):
         '''create a checksum file for volume
@@ -223,6 +229,7 @@ class Volume(object):
             # error message already printed
             return False
 
+        self.make_checksum_readonly()
         return True
 
     def verify_chksum(self, missing_is_error=False):
@@ -255,5 +262,93 @@ class Volume(object):
             return False
 
         return True
+
+    def make_readonly(self):
+        '''remove write access bit'''
+
+        filename = '%s' % self
+        try:
+            statbuf = os.lstat(filename)
+            mode = stat.S_IMODE(statbuf.st_mode)
+            # clear write access bits
+            mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+            os.chmod(filename, mode)
+        except OSError as err:
+            warning('failed to make volume #%d read-only: %s' %
+                    (self.number, err.strerror))
+
+    def make_index_readonly(self):
+        '''remove write access bit from index file'''
+
+        filename = '%s.idx' % self
+        try:
+            statbuf = os.lstat(filename)
+            mode = stat.S_IMODE(statbuf.st_mode)
+            # clear write access bits
+            mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+            os.chmod(filename, mode)
+        except OSError as err:
+            warning('failed to make volume index #%d read-only: %s' %
+                    (self.number, err.strerror))
+
+    def make_checksum_readonly(self):
+        '''remove write access bit from checksum file'''
+
+        filename = '%s.chksum' % self
+        try:
+            statbuf = os.lstat(filename)
+            mode = stat.S_IMODE(statbuf.st_mode)
+            # clear write access bits
+            mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+            os.chmod(filename, mode)
+        except OSError as err:
+            warning('failed to make volume checksum #%d read-only: %s' %
+                    (self.number, err.strerror))
+
+    def recreate_index(self):
+        '''re-create the volume index file'''
+
+        self.make_index_writeable()
+        return self.create_index()
+
+    def make_index_writeable(self):
+        '''set write access bit on index file
+        (so that it can be rewritten, regenerated)
+        '''
+
+        filename = '%s.idx' % self
+        try:
+            statbuf = os.lstat(filename)
+            mode = stat.S_IMODE(statbuf.st_mode)
+            # set user write access bit
+            mode |= stat.S_IWUSR
+            os.chmod(filename, mode)
+        except OSError as err:
+            # silently ignored (unless debug mode)
+            debug('failed to set write access bit on volume index '
+                  '#%d : %s' % err.strerror)
+
+    def recreate_chksum(self):
+        '''re-create the volume checksum file'''
+
+        self.make_checksum_writeable()
+        return self.create_chksum()
+
+    def make_checksum_writeable(self):
+        '''set write access bit on checksum file
+        (so that it can be rewritten, regenerated)
+        '''
+
+        filename = '%s.chksum' % self
+        try:
+            statbuf = os.lstat(filename)
+            mode = stat.S_IMODE(statbuf.st_mode)
+            # set user write access bit
+            mode |= stat.S_IWUSR
+            os.chmod(filename, mode)
+        except OSError as err:
+            # silently ignored (unless debug mode)
+            debug('failed to set write access bit on volume checksum '
+                  '#%d : %s' % err.strerror)
 
 # EOB

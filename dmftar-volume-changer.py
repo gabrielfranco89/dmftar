@@ -123,11 +123,11 @@ def change_volume():
                 return False
 
             if conf.regen_index:
-                if not vol.create_index():
+                if not vol.recreate_index():
                     return False
 
             if conf.regen_checksum:
-                if not vol.create_chksum():
+                if not vol.recreate_chksum():
                     return False
 
         # cleanup local cache
