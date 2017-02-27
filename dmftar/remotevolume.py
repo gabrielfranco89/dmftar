@@ -216,4 +216,19 @@ class RemoteVolume(Volume):
         else:
             debug('cleanup cache: rmdir %s' % os.path.dirname(filename))
 
+    def lock_directory(self):
+        '''locks remote directory'''
+
+        debug('not implemented for remote volumes')
+
+    def lock_previous_directory(self):
+        '''locks remote directory of previous volume'''
+
+        debug('not implemented for remote volumes')
+
+    def unlock_directory(self):
+        '''unlocks remote directory'''
+
+        debug('not implemented for remote volumes')
+
 # EOB
