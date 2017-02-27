@@ -100,6 +100,8 @@ def change_volume():
         if not vol.store():
             return False
 
+        vol.lock_previous_directory()
+
     elif env.tar_subcommand in ('-t', '-x', '--download', '--verify'):
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
@@ -119,6 +121,8 @@ def change_volume():
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
         if vol is not None:
+            vol.unlock_directory()
+
             if not vol.stage():
                 return False
 
@@ -129,6 +133,8 @@ def change_volume():
             if conf.regen_checksum:
                 if not vol.recreate_chksum():
                     return False
+
+            vol.lock_previous_directory()
 
         # cleanup local cache
         vol = arch.volume_bynumber(env.tar_volume - 1)

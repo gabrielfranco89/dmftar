@@ -179,6 +179,8 @@ def create_final_volume(arch):
                                         err.strerror))
         return False
 
+    vol.lock_directory()
+
     return ret == 0
 
 # EOB
