@@ -356,4 +356,35 @@ class Volume(object):
             debug('failed to set write access bit on volume checksum '
                   '#%d : %s' % err.strerror)
 
+    def lock_directory(self):
+        '''sets the directory as read-only'''
+
+        path = os.path.dirname(str(self))
+        try:
+            statbuf = os.lstat(path)
+            mode = stat.S_IMODE(statbuf.st_mode)
+            # clear write access bits
+            mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+            debug('chmod %04o %s' % (mode, path))
+            os.chmod(path, mode)
+        except OSError as err:
+            warning('failed to make directory %s read-only: %s' %
+                    (path, err.strerror))
+
+    def unlock_directory(self):
+        '''sets the directory as writeable (by user)'''
+
+        path = os.path.dirname(str(self))
+        try:
+            statbuf = os.lstat(path)
+            mode = stat.S_IMODE(statbuf.st_mode)
+            # set user write access bit
+            mode |= stat.S_IWUSR
+            debug('chmod %04o %s' % (mode, path))
+            os.chmod(path, mode)
+        except OSError as err:
+            # silently ignored (unless debug mode)
+            debug('failed to set write access bit on directory %s : %s' %
+                  (path, err.strerror))
+
 # EOB
