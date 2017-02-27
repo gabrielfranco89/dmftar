@@ -30,17 +30,17 @@ class Volume(object):
         '''Returns string object: volume filename'''
 
         if self.number <= 1:
-            return os.path.join('%s' % self.archive, '0000',
+            return os.path.join(str(self.archive), '0000',
                                 self.archive.name + '.tar')
 
-        return os.path.join('%s' % self.archive,
+        return os.path.join(str(self.archive),
                             '%04d' % (self.number / 1000),
                             self.archive.name + '.tar-%d' % self.number)
 
     def mkdir(self):
         '''make directory where to put this volume'''
 
-        dstdir = os.path.dirname('%s' % self)
+        dstdir = os.path.dirname(str(self))
         if not os.path.exists(dstdir):
             try:
                 os.makedirs(dstdir, 0750)
@@ -114,7 +114,7 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        filename = '%s' % self
+        filename = str(self)
         if not os.path.isfile(filename):
             error('no such file: %s' % filename)
             return False
@@ -220,7 +220,7 @@ class Volume(object):
 
         stdout('checksumming volume #%d' % self.number)
 
-        chksum = Checksum('%s' % self, self.archive.config.algorithm)
+        chksum = Checksum(str(self), self.archive.config.algorithm)
         if not chksum.calc():
             # error message already printed
             return False
@@ -243,7 +243,7 @@ class Volume(object):
 
         stdout('verifying checksum for volume #%d' % self.number)
 
-        chksum1 = Checksum('%s' % self)
+        chksum1 = Checksum(str(self))
         if not chksum1.load():
             if missing_is_error:
                 error('unable to verify checksum: %s' % self)
@@ -252,7 +252,7 @@ class Volume(object):
                 warning('unable to verify checksum: %s' % self)
                 return True
 
-        chksum2 = Checksum('%s' % self, chksum1.algorithm)
+        chksum2 = Checksum(str(self), chksum1.algorithm)
         if not chksum2.calc():
             # error message already printed
             return False
@@ -266,7 +266,7 @@ class Volume(object):
     def make_readonly(self):
         '''remove write access bit'''
 
-        filename = '%s' % self
+        filename = str(self)
         try:
             statbuf = os.lstat(filename)
             mode = stat.S_IMODE(statbuf.st_mode)
