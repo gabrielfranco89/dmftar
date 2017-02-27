@@ -136,11 +136,6 @@ def change_volume():
 
             vol.lock_previous_directory()
 
-        # cleanup local cache
-        vol = arch.volume_bynumber(env.tar_volume - 1)
-        if vol is not None:
-            vol.cleanup_cache()
-
     else:
         fatal('invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)
 
