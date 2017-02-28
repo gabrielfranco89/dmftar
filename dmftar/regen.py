@@ -37,6 +37,7 @@ def regenerate(arch):
                                                      arch.num_volumes))
     # bring first volume online
     vol = arch.volume_bynumber(1)
+    vol.unlock_directory()
     vol.dmget()
 
     # this will dmget the next volume
