@@ -115,7 +115,8 @@ def init_cmd_table():
                        'lock directory     Set volume directory as read-only'),
          'unlock':
          ServerCommand('unlock', cmd_unlock,
-                       'unlock directory  Set volume directory write permission'),
+                       ('unlock directory  Set volume directory '
+                        'write permission')),
          'version':
          ServerCommand('version', cmd_version,
                        'version            Display version number'),
