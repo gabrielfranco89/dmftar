@@ -7,7 +7,7 @@
 
 import os
 
-from dmftar.stdio import error, debug
+from dmftar.stdio import error, warning, debug
 from dmftar.volume import Volume
 from dmftar import remote
 from dmftar.volbatch import VolBatch
@@ -219,16 +219,29 @@ class RemoteVolume(Volume):
     def lock_directory(self):
         '''locks remote directory'''
 
-        debug('not implemented for remote volumes')
+        path = os.path.dirname(str(self))
+        _, ok = remote.command(self.archive.remote, 'lock %s' % path)
+        if not ok:
+            warning('failed to set remote directory %s read-only' % path)
 
     def lock_previous_directory(self):
         '''locks remote directory of previous volume'''
 
-        debug('not implemented for remote volumes')
+        if self.number % 1000 != 0:
+            return
+
+        path = os.path.join(str(self.archive),
+                            '%04d' % ((self.number - 1) / 1000))
+        _, ok = remote.command(self.archive.remote, 'lock %s' % path)
+        if not ok:
+            warning('failed to set remote directory %s read-only' % path)
 
     def unlock_directory(self):
         '''unlocks remote directory'''
 
-        debug('not implemented for remote volumes')
+        path = os.path.dirname(str(self))
+        _, ok = remote.command(self.archive.remote, 'unlock %s' % path)
+        if not ok:
+            warning('failed to set write access on directory %s' % path)
 
 # EOB
