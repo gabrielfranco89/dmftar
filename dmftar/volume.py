@@ -377,7 +377,7 @@ class Volume(object):
                 debug('chmod %04o %s' % (mode, path))
                 os.chmod(path, mode)
             except OSError as err:
-                warning('failed to make directory %s read-only: %s' %
+                warning('failed to set directory %s read-only: %s' %
                         (path, err.strerror))
 
     def lock_previous_directory(self):
@@ -397,7 +397,7 @@ class Volume(object):
                 debug('chmod %04o %s' % (mode, path))
                 os.chmod(path, mode)
         except OSError as err:
-            warning('failed to make directory %s read-only: %s' %
+            warning('failed to set directory %s read-only: %s' %
                     (path, err.strerror))
 
     def unlock_directory(self):
@@ -422,7 +422,7 @@ class Volume(object):
                 os.chmod(path, mode)
             except OSError as err:
                 # should this be an error?
-                warning('failed to set write access bit on directory %s : '
+                warning('failed to set write access on directory %s : '
                         '%s' % (path, err.strerror))
 
 # EOB
