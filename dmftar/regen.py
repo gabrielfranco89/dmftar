@@ -80,9 +80,10 @@ def regenerate(arch):
 
         volnum += 1
 
-    # cleanup cache of final volume
+    # handle final volume
     vol = arch.volume_bynumber(arch.num_volumes)
     vol.cleanup_cache()
+    vol.lock_directory()
 
     return True
 
