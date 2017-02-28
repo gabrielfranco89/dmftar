@@ -312,7 +312,7 @@ def cmd_exists(archive):
 def cmd_lock(volume_dir):
     '''Locks given directory'''
 
-    archive_dir = archive_path_for_volume(volume_dir)
+    archive_dir = archive_path_for_volume_dir(volume_dir)
     if archive_dir is None:
         # error message already printed
         return False
@@ -346,7 +346,7 @@ def cmd_lock(volume_dir):
 def cmd_unlock(volume_dir):
     '''Unlocks given directory'''
 
-    archive_dir = archive_path_for_volume(volume_dir)
+    archive_dir = archive_path_for_volume_dir(volume_dir)
     if archive_dir is None:
         # error message already printed
         return False
@@ -615,6 +615,32 @@ def archive_path_for_volume(volume):
     except ValueError:
         # it's not a number
         error("invalid volume '%s' (no numbered dir found)" % volume)
+        return None
+
+    path = os.sep.join(arr)
+    debug('archive path = %s' % path)
+    return path
+
+
+def archive_path_for_volume_dir(volume_dir):
+    '''Returns archive path for a volume directory
+    or None on error
+    '''
+
+    arr = volume_dir.split(os.sep)
+    if len(arr) < 2:
+        error('invalid volume directory: %s' % volume_dir)
+        return None
+
+    # we don't need the numbered dir path component,
+    # but check that it's there
+    numbered_dir = arr.pop()
+    try:
+        _ = int(numbered_dir)
+    except ValueError:
+        # it's not a number
+        error("invalid volume directory '%s' (no numbered dir found)" %
+              volume_dir)
         return None
 
     path = os.sep.join(arr)
