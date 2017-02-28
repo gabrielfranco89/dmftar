@@ -25,6 +25,7 @@ import sys
 import getopt
 import urllib
 import signal
+import stat
 import re
 
 from dmftar import stdio, lib
@@ -109,6 +110,12 @@ def init_cmd_table():
          'dmput':
          ServerCommand('dmput', cmd_dmput,
                        'dmput volume.tar   Request put volume on tape'),
+         'lock':
+         ServerCommand('lock', cmd_lock,
+                       'lock directory     Set volume directory as read-only'),
+         'unlock':
+         ServerCommand('unlock', cmd_unlock,
+                       'unlock directory  Set volume directory write permission'),
          'version':
          ServerCommand('version', cmd_version,
                        'version            Display version number'),
@@ -119,8 +126,8 @@ def init_cmd_table():
 
     # only used to pretty-print help text
     CMD_LIST = ('help', 'list', 'list0', 'exists', 'count', 'index',
-                'chksum', 'size', 'mkdir', 'dmget', 'dmput', 'version',
-                'quit')
+                'chksum', 'size', 'mkdir', 'dmget', 'dmput',
+                'lock', 'unlock', 'version', 'quit')
 
     # if this assert fails, there probably is a command missing
     assert len(CMD_TABLE) == len(CMD_LIST)
@@ -298,6 +305,74 @@ def cmd_exists(archive):
     # a negative ack means that the archive dir does not exist
     # This is not an error; it just doesn't exist
     stdout('NACK')
+    return True
+
+
+def cmd_lock(volume_dir):
+    '''Locks given directory'''
+
+    archive_dir = archive_path_for_volume(volume_dir)
+    if archive_dir is None:
+        # error message already printed
+        return False
+
+    if not sane_path(archive_dir):
+        # error message already printed
+        return False
+
+    try:
+        statbuf = os.lstat(volume_dir)
+    except OSError as err:
+        error('%s: %s' % (volume_dir, err.strerror))
+        return False
+
+    mode = stat.S_IMODE(statbuf.st_mode)
+    if mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH) != 0:
+        # clear write access bits
+        mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+        try:
+            debug('chmod %04o %s' % (mode, volume_dir))
+            os.chmod(volume_dir, mode)
+        except OSError as err:
+            error('failed to lock directory %s: %s' % (volume_dir,
+                                                       err.strerror))
+            return False
+
+    stdout('OK')
+    return True
+
+
+def cmd_unlock(volume_dir):
+    '''Unlocks given directory'''
+
+    archive_dir = archive_path_for_volume(volume_dir)
+    if archive_dir is None:
+        # error message already printed
+        return False
+
+    if not sane_path(archive_dir):
+        # error message already printed
+        return False
+
+    try:
+        statbuf = os.lstat(volume_dir)
+    except OSError as err:
+        error('%s: %s' % (volume_dir, err.strerror))
+        return False
+
+    mode = stat.S_IMODE(statbuf.st_mode)
+    if mode & stat.S_IWUSR == 0:
+        # set user write access bit
+        mode |= stat.S_IWUSR
+        try:
+            debug('chmod %04o %s' % (mode, volume_dir))
+            os.chmod(volume_dir, mode)
+        except OSError as err:
+            error('failed to unlock directory %s: %s' % (volume_dir,
+                                                         err.strerror))
+            return False
+
+    stdout('OK')
     return True
 
 
