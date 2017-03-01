@@ -100,6 +100,8 @@ def change_volume():
         if not vol.store():
             return False
 
+        # Note: remote store volume will call cleanup_cache()
+
         vol.lock_previous_directory()
 
     elif env.tar_subcommand in ('-t', '-x', '--download', '--verify'):
