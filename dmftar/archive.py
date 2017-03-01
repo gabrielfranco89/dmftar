@@ -26,16 +26,16 @@ class Archive(object):
     # recognize a volume file
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-    def __init__(self, conf):
+    def __init__(self, conf, archive_dir):
         '''initialise instance'''
 
         self.config = conf
-        if conf.archive_dir is None:
+        if archive_dir is None:
             self.path = self.name = None
         else:
-            self.path = conf.archive_dir
+            self.path = archive_dir
             # name is last path element of archive_dir
-            self.name = os.path.basename(conf.archive_dir.strip(os.sep))
+            self.name = os.path.basename(archive_dir.strip(os.sep))
 
         self.remote = conf.remote
 
