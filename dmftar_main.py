@@ -473,7 +473,7 @@ def main():
             sys.exit(-1)
 
         # make archive object
-        arch = Archive(conf, args.archive_dir)
+        arch = Archive(conf)
 
         # do action
         if args.tar_subcommand == '-c':

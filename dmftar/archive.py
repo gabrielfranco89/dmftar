@@ -26,10 +26,13 @@ class Archive(object):
     # recognize a volume file
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-    def __init__(self, conf, archive_dir):
+    def __init__(self, conf, archive_dir=None):
         '''initialise instance'''
 
         self.config = conf
+        if archive_dir is None:
+            archive_dir = conf.archive_dir
+
         if archive_dir is None:
             self.path = self.name = None
         else:
