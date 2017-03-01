@@ -216,6 +216,27 @@ class RemoteVolume(Volume):
         else:
             debug('cleanup cache: rmdir %s' % os.path.dirname(filename))
 
+    def cleanup_cachedir(self):
+        '''remove top-level local cache dir'''
+
+        volume_dir = os.path.dirname(str(self))
+        toplevel = os.path.dirname(volume_dir)
+        if not toplevel or toplevel == '/':
+            return
+
+        if self.archive.config.keep_cache:
+            debug('keep-cache, not removing %s' % toplevel)
+            return
+
+        # try cleanup directory
+        try:
+            os.rmdir(toplevel)
+        except OSError:
+            # silently ignore if dir can't be removed now
+            pass
+        else:
+            debug('cleanup cache dir: rmdir %s' % toplevel)
+
     def lock_directory(self):
         '''locks remote directory'''
 

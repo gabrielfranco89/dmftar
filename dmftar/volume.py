@@ -198,6 +198,12 @@ class Volume(object):
         # this is a no-op for local volumes
         pass
 
+    def cleanup_cachedir(self):
+        '''delete top-level directory'''
+
+        # this is a no-op for local volumes
+        pass
+
     def create_index(self):
         '''create an index file for volume
         Returns True on success, False on error
