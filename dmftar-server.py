@@ -37,7 +37,7 @@ from dmftar.volume import Volume
 stdio.PROG = 'dmftar-server'
 
 PROG = 'dmftar-server'
-VERSION = '1.0'
+VERSION = '1.1'
 SERVER_HELLO = '%s %s' % (PROG, VERSION)
 MAX_LINE = 32 * 1024
 
