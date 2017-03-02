@@ -65,6 +65,7 @@ def verify(arch):
     # cleanup cache of final volume
     vol = arch.volume_bynumber(arch.num_volumes)
     vol.cleanup_cache()
+    vol.cleanup_cachedir()
 
     # return True on success
     return errs == 0

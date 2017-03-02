@@ -137,6 +137,8 @@ class Config(object):
         self.regen_index = False
         self.regen_checksum = False
         self.volbatch_start = 1
+        self.remote = None
+        self.archive_dir = None
         self.tmpfile = None
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
@@ -497,6 +499,20 @@ class Config(object):
 
             debug('config.volbatch_start = %d' % self.volbatch_start)
 
+        elif var == 'remote' and not pure:
+            if not val:
+                self.remote = None
+            else:
+                self.remote = val
+            debug('config.remote = %s' % self.remote)
+
+        elif var == 'archive_dir' and not pure:
+            if not val:
+                self.archive_dir = None
+            else:
+                self.archive_dir = val
+            debug('config.archive_dir = %s' % self.archive_dir)
+
         else:
             Config.error(filename, lineno,
                          'unknown config parameter: %s' % var)
@@ -601,6 +617,14 @@ class Config(object):
                                                            err.strerror))
                 return False
 
+        remote_addr = self.remote
+        if remote_addr is None:
+            remote_addr = ''
+
+        archive_dir = self.archive_dir
+        if archive_dir is None:
+            archive_dir = ''
+
         debug('writing temp file %s' % filename)
         with f:
             f.write('''# generated temp file
@@ -621,12 +645,15 @@ keep_cache = %s
 regen_index = %s
 regen_checksum = %s
 volbatch_start = %d
+remote = %s
+archive_dir = %s
 ''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
        self.tar_options, self.volume_size, self.volbatch_size,
        self.volume_changer, self.checksumming, self.algorithm,
        self.cmd_rsh, self.cmd_rcp,
        self.force_local, self.keep_cache, self.regen_index,
-       self.regen_checksum, self.volbatch_start))
+       self.regen_checksum, self.volbatch_start,
+       remote_addr, archive_dir))
 
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename

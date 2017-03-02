@@ -7,7 +7,7 @@
 
 import os
 
-from dmftar.stdio import error, debug
+from dmftar.stdio import error, warning, debug
 from dmftar.volume import Volume
 from dmftar import remote
 from dmftar.volbatch import VolBatch
@@ -180,6 +180,7 @@ class RemoteVolume(Volume):
 
         if self.archive.config.keep_cache:
             debug('keep-cache, not deleting %s' % filename)
+            self.lock_previous_cache()
             return
 
         debug('cleanup cache: deleting %s' % filename)
@@ -215,5 +216,77 @@ class RemoteVolume(Volume):
             pass
         else:
             debug('cleanup cache: rmdir %s' % os.path.dirname(filename))
+
+    def cleanup_cachedir(self):
+        '''remove top-level local cache dir'''
+
+        volume_dir = os.path.dirname(str(self))
+        toplevel = os.path.dirname(volume_dir)
+        if not toplevel or toplevel == '/':
+            return
+
+        if self.archive.config.keep_cache:
+            debug('keep-cache, not removing %s' % toplevel)
+            self.lock_cache()
+            return
+
+        # try cleanup directory
+        try:
+            os.rmdir(toplevel)
+        except OSError:
+            # silently ignore if dir can't be removed now
+            pass
+        else:
+            debug('cleanup cache dir: rmdir %s' % toplevel)
+
+    def lock_directory(self):
+        '''locks remote directory'''
+
+        path = os.path.dirname(str(self))
+        _, ok = remote.command(self.archive.remote, 'lock %s' % path)
+        if not ok:
+            warning('failed to set remote directory %s read-only' % path)
+
+    def lock_previous_directory(self):
+        '''locks remote directory of previous volume'''
+
+        if self.number % 1000 != 0:
+            return
+
+        path = os.path.join(str(self.archive),
+                            '%04d' % ((self.number - 1) / 1000))
+        _, ok = remote.command(self.archive.remote, 'lock %s' % path)
+        if not ok:
+            warning('failed to set remote directory %s read-only' % path)
+
+    def unlock_directory(self):
+        '''unlocks remote directory'''
+
+        path = os.path.dirname(str(self))
+        _, ok = remote.command(self.archive.remote, 'unlock %s' % path)
+        if not ok:
+            warning('failed to set write access on directory %s' % path)
+
+    def lock_previous_cache(self):
+        '''lock the previous volume cache dir'''
+
+        # locking a cache dir is the same as
+        # locking the local dir
+        # so create a local Volume object and
+        # call lock_previous_directory()
+        local_vol = Volume(self.archive)
+        local_vol.number = self.number
+        local_vol.lock_previous_directory()
+
+    def lock_cache(self):
+        '''lock the volume cache dir'''
+
+        # locking a cache dir is the same as
+        # locking the local dir
+        # so create a local Volume object and
+        # call lock_directory()
+        local_vol = Volume(self.archive)
+        local_vol.number = self.number
+        local_vol.lock_directory()
 
 # EOB

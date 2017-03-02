@@ -30,17 +30,17 @@ class Volume(object):
         '''Returns string object: volume filename'''
 
         if self.number <= 1:
-            return os.path.join('%s' % self.archive, '0000',
+            return os.path.join(str(self.archive), '0000',
                                 self.archive.name + '.tar')
 
-        return os.path.join('%s' % self.archive,
+        return os.path.join(str(self.archive),
                             '%04d' % (self.number / 1000),
                             self.archive.name + '.tar-%d' % self.number)
 
     def mkdir(self):
         '''make directory where to put this volume'''
 
-        dstdir = os.path.dirname('%s' % self)
+        dstdir = os.path.dirname(str(self))
         if not os.path.exists(dstdir):
             try:
                 os.makedirs(dstdir, 0750)
@@ -114,7 +114,7 @@ class Volume(object):
         Returns True on success, False on error
         '''
 
-        filename = '%s' % self
+        filename = str(self)
         if not os.path.isfile(filename):
             error('no such file: %s' % filename)
             return False
@@ -198,6 +198,12 @@ class Volume(object):
         # this is a no-op for local volumes
         pass
 
+    def cleanup_cachedir(self):
+        '''delete top-level directory'''
+
+        # this is a no-op for local volumes
+        pass
+
     def create_index(self):
         '''create an index file for volume
         Returns True on success, False on error
@@ -220,7 +226,7 @@ class Volume(object):
 
         stdout('checksumming volume #%d' % self.number)
 
-        chksum = Checksum('%s' % self, self.archive.config.algorithm)
+        chksum = Checksum(str(self), self.archive.config.algorithm)
         if not chksum.calc():
             # error message already printed
             return False
@@ -243,7 +249,7 @@ class Volume(object):
 
         stdout('verifying checksum for volume #%d' % self.number)
 
-        chksum1 = Checksum('%s' % self)
+        chksum1 = Checksum(str(self))
         if not chksum1.load():
             if missing_is_error:
                 error('unable to verify checksum: %s' % self)
@@ -252,7 +258,7 @@ class Volume(object):
                 warning('unable to verify checksum: %s' % self)
                 return True
 
-        chksum2 = Checksum('%s' % self, chksum1.algorithm)
+        chksum2 = Checksum(str(self), chksum1.algorithm)
         if not chksum2.calc():
             # error message already printed
             return False
@@ -266,7 +272,7 @@ class Volume(object):
     def make_readonly(self):
         '''remove write access bit'''
 
-        filename = '%s' % self
+        filename = str(self)
         try:
             statbuf = os.lstat(filename)
             mode = stat.S_IMODE(statbuf.st_mode)
@@ -355,5 +361,88 @@ class Volume(object):
             # silently ignored (unless debug mode)
             debug('failed to set write access bit on volume checksum '
                   '#%d : %s' % err.strerror)
+
+    def lock_directory(self):
+        '''sets the directory as read-only'''
+
+        path = os.path.dirname(str(self))
+        try:
+            statbuf = os.lstat(path)
+        except OSError:
+            # stat failed
+            # most likely ENOENT no such directory
+            # or EACCES permission denied
+            # silently ignored
+            return
+
+        mode = stat.S_IMODE(statbuf.st_mode)
+        if mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH) != 0:
+            # clear write access bits
+            mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+            try:
+                debug('chmod %04o %s' % (mode, path))
+                os.chmod(path, mode)
+            except OSError as err:
+                warning('failed to set directory %s read-only: %s' %
+                        (path, err.strerror))
+
+    def lock_previous_directory(self):
+        '''sets the directory of the previous volume as read-only'''
+
+        if self.number % 1000 != 0:
+            return
+
+        path = os.path.join(str(self.archive),
+                            '%04d' % ((self.number - 1) / 1000))
+        try:
+            statbuf = os.lstat(path)
+            mode = stat.S_IMODE(statbuf.st_mode)
+            if mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH) != 0:
+                # clear write access bits
+                mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+                debug('chmod %04o %s' % (mode, path))
+                os.chmod(path, mode)
+        except OSError as err:
+            warning('failed to set directory %s read-only: %s' %
+                    (path, err.strerror))
+
+    def unlock_directory(self):
+        '''sets the directory as writeable (by user)'''
+
+        path = os.path.dirname(str(self))
+        try:
+            statbuf = os.lstat(path)
+        except OSError:
+            # stat failed
+            # most likely ENOENT no such directory
+            # or EACCES permission denied
+            # silently ignored
+            return
+
+        mode = stat.S_IMODE(statbuf.st_mode)
+        if mode & stat.S_IWUSR == 0:
+            # set user write access bit
+            mode |= stat.S_IWUSR
+            try:
+                debug('chmod %04o %s' % (mode, path))
+                os.chmod(path, mode)
+            except OSError as err:
+                # should this be an error?
+                warning('failed to set write access on directory %s : '
+                        '%s' % (path, err.strerror))
+
+    def lock_previous_cache(self):
+        '''lock previous local cache dir'''
+
+        # This is a no-op for local volumes;
+        # it is only implemented for remote volumes
+        pass
+
+    def lock_cache(self):
+        '''lock local cache dir'''
+
+        # This is a no-op for local volumes;
+        # it is only implemented for remote volumes
+        pass
 
 # EOB

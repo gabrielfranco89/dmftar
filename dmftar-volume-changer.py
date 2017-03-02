@@ -100,6 +100,10 @@ def change_volume():
         if not vol.store():
             return False
 
+        # Note: remote store volume will call cleanup_cache()
+
+        vol.lock_previous_directory()
+
     elif env.tar_subcommand in ('-t', '-x', '--download', '--verify'):
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
@@ -108,8 +112,12 @@ def change_volume():
             if not vol.stage(missing_checksum_is_error):
                 return False
 
-        # when not downloading, cleanup local cache
-        if env.tar_subcommand != '--download':
+        if env.tar_subcommand == '--download':
+            # after download, do not call cleanup_cache()
+            # but do lock the local cache dir
+            if vol is not None:
+                vol.lock_previous_cache()
+        else:
             # on success, cleanup local cache
             vol = arch.volume_bynumber(env.tar_volume - 1)
             if vol is not None:
@@ -119,6 +127,8 @@ def change_volume():
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
         if vol is not None:
+            vol.unlock_directory()
+
             if not vol.stage():
                 return False
 
@@ -130,10 +140,7 @@ def change_volume():
                 if not vol.recreate_chksum():
                     return False
 
-        # cleanup local cache
-        vol = arch.volume_bynumber(env.tar_volume - 1)
-        if vol is not None:
-            vol.cleanup_cache()
+            vol.lock_previous_directory()
 
     else:
         fatal('invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)

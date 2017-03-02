@@ -337,6 +337,13 @@ Supported checksum algorithms are:''' %
             else:
                 remote.init_cmd_rcp(conf.cmd_rcp)
 
+            # check that rsh to remote address is working
+            if not remote.test_rsh(self.remote):
+                return False
+
+        # 'propagate' variables
+        conf.remote = self.remote
+        conf.archive_dir = self.archive_dir
         return True
 
     def check_args(self, args):
@@ -465,12 +472,8 @@ def main():
         if not conf.putenv():
             sys.exit(-1)
 
-        # make archive object from command-line arguments
-        arch = Archive(conf, args.archive_dir, args.remote)
-
-        # check that rsh to remote address is working
-        if not remote.test_rsh(args.remote):
-            sys.exit(-1)
+        # make archive object
+        arch = Archive(conf)
 
         # do action
         if args.tar_subcommand == '-c':

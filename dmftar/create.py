@@ -179,6 +179,11 @@ def create_final_volume(arch):
                                         err.strerror))
         return False
 
+#   this cleanup is run by the final volume-changer
+#    vol.cleanup_cache()
+    vol.cleanup_cachedir()
+    vol.lock_directory()
+
     return ret == 0
 
 # EOB

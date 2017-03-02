@@ -64,6 +64,11 @@ def download(arch):
 
         volnum += 1
 
+    # after download, do not call cleanup_cache()
+    # but do lock the local cache dir
+    if vol is not None:
+        vol.lock_cache()
+
     return True
 
 # EOB

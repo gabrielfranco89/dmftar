@@ -87,6 +87,7 @@ def extract(arch, patterns=None):
     # cleanup cache of final volume
     vol = arch.volume_bynumber(arch.num_volumes)
     vol.cleanup_cache()
+    vol.cleanup_cachedir()
 
     return ret == 0
 
