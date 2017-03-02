@@ -180,6 +180,7 @@ class RemoteVolume(Volume):
 
         if self.archive.config.keep_cache:
             debug('keep-cache, not deleting %s' % filename)
+            self.lock_previous_cache()
             return
 
         debug('cleanup cache: deleting %s' % filename)
@@ -226,6 +227,7 @@ class RemoteVolume(Volume):
 
         if self.archive.config.keep_cache:
             debug('keep-cache, not removing %s' % toplevel)
+            self.lock_cache()
             return
 
         # try cleanup directory
@@ -264,5 +266,27 @@ class RemoteVolume(Volume):
         _, ok = remote.command(self.archive.remote, 'unlock %s' % path)
         if not ok:
             warning('failed to set write access on directory %s' % path)
+
+    def lock_previous_cache(self):
+        '''lock the previous volume cache dir'''
+
+        # locking a cache dir is the same as
+        # locking the local dir
+        # so create a local Volume object and
+        # call lock_previous_directory()
+        local_vol = Volume(self.archive)
+        local_vol.number = self.number
+        local_vol.lock_previous_directory()
+
+    def lock_cache(self):
+        '''lock the volume cache dir'''
+
+        # locking a cache dir is the same as
+        # locking the local dir
+        # so create a local Volume object and
+        # call lock_directory()
+        local_vol = Volume(self.archive)
+        local_vol.number = self.number
+        local_vol.lock_directory()
 
 # EOB
