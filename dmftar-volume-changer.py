@@ -112,8 +112,12 @@ def change_volume():
             if not vol.stage(missing_checksum_is_error):
                 return False
 
-        # when not downloading, cleanup local cache
-        if env.tar_subcommand != '--download':
+        if env.tar_subcommand == '--download':
+            # after download, do not call cleanup_cache()
+            # but do lock the local cache dir
+            if vol is not None:
+                vol.lock_previous_cache()
+        else:
             # on success, cleanup local cache
             vol = arch.volume_bynumber(env.tar_volume - 1)
             if vol is not None:
