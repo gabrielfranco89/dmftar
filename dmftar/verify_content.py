@@ -161,7 +161,7 @@ def verify_content(arch):
                             dirlevel -= 1
                         curr_set = dirstack[-1]
 
-                    debug('<%d> %s  %s' % (dirlevel, str(entry), entry.path))
+#                    debug('<%d> %s  %s' % (dirlevel, str(entry), entry.path))
 
                     curr_set.add(entry)
 
@@ -196,8 +196,11 @@ def compare_toplevel(idx_set):
     assert len(idx_set) > 0
 
     # get (any) first entry
+    entry = None
     for entry in idx_set:
         break
+
+    assert entry is not None
 
     toplevel = entry.path.split(os.sep)[0]
     debug('checking toplevel: %s' % toplevel)
@@ -216,18 +219,14 @@ def compare_directory(idx_set):
     assert len(idx_set) > 0
 
     errs = 0
-    idx_names = set([])
-
-    for entry in idx_set:
-        if not os.path.exists(entry.path):
-            error('%s: No such file or directory' % entry.path)
-            errs += 1
-        else:
-            idx_names.add(entry.name)
+    idx_names = set([x.name for x in idx_set])
 
     # get (any) first entry
+    entry = None
     for entry in idx_set:
         break
+
+    assert entry is not None
 
     path = os.path.dirname(entry.path)
     if not path:
@@ -243,6 +242,11 @@ def compare_directory(idx_set):
             if name not in idx_names:
                 error('%s: not present in archive' % os.path.join(path, name))
                 errs += 1
+
+    for entry in idx_set:
+        if not os.path.exists(entry.path):
+            error('%s: No such file or directory' % entry.path)
+            errs += 1
 
     return errs
 
