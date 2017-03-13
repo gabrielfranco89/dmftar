@@ -27,7 +27,7 @@ class IndexEntry(object):
         self.mode = '-rw-r--r--'
         self.owner = 'root'
         self.group = 'wheel'
-        self.size = '1235678'
+        self.size = 0
         self.date = '1970-01-01'
         self.mtime = '00:00'
         self.path = 'path/name'
@@ -57,7 +57,7 @@ class IndexEntry(object):
             self.mode = d['mode']
             self.owner = d['owner']
             self.group = d['group']
-            self.size = d['size']
+            self.size = int(d['size'])
             self.date = d['date']
             self.mtime = d['mtime']
             self.path = d['path']
@@ -250,8 +250,10 @@ def compare_directory(idx_set):
             error('%s: %s' % (entry.path, err.strerror))
             errs += 1
         else:
-            # TODO check statbuf
-            pass
+            # check statbuf
+            if not entry.isdir() and entry.size != statbuf.st_size:
+                error('%s: size mismatch' % entry.path)
+                errs += 1
 
     return errs
 
