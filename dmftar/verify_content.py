@@ -7,6 +7,7 @@
 
 import os
 import re
+import time
 
 from dmftar.stdio import error, debug
 
@@ -28,8 +29,7 @@ class IndexEntry(object):
         self.owner = 'root'
         self.group = 'wheel'
         self.size = 0
-        self.date = '1970-01-01'
-        self.mtime = '00:00'
+        self.mtime = None
         self.path = 'path/name'
 
         # redundant info, but nice to have
@@ -58,8 +58,8 @@ class IndexEntry(object):
             self.owner = d['owner']
             self.group = d['group']
             self.size = int(d['size'])
-            self.date = d['date']
-            self.mtime = d['mtime']
+            datetime_str = '%s %s' % (d['date'], d['mtime'])
+            self.mtime = time.strptime(datetime_str, '%Y-%m-%d %H:%M')
             self.path = d['path']
         except KeyError:
             raise ValueError('bug: unknown key for regex match')
@@ -251,9 +251,19 @@ def compare_directory(idx_set):
             errs += 1
         else:
             # check statbuf
-            if not entry.isdir() and entry.size != statbuf.st_size:
-                error('%s: size mismatch' % entry.path)
-                errs += 1
+            if not entry.isdir():
+                if entry.size != statbuf.st_size:
+                    error('%s: size mismatch' % entry.path)
+                    errs += 1
+                else:
+                    # look at mtime difference
+                    # tar index does not display seconds ...
+                    # so, one minute resolution
+                    mtime = int(time.mktime(entry.mtime))
+                    delta = statbuf.st_mtime - mtime
+                    if delta >= 60:
+                        error('%s: file is newer' % entry.path)
+                        errs += 1
 
     return errs
 
