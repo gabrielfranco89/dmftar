@@ -107,6 +107,7 @@ def verify_content(arch):
     curr_set = set([])
     dirstack = [curr_set,]
     dirlevel = 1
+    first = True
 
     volnum = 1
     while volnum <= arch.num_volumes:
@@ -150,6 +151,12 @@ def verify_content(arch):
                         # leave directory
                         while entry_level < dirlevel:
                             curr_set = dirstack.pop()
+
+                            if first:
+                                if not compare_toplevel(curr_set):
+                                    return False
+                                first = False
+
                             errs += compare_directory(curr_set)
                             dirlevel -= 1
                         curr_set = dirstack[-1]
@@ -166,12 +173,39 @@ def verify_content(arch):
 
     # it is possible there are still dirs on the stack
     # process them, too
+    first = True
     while dirstack:
         curr_set = dirstack.pop()
+
+        if first:
+            if not compare_toplevel(curr_set):
+                return False
+            first = False
+
         errs += compare_directory(curr_set)
 
     # return True on success
     return errs == 0
+
+
+def compare_toplevel(idx_set):
+    '''see if the toplevel dir exists in the filesystem
+    Returns True on success
+    '''
+
+    assert len(idx_set) > 0
+
+    # get (any) first entry
+    for entry in idx_set:
+        break
+
+    toplevel = entry.path.split(os.sep)[0]
+    debug('checking toplevel: %s' % toplevel)
+    if not os.path.exists(toplevel):
+        error('%s: No such directory' % toplevel)
+        return False
+
+    return True
 
 
 def compare_directory(idx_set):
@@ -191,7 +225,7 @@ def compare_directory(idx_set):
         else:
             idx_names.add(entry.name)
 
-    # get (a) first entry
+    # get (any) first entry
     for entry in idx_set:
         break
 
