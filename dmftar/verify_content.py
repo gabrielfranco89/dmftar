@@ -7,6 +7,7 @@
 
 import os
 import re
+import stat
 import time
 
 from dmftar.stdio import error, debug
@@ -16,6 +17,9 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
                            r'(?P<owner>\w+)\/(?P<group>\w+)\s+'
                            r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
                            r'(?P<mtime>\d+\:\d+)\s+(?P<path>.+)$')
+
+# cache maps file mode -> permission bits string
+MODE_CACHE = {}
 
 
 class IndexEntry(object):
@@ -135,7 +139,7 @@ def verify_content(arch):
                         error('%s:%d: %s' % (index_filename, lineno, err))
                         errs += 1
                         continue
-                    
+
                     entry_level = len(entry.path.split(os.sep))
                     if entry_level == dirlevel:
                         pass
@@ -161,7 +165,7 @@ def verify_content(arch):
                             dirlevel -= 1
                         curr_set = dirstack[-1]
 
-#                    debug('<%d> %s  %s' % (dirlevel, str(entry), entry.path))
+                    debug('<%d> %s  %s' % (dirlevel, str(entry), entry.path))
 
                     curr_set.add(entry)
 
@@ -244,27 +248,139 @@ def compare_directory(idx_set):
                 errs += 1
 
     for entry in idx_set:
-        try:
-            statbuf = os.lstat(entry.path)
-        except OSError as err:
-            error('%s: %s' % (entry.path, err.strerror))
+        if not compare_entry(entry):
             errs += 1
-        else:
-            # check statbuf
-            if not entry.isdir():
-                if entry.size != statbuf.st_size:
-                    error('%s: size mismatch' % entry.path)
-                    errs += 1
-                else:
-                    # look at mtime difference
-                    # tar index does not display seconds ...
-                    # so, one minute resolution
-                    mtime = int(time.mktime(entry.mtime))
-                    delta = statbuf.st_mtime - mtime
-                    if delta >= 60:
-                        error('%s: file is newer' % entry.path)
-                        errs += 1
 
     return errs
+
+
+def compare_entry(entry):
+    '''check an IndexEntry instance against filesystem
+    Returns True if OK
+    '''
+
+    try:
+        statbuf = os.lstat(entry.path)
+    except OSError as err:
+        error('%s: %s' % (entry.path, err.strerror))
+        return False
+
+    # check statbuf
+    if not entry.isdir():
+        if entry.size != statbuf.st_size:
+            error('%s: size mismatch' % entry.path)
+            return False
+
+        # look at mtime difference
+        # tar index does not display seconds ...
+        # so, one minute resolution
+        mtime = int(time.mktime(entry.mtime))
+        delta = statbuf.st_mtime - mtime
+        if delta >= 60:
+            error('%s: file is newer' % entry.path)
+            return False
+
+    mode = print_mode(statbuf.st_mode)
+    debug('%s  vs.  %s  %s' % (mode, entry.mode, entry.path))
+    if mode != entry.mode:
+        error('%s: mode is different' % entry.path)
+        return False
+
+    return True
+
+
+def print_mode(st_mode):
+    '''Returns st_mode as a string of mode bits'''
+
+    if stat.S_ISREG(st_mode):
+        typebit = '-'
+    elif stat.S_ISDIR(st_mode):
+        typebit = 'd'
+    elif stat.S_ISLNK(st_mode):
+        typebit = 'l'
+    elif stat.S_ISCHR(st_mode):
+        typebit = 'c'
+    elif stat.S_ISBLK(st_mode):
+        typebit = 'b'
+    elif stat.S_ISFIFO(st_mode):
+        typebit = 'p'
+    elif stat.S_ISSOCK(st_mode):
+        typebit = 's'
+    else:
+        typebit = '-'
+
+    mode = stat.S_IMODE(st_mode)
+    if mode in MODE_CACHE:
+        return typebit + MODE_CACHE[mode]
+
+    # spell out all the bits
+    bits = ''
+
+    # owner
+    if mode & 0400 == 0400:
+        bits += 'r'
+    else:
+        bits += '-'
+
+    if mode & 0200 == 0200:
+        bits += 'w'
+    else:
+        bits += '-'
+
+    if mode & stat.S_ISUID == stat.S_ISUID:
+        if mode & stat.S_IXUSR == stat.S_IXUSR:
+            bits += 's'
+        else:
+            bits += 'S'
+    elif mode & stat.S_IXUSR == stat.S_IXUSR:
+        bits += 'x'
+    else:
+        bits += '-'
+
+    # group
+    if mode & 040 == 040:
+        bits += 'r'
+    else:
+        bits += '-'
+
+    if mode & 020 == 020:
+        bits += 'w'
+    else:
+        bits += '-'
+
+    if mode & stat.S_ISGID == stat.S_ISGID:
+        if mode & stat.S_IXGRP == stat.S_IXGRP:
+            bits += 's'
+        else:
+            bits += 'S'
+    elif mode & stat.S_IXGRP == stat.S_IXGRP:
+        bits += 'x'
+    else:
+        bits += '-'
+
+    # other
+    if mode & 4 == 4:
+        bits += 'r'
+    else:
+        bits += '-'
+
+    if mode & 2 == 2:
+        bits += 'w'
+    else:
+        bits += '-'
+
+    if mode & stat.S_ISVTX == stat.S_ISVTX:
+        if mode & stat.S_IXOTH == stat.S_IXOTH:
+            bits += 't'
+        else:
+            bits += 'T'
+    elif mode & stat.S_IXOTH == stat.S_IXOTH:
+        bits += 'x'
+    else:
+        bits += '-'
+
+    MODE_CACHE[mode] = bits
+    return typebit + bits
+
 
 # EOB
