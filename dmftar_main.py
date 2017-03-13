@@ -23,7 +23,7 @@ import os
 import sys
 import getopt
 
-from dmftar import bytesize, remote, interactive
+from dmftar import bytesize, remote, verify_content, interactive
 from dmftar.stdio import warning, error, debug, fatal
 from dmftar.archive import Archive
 from dmftar.checksum import Checksum
@@ -37,7 +37,6 @@ PROG = dmftar.stdio.PROG
 
 VERSION = '1.1'
 
-# TODO add option --verify-content : match index vs. directory content
 
 class Args(object):
     '''represents program arguments'''
@@ -73,6 +72,7 @@ or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
   -x, --extract            Extract archive
   -d, --download           Download archive
   -V, --verify             Verify volume checksums
+      --verify-content     Compare archive index with directory entries
   -i, --interactive        Interactively browse and extract local archive
       --regen-index        Re-create the index files
       --regen-checksum     Re-create volume checksums
@@ -117,7 +117,8 @@ Supported checksum algorithms are:''' %
         try:
             opts, args = getopt.getopt(sys.argv[1:], 'hctxdVif:L:o:vq',
                                        ['help', 'create', 'list', 'extract',
-                                        'download', 'verify', 'interactive',
+                                        'download', 'verify',
+                                        'verify-content', 'interactive',
                                         'regen-index', 'regen-checksum',
                                         'archive=', 'force-local',
                                         'tape-length=', 'options=', 'tar=',
@@ -205,6 +206,14 @@ Supported checksum algorithms are:''' %
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--verify'
                 elif self.tar_subcommand != '--verify':
+                    print ("%s: options '%s' and '%s' can not be combined" %
+                           (PROG, opt, self.tar_subcommand))
+                    return False
+
+            elif opt == '--verify-content':
+                if self.tar_subcommand is None:
+                    self.tar_subcommand = '--verify-content'
+                elif self.tar_subcommand != '--verify-content':
                     print ("%s: options '%s' and '%s' can not be combined" %
                            (PROG, opt, self.tar_subcommand))
                     return False
@@ -300,7 +309,8 @@ Supported checksum algorithms are:''' %
         # check that an action was given
         if self.tar_subcommand is None:
             print ('%s: you must select --create, --list, --extract, '
-                   '--download, or --verify' % PROG)
+                   '--download, ' % PROG)
+            print '--verify, --verify-content, or --interactive'
             return False
 
         if self.archive_dir is None:
@@ -354,6 +364,7 @@ Supported checksum algorithms are:''' %
         # args is only meaningful for --create and --extract (for now)
         if len(args) > 0 and self.tar_subcommand in ('-t', '--download',
                                                      '--verify',
+                                                     '--verify-content',
                                                      '--interactive',
                                                      '--regen'):
             error('too many command-line arguments given')
@@ -489,6 +500,8 @@ def main():
             if success:
                 print 'OK'
             #else: error message already printed
+        elif args.tar_subcommand == '--verify-content':
+            success = verify_content.verify_content(arch)
         elif args.tar_subcommand == '--interactive':
             success = interactive.shell(arch)
         elif args.tar_subcommand == '--regen':
