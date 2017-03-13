@@ -244,9 +244,14 @@ def compare_directory(idx_set):
                 errs += 1
 
     for entry in idx_set:
-        if not os.path.exists(entry.path):
-            error('%s: No such file or directory' % entry.path)
+        try:
+            statbuf = os.lstat(entry.path)
+        except OSError as err:
+            error('%s: %s' % (entry.path, err.strerror))
             errs += 1
+        else:
+            # TODO check statbuf
+            pass
 
     return errs
 
