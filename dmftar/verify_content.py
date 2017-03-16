@@ -10,7 +10,7 @@ import re
 import stat
 import time
 
-from dmftar.stdio import error, debug
+from dmftar.stdio import error, warning, debug
 
 # regex for parsing tar index line
 REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
@@ -277,13 +277,13 @@ def compare_entry(entry):
         mtime = int(time.mktime(entry.mtime))
         delta = statbuf.st_mtime - mtime
         if delta >= 60:
-            error('%s: file is newer' % entry.path)
+            warning('%s: file is newer' % entry.path)
             return False
 
     mode = print_mode(statbuf.st_mode)
     debug('%s  vs.  %s  %s' % (mode, entry.mode, entry.path))
     if mode != entry.mode:
-        error('%s: mode is different' % entry.path)
+        warning('%s: mode is different' % entry.path)
         return False
 
     return True
