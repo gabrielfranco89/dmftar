@@ -38,7 +38,7 @@ def warning(msg):
     '''print warning message'''
 
     if not QUIET:
-        stderr('warning: ' + msg)
+        stderr(PROG + ': warning: ' + msg)
 
 
 def error(msg):
