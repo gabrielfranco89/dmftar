@@ -10,7 +10,7 @@ import re
 import stat
 import time
 
-from dmftar.stdio import error, warning, debug
+from dmftar.stdio import error, warning, stdout, debug
 
 # regex for parsing tar index line
 REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
@@ -106,6 +106,8 @@ def verify_content(arch):
         error('can not work with remote volumes, sorry')
         return False
 
+    verbose = arch.config.verbose
+
     errs = 0
 
     curr_set = set([])
@@ -165,7 +167,7 @@ def verify_content(arch):
                         # leave directory
                         while entry_level < dirlevel:
                             curr_set = dirstack.pop()
-                            errs += compare_directory(curr_set)
+                            errs += compare_directory(curr_set, verbose)
                             dirlevel -= 1
                         curr_set = dirstack[-1]
 
@@ -183,13 +185,16 @@ def verify_content(arch):
     # process them, too
     while dirstack:
         curr_set = dirstack.pop()
-        errs += compare_directory(curr_set)
+        errs += compare_directory(curr_set, verbose)
+
+    if not errs:
+        stdout('Ok')
 
     # return True on success
     return errs == 0
 
 
-def compare_directory(idx_set):
+def compare_directory(idx_set, verbose=False):
     '''compare directory content with set of IndexEntry instances
     Returns 0 if no issues found
     '''
@@ -210,6 +215,9 @@ def compare_directory(idx_set):
     path = os.path.dirname(entry.path)
     if not path:
         return errs
+
+    if verbose:
+        stdout('verifying %s/' % path)
 
     try:
         files = os.listdir(path)
