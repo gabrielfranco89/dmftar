@@ -70,7 +70,7 @@ or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
   -c, --create             Create a new archive
   -t, --list               List archive contents
   -x, --extract            Extract archive
-  -d, --download           Download archive
+  -d, --download           Download remote archive
   -V, --verify             Verify volume checksums
       --verify-content     Compare archive index with directory entries
   -i, --interactive        Interactively browse and extract local archive
