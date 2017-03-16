@@ -20,6 +20,19 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
                            r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
                            r'(?P<mtime>\d+\:\d+)\s+(?P<path>.+)$')
 
+# constant lookup maps for parsing permission bit strings
+MODE_MAP_TYPE = {'-': stat.S_IFREG, 'd': stat.S_IFDIR, 'c': stat.S_IFCHR,
+                 'b': stat.S_IFBLK, 'p': stat.S_IFIFO, 's': stat.S_IFSOCK}
+
+MODE_MAP_OWNER = {'-': 0, 'r': 0400, 'w': 0200, 'x': 0100,
+                  's': 0100 | stat.S_ISUID, 'S': stat.S_ISUID}
+
+MODE_MAP_GROUP = {'-': 0, 'r': 040, 'w': 020, 'x': 010,
+                  's': 010 | stat.S_ISGID, 'S': stat.S_ISGID}
+
+MODE_MAP_OTHER = {'-': 0, 'r': 4, 'w': 2, 'x': 1,
+                  't': 1 | stat.S_ISVTX, 'T': stat.S_ISVTX}
+
 # cache maps file mode -> permission bits string
 MODE_CACHE = {}
 # caches for uid/gid -> owner/group
@@ -77,11 +90,6 @@ class IndexEntry(object):
         if self.mode[0] == 'd' and self.path[-1] == '/':
             # strip trailing slash
             self.path = self.path[:-1]
-
-        if self.mode[0] == 'h':
-            # GNU tar may set a 'h' bit for hardlinks
-            # treat as regular file
-            self.mode = '-' + self.mode[1:]
 
         assert self.path
 
@@ -258,8 +266,22 @@ def compare_entry(entry):
         error('%s: %s' % (entry.path, err.strerror))
         return False
 
-    # check statbuf
-    if not entry.isdir():
+    # check statbuf differences
+    # first check file type
+    try:
+        mode = parse_mode(entry.mode)
+    except IndexError:
+        error("%s: invalid mode '%s' in index" % (entry.path, entry.mode))
+        return False
+
+    # ifmt is the file type
+    ifmt = stat.S_IFMT(mode)
+    s_ifmt = stat.S_IFMT(statbuf.st_mode)
+    if ifmt != s_ifmt:
+        error('%s: file type has changed' % entry.path)
+        return False
+
+    if not stat.S_ISDIR(mode):
         if entry.size != statbuf.st_size:
             if statbuf.st_size > entry.size:
                 error('%s: size mismatch: file is larger' % entry.path)
@@ -275,11 +297,11 @@ def compare_entry(entry):
         if delta >= 60:
             warning('%s: file is newer' % entry.path)
 
-    mode = print_mode(statbuf.st_mode)
-#    debug('%s  vs.  %s  %s' % (mode, entry.mode, entry.path))
-    if mode != entry.mode:
-        warning('%s: mode has changed from %s to %s' %
-                (entry.path, entry.mode, mode))
+    imode = stat.S_IMODE(mode)
+    s_imode = stat.S_IMODE(statbuf.st_mode)
+    if imode != s_imode:
+        warning('%s: mode has changed from %04o to %04o' %
+                (entry.path, imode, s_imode))
 
     owner = owner_for_uid(statbuf.st_uid)
     if owner != entry.owner:
@@ -294,98 +316,49 @@ def compare_entry(entry):
     return True
 
 
-def print_mode(st_mode):
-    '''Returns st_mode as a string of mode bits'''
+def parse_mode(mode_bits):
+    '''Parse the mode_bits string
+    Returns the numeric mode as integer value
+    May raise IndexError on invalid mode_bits string
+    '''
 
-    if stat.S_ISREG(st_mode):
-        typebit = '-'
-    elif stat.S_ISDIR(st_mode):
-        typebit = 'd'
-    elif stat.S_ISLNK(st_mode):
-        typebit = 'l'
-    elif stat.S_ISCHR(st_mode):
-        typebit = 'c'
-    elif stat.S_ISBLK(st_mode):
-        typebit = 'b'
-    elif stat.S_ISFIFO(st_mode):
-        typebit = 'p'
-    elif stat.S_ISSOCK(st_mode):
-        typebit = 's'
-    else:
-        typebit = '-'
+    mode = 0
 
-    mode = stat.S_IMODE(st_mode)
-    if mode in MODE_CACHE:
-        return typebit + MODE_CACHE[mode]
+    try:
+        mode = MODE_MAP_TYPE[mode_bits[0]]
+    except KeyError:
+        # GNU tar put a weird bit in there;
+        # treat as regular file
+        mode = stat.S_IFREG
 
-    # spell out all the bits
-    bits = ''
+    try:
+        mode |= MODE_MAP_OWNER[mode_bits[1]]
+        mode |= MODE_MAP_OWNER[mode_bits[2]]
+        mode |= MODE_MAP_OWNER[mode_bits[3]]
+    except KeyError:
+        # GNU tar put a weird bit in there;
+        # ignore
+        pass
 
-    # owner
-    if mode & 0400 == 0400:
-        bits += 'r'
-    else:
-        bits += '-'
+    try:
+        mode |= MODE_MAP_GROUP[mode_bits[4]]
+        mode |= MODE_MAP_GROUP[mode_bits[5]]
+        mode |= MODE_MAP_GROUP[mode_bits[6]]
+    except KeyError:
+        # GNU tar put a weird bit in there;
+        # ignore
+        pass
 
-    if mode & 0200 == 0200:
-        bits += 'w'
-    else:
-        bits += '-'
+    try:
+        mode |= MODE_MAP_OTHER[mode_bits[7]]
+        mode |= MODE_MAP_OTHER[mode_bits[8]]
+        mode |= MODE_MAP_OTHER[mode_bits[9]]
+    except KeyError:
+        # GNU tar put a weird bit in there;
+        # ignore
+        pass
 
-    if mode & stat.S_ISUID == stat.S_ISUID:
-        if mode & stat.S_IXUSR == stat.S_IXUSR:
-            bits += 's'
-        else:
-            bits += 'S'
-    elif mode & stat.S_IXUSR == stat.S_IXUSR:
-        bits += 'x'
-    else:
-        bits += '-'
-
-    # group
-    if mode & 040 == 040:
-        bits += 'r'
-    else:
-        bits += '-'
-
-    if mode & 020 == 020:
-        bits += 'w'
-    else:
-        bits += '-'
-
-    if mode & stat.S_ISGID == stat.S_ISGID:
-        if mode & stat.S_IXGRP == stat.S_IXGRP:
-            bits += 's'
-        else:
-            bits += 'S'
-    elif mode & stat.S_IXGRP == stat.S_IXGRP:
-        bits += 'x'
-    else:
-        bits += '-'
-
-    # other
-    if mode & 4 == 4:
-        bits += 'r'
-    else:
-        bits += '-'
-
-    if mode & 2 == 2:
-        bits += 'w'
-    else:
-        bits += '-'
-
-    if mode & stat.S_ISVTX == stat.S_ISVTX:
-        if mode & stat.S_IXOTH == stat.S_IXOTH:
-            bits += 't'
-        else:
-            bits += 'T'
-    elif mode & stat.S_IXOTH == stat.S_IXOTH:
-        bits += 'x'
-    else:
-        bits += '-'
-
-    MODE_CACHE[mode] = bits
-    return typebit + bits
+    return mode
 
 
 def owner_for_uid(uid):
