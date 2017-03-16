@@ -9,6 +9,8 @@ import os
 import re
 import stat
 import time
+import pwd
+import grp
 
 from dmftar.stdio import error, warning, stdout, debug
 
@@ -20,6 +22,9 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
 
 # cache maps file mode -> permission bits string
 MODE_CACHE = {}
+# caches for uid/gid -> owner/group
+UID_CACHE = {}
+GID_CACHE = {}
 
 
 class IndexEntry(object):
@@ -72,6 +77,11 @@ class IndexEntry(object):
         if self.mode[0] == 'd' and self.path[-1] == '/':
             # strip trailing slash
             self.path = self.path[:-1]
+
+        if self.mode[0] == 'h':
+            # GNU tar may set a 'h' bit for hardlinks
+            # treat as regular file
+            self.mode = '-' + self.mode[1:]
 
         assert self.path
 
@@ -251,7 +261,10 @@ def compare_entry(entry):
     # check statbuf
     if not entry.isdir():
         if entry.size != statbuf.st_size:
-            error('%s: size mismatch' % entry.path)
+            if statbuf.st_size > entry.size:
+                error('%s: size mismatch: file is larger' % entry.path)
+            else:
+                error('%s: size mismatch: file is smaller' % entry.path)
             return False
 
         # look at mtime difference
@@ -261,13 +274,22 @@ def compare_entry(entry):
         delta = statbuf.st_mtime - mtime
         if delta >= 60:
             warning('%s: file is newer' % entry.path)
-            return True
 
     mode = print_mode(statbuf.st_mode)
 #    debug('%s  vs.  %s  %s' % (mode, entry.mode, entry.path))
     if mode != entry.mode:
-        warning('%s: mode has changed' % entry.path)
-        return True
+        warning('%s: mode has changed from %s to %s' %
+                (entry.path, entry.mode, mode))
+
+    owner = owner_for_uid(statbuf.st_uid)
+    if owner != entry.owner:
+        warning('%s: owner has changed from %s to %s' %
+                (entry.path, entry.owner, owner))
+
+    group = group_for_gid(statbuf.st_gid)
+    if group != entry.group:
+        warning('%s: group has changed from %s to %s' %
+                (entry.path, entry.group, group))
 
     return True
 
@@ -364,6 +386,38 @@ def print_mode(st_mode):
 
     MODE_CACHE[mode] = bits
     return typebit + bits
+
+
+def owner_for_uid(uid):
+    '''Returns owner (string) for numeric uid'''
+
+    if uid in UID_CACHE:
+        return UID_CACHE[uid]
+
+    try:
+        entry = pwd.getpwuid(uid)
+        owner = entry.pw_name
+    except KeyError:
+        owner = '%u' % uid
+
+    UID_CACHE[uid] = owner
+    return owner
+
+
+def group_for_gid(gid):
+    '''Returns group (string) for numeric gid'''
+
+    if gid in GID_CACHE:
+        return GID_CACHE[gid]
+
+    try:
+        entry = grp.getgrgid(gid)
+        group = entry.gr_name
+    except KeyError:
+        group = '%u' % gid
+
+    GID_CACHE[gid] = group
+    return group
 
 
 # EOB
