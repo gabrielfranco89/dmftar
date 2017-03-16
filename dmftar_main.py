@@ -157,7 +157,7 @@ Supported checksum algorithms are:''' %
 
             elif opt == '--version':
                 print '%s version %s' % (PROG, VERSION)
-                print 'Copyright 2014 SURFsara'
+                print 'Copyright 2014-2017 SURFsara'
                 sys.exit(0)
 
         # load the config file
