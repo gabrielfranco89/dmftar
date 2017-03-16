@@ -140,6 +140,16 @@ def verify_content(arch):
                         errs += 1
                         continue
 
+                    if first and entry.isdir():
+                        first = False
+                        # the toplevel is a special case;
+                        # stop altogether if it doesn't exist
+                        # in the filesystem
+                        if not compare_entry(entry):
+                            return False
+
+                        continue
+
                     entry_level = len(entry.path.split(os.sep))
                     if entry_level == dirlevel:
                         pass
@@ -155,17 +165,11 @@ def verify_content(arch):
                         # leave directory
                         while entry_level < dirlevel:
                             curr_set = dirstack.pop()
-
-                            if first:
-                                if not compare_toplevel(curr_set):
-                                    return False
-                                first = False
-
                             errs += compare_directory(curr_set)
                             dirlevel -= 1
                         curr_set = dirstack[-1]
 
-                    debug('<%d> %s  %s' % (dirlevel, str(entry), entry.path))
+#                    debug('<%d> %s  %s' % (dirlevel, str(entry), entry.path))
 
                     curr_set.add(entry)
 
@@ -177,42 +181,12 @@ def verify_content(arch):
 
     # it is possible there are still dirs on the stack
     # process them, too
-    first = True
     while dirstack:
         curr_set = dirstack.pop()
-
-        if first:
-            if not compare_toplevel(curr_set):
-                return False
-            first = False
-
         errs += compare_directory(curr_set)
 
     # return True on success
     return errs == 0
-
-
-def compare_toplevel(idx_set):
-    '''see if the toplevel dir exists in the filesystem
-    Returns True on success
-    '''
-
-    assert len(idx_set) > 0
-
-    # get (any) first entry
-    entry = None
-    for entry in idx_set:
-        break
-
-    assert entry is not None
-
-    toplevel = entry.path.split(os.sep)[0]
-    debug('checking toplevel: %s' % toplevel)
-    if not os.path.exists(toplevel):
-        error('%s: No such directory' % toplevel)
-        return False
-
-    return True
 
 
 def compare_directory(idx_set):
@@ -220,7 +194,8 @@ def compare_directory(idx_set):
     Returns 0 if no issues found
     '''
 
-    assert len(idx_set) > 0
+    if not idx_set:
+        return 0
 
     errs = 0
     idx_names = set([x.name for x in idx_set])
@@ -256,7 +231,7 @@ def compare_directory(idx_set):
 
 def compare_entry(entry):
     '''check an IndexEntry instance against filesystem
-    Returns True if OK
+    Returns True if OK (but mind that it may report a warning)
     '''
 
     try:
@@ -278,13 +253,13 @@ def compare_entry(entry):
         delta = statbuf.st_mtime - mtime
         if delta >= 60:
             warning('%s: file is newer' % entry.path)
-            return False
+            return True
 
     mode = print_mode(statbuf.st_mode)
-    debug('%s  vs.  %s  %s' % (mode, entry.mode, entry.path))
+#    debug('%s  vs.  %s  %s' % (mode, entry.mode, entry.path))
     if mode != entry.mode:
-        warning('%s: mode is different' % entry.path)
-        return False
+        warning('%s: mode has changed' % entry.path)
+        return True
 
     return True
 
