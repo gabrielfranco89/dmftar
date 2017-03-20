@@ -62,7 +62,7 @@ or:    %s -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
 or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
 or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
 
-    def usage(self):
+    def usage(self, conf):
         '''display usage information'''
 
         self.short_usage()
@@ -95,9 +95,8 @@ options:
       --version            Display version number and exit
 
 Supported checksum algorithms are:''' %
-               (bytesize.sprint(Config.DEFAULT_VOLUME_SIZE),
-                Config.DEFAULT_TAR_BINARY, Config.DEFAULT_ALGORITHM,
-                Config.DEFAULT_CONFIG))
+               (bytesize.sprint(conf.volume_size), conf.tar_binary,
+                conf.algorithm, Config.DEFAULT_CONFIG))
 
         # print list of supported checksumming algorithms
         print ' ',
@@ -111,7 +110,7 @@ Supported checksum algorithms are:''' %
         '''
 
         if len(sys.argv) <= 1:
-            self.usage()
+            self.usage(conf)
             sys.exit(1)
 
         try:
@@ -137,7 +136,7 @@ Supported checksum algorithms are:''' %
         # or change the config file
         for opt, optarg in opts:
             if opt in ('-h', '--help'):
-                self.usage()
+                self.usage(conf)
                 sys.exit(1)
 
             elif opt == '--conf':
