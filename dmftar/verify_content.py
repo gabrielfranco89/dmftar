@@ -303,7 +303,9 @@ def compare_entry(entry):
 
     # if !dir and do not follow symlinks
     if stat.S_ISLNK(mode) or not stat.S_ISDIR(mode):
-        if entry.size != statbuf.st_size:
+        # check size, but do not check for symlinks because
+        # GNU tar index will always report size == 0 for symlinks
+        if not stat.S_ISLNK(mode) and entry.size != statbuf.st_size:
             if statbuf.st_size > entry.size:
                 error('%s: size mismatch: file is larger' % entry.path)
             else:
