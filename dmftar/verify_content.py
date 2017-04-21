@@ -21,8 +21,9 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
                            r'(?P<mtime>\d+\:\d+)\s+(?P<path>.+)$')
 
 # constant lookup maps for parsing permission bit strings
-MODE_MAP_TYPE = {'-': stat.S_IFREG, 'd': stat.S_IFDIR, 'c': stat.S_IFCHR,
-                 'b': stat.S_IFBLK, 'p': stat.S_IFIFO, 's': stat.S_IFSOCK}
+MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
+                 'c': stat.S_IFCHR, 'b': stat.S_IFBLK, 'p': stat.S_IFIFO,
+                 's': stat.S_IFSOCK}
 
 MODE_MAP_OWNER = {'-': 0, 'r': 0400, 'w': 0200, 'x': 0100,
                   's': 0100 | stat.S_ISUID, 'S': stat.S_ISUID}
@@ -53,6 +54,7 @@ class IndexEntry(object):
         self.size = 0
         self.mtime = None
         self.path = 'path/name'
+        self.linkdest = None    # only for symlinks
 
         # redundant info, but nice to have
         self.name = 'name'
@@ -87,16 +89,34 @@ class IndexEntry(object):
             raise ValueError('bug: unknown key for regex match')
 
         assert self.path
-        if self.mode[0] == 'd' and self.path[-1] == '/':
+        if self.mode[0] == 'l':
+            # symbolic link
+            # Note that symlinks are treated as regular file entries;
+            # symlinks to directories do not have S_IFDIR set
+            # and thus are treated as 'do not follow symlinks'
+            try:
+                self.path, self.linkdest = self.path.split(' -> ')
+            except ValueError:
+                # problem ... no arrow in path or
+                # name or linkdest itself contains " -> "
+                raise ValueError('parse error for symbolic link: %s' %
+                                 self.path)
+
+        assert self.path
+        if self.path[-1] == '/':
+            # directory or symbolic link to directory
             # strip trailing slash
             self.path = self.path[:-1]
 
-        assert self.path
+        # Note: self.linkdest may (or may not?) have a trailing slash
 
+        assert self.path
         self.name = os.path.basename(self.path)
 
     def __repr__(self):
-        '''returns string representation'''
+        '''returns string representation
+        (used only for debugging)
+        '''
 
         name = self.name
 
@@ -281,7 +301,8 @@ def compare_entry(entry):
         error('%s: file type has changed' % entry.path)
         return False
 
-    if not stat.S_ISDIR(mode):
+    # if !dir and do not follow symlinks
+    if stat.S_ISLNK(mode) or not stat.S_ISDIR(mode):
         if entry.size != statbuf.st_size:
             if statbuf.st_size > entry.size:
                 error('%s: size mismatch: file is larger' % entry.path)
@@ -312,6 +333,22 @@ def compare_entry(entry):
     if group != entry.group:
         warning('%s: group has changed from %s to %s' %
                 (entry.path, entry.group, group))
+
+    # compare linkdest if symlink
+    if entry.linkdest is not None:
+        try:
+            linkdest = os.readlink(entry.path)
+        except OSError as err:
+            error('failed to read symbolic link %s: %s' %
+                  (entry.path, err.strerror))
+            return False
+
+        # be lenient about any trailing slashes
+        linkdest_slash = linkdest + '/'
+        if linkdest != entry.linkdest and linkdest_slash != entry.linkdest:
+            error('%s: symbolic link destination has changed from %s to %s' %
+                  (entry.path, entry.linkdest, linkdest))
+            return False
 
     return True
 
