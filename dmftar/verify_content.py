@@ -103,6 +103,11 @@ class IndexEntry(object):
                 # name or linkdest itself contains " -> "
                 raise ValueError('parse error for symbolic link: %s' %
                                  self.path)
+            try:
+                self.linkdest = self.linkdest.decode('ascii')
+            except UnicodeDecodeError:
+                raise ValueError('invalid ASCII-endcoded string: %s' %
+                                 self.linkdest)
 
         elif self.mode[0] == 'h':
             # hard link
@@ -111,6 +116,11 @@ class IndexEntry(object):
                 self.path, self.hardlink = self.path.split(' link to ')
             except ValueError:
                 raise ValueError('parse error for hard link: %s' % self.path)
+            try:
+                self.hardlink = self.hardlink.decode('ascii')
+            except UnicodeDecodeError:
+                raise ValueError('invalid ASCII-endcoded string: %s' %
+                                 self.hardlink)
 
             # Note that we don't know the file type where it links
             # so I will force IFREG in there
