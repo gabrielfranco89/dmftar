@@ -125,6 +125,11 @@ class IndexEntry(object):
         # Note: self.linkdest may (or may not?) have a trailing slash
 
         assert self.path
+        try:
+            self.path = self.path.decode('ascii')
+        except UnicodeDecodeError:
+            raise ValueError('invalid ASCII-endcoded string: %s' % self.path)
+
         self.name = os.path.basename(self.path)
 
     def __repr__(self):
