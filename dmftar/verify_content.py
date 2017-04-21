@@ -23,7 +23,7 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
 # constant lookup maps for parsing permission bit strings
 MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
                  'c': stat.S_IFCHR, 'b': stat.S_IFBLK, 'p': stat.S_IFIFO,
-                 's': stat.S_IFSOCK}
+                 's': stat.S_IFSOCK, 'h': 0}
 
 MODE_MAP_OWNER = {'-': 0, 'r': 0400, 'w': 0200, 'x': 0100,
                   's': 0100 | stat.S_ISUID, 'S': stat.S_ISUID}
@@ -55,6 +55,7 @@ class IndexEntry(object):
         self.mtime = None
         self.path = 'path/name'
         self.linkdest = None    # only for symlinks
+        self.hardlink = None    # only for hardlinks
 
         # redundant info, but nice to have
         self.name = 'name'
@@ -94,6 +95,7 @@ class IndexEntry(object):
             # Note that symlinks are treated as regular file entries;
             # symlinks to directories do not have S_IFDIR set
             # and thus are treated as 'do not follow symlinks'
+            # Also note that reported size will always be 0
             try:
                 self.path, self.linkdest = self.path.split(' -> ')
             except ValueError:
@@ -101,6 +103,18 @@ class IndexEntry(object):
                 # name or linkdest itself contains " -> "
                 raise ValueError('parse error for symbolic link: %s' %
                                  self.path)
+
+        elif self.mode[0] == 'h':
+            # hard link
+            # Note that reported size will be 0
+            try:
+                self.path, self.hardlink = self.path.split(' link to ')
+            except ValueError:
+                raise ValueError('parse error for hard link: %s' % self.path)
+
+            # Note that we don't know the file type where it links
+            # so I will force IFREG in there
+            self.mode = '-' + self.mode[1:]
 
         assert self.path
         if self.path[-1] == '/':
@@ -295,17 +309,20 @@ def compare_entry(entry):
         return False
 
     # ifmt is the file type
+    # skip this check for hard links because we don't know the type
     ifmt = stat.S_IFMT(mode)
     s_ifmt = stat.S_IFMT(statbuf.st_mode)
-    if ifmt != s_ifmt:
+    if ifmt != s_ifmt and entry.hardlink is None:
         error('%s: file type has changed' % entry.path)
         return False
 
     # if !dir and do not follow symlinks
     if stat.S_ISLNK(mode) or not stat.S_ISDIR(mode):
-        # check size, but do not check for symlinks because
+        # check size, but do not check for links because
         # GNU tar index will always report size == 0 for symlinks
-        if not stat.S_ISLNK(mode) and entry.size != statbuf.st_size:
+        # and hard links
+        if (entry.size != statbuf.st_size and not stat.S_ISLNK(mode) and
+                entry.hardlink is None):
             if statbuf.st_size > entry.size:
                 error('%s: size mismatch: file is larger' % entry.path)
             else:
@@ -350,6 +367,15 @@ def compare_entry(entry):
         if linkdest != entry.linkdest and linkdest_slash != entry.linkdest:
             error('%s: symbolic link destination has changed from %s to %s' %
                   (entry.path, entry.linkdest, linkdest))
+            return False
+
+    if entry.hardlink is not None:
+        # check that hardlink destination exists
+        try:
+            _ = os.lstat(entry.hardlink)
+        except OSError as err:
+            error('%s: hard link destination %s: %s' %
+                  (entry.path, entry.hardlink, err.strerror))
             return False
 
     return True
