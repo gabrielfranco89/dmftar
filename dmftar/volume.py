@@ -336,7 +336,7 @@ class Volume(object):
         except OSError as err:
             # silently ignored (unless debug mode)
             debug('failed to set write access bit on volume index '
-                  '#%d : %s' % err.strerror)
+                  '#%d : %s' % (self.number, err.strerror))
 
     def recreate_chksum(self):
         '''re-create the volume checksum file'''
