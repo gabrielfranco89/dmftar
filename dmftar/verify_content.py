@@ -12,6 +12,7 @@ import time
 import pwd
 import grp
 
+import dmftar.index
 from dmftar.stdio import error, warning, stdout, debug
 
 # regex for parsing tar index line
@@ -103,11 +104,8 @@ class IndexEntry(object):
                 # name or linkdest itself contains " -> "
                 raise ValueError('parse error for symbolic link: %s' %
                                  self.path)
-            try:
-                self.linkdest = self.linkdest.decode('ascii')
-            except UnicodeDecodeError:
-                raise ValueError('invalid ASCII-endcoded string: %s' %
-                                 self.linkdest)
+            else:
+                self.linkdest = dmftar.index.unescape(self.linkdest)
 
         elif self.mode[0] == 'h':
             # hard link
@@ -116,11 +114,8 @@ class IndexEntry(object):
                 self.path, self.hardlink = self.path.split(' link to ')
             except ValueError:
                 raise ValueError('parse error for hard link: %s' % self.path)
-            try:
-                self.hardlink = self.hardlink.decode('ascii')
-            except UnicodeDecodeError:
-                raise ValueError('invalid ASCII-endcoded string: %s' %
-                                 self.hardlink)
+            else:
+                self.hardlink = dmftar.index.unescape(self.hardlink)
 
             # Note that we don't know the file type where it links
             # so I will force IFREG in there
@@ -135,11 +130,7 @@ class IndexEntry(object):
         # Note: self.linkdest may (or may not?) have a trailing slash
 
         assert self.path
-        try:
-            self.path = self.path.decode('ascii')
-        except UnicodeDecodeError:
-            raise ValueError('invalid ASCII-endcoded string: %s' % self.path)
-
+        self.path = dmftar.index.unescape(self.path)
         self.name = os.path.basename(self.path)
 
     def __repr__(self):

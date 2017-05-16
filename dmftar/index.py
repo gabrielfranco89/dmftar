@@ -113,4 +113,16 @@ def do_list(arch):
 
     return True
 
+
+def unescape(filename):
+    '''Filenames in the index are escaped with backslash notation.
+    Returns the unescaped filename
+    '''
+
+    if '\\' in filename:
+        return filename.decode('string_escape')
+
+    return filename
+
+
 # EOB
