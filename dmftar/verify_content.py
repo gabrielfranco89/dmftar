@@ -9,6 +9,7 @@ import os
 import re
 import stat
 import time
+import datetime
 import pwd
 import grp
 
@@ -338,9 +339,12 @@ def compare_entry(entry):
         # look at mtime difference
         # tar index does not display seconds ...
         # so, one minute resolution
-        mtime = int(time.mktime(entry.mtime))
-        delta = statbuf.st_mtime - mtime
-        if delta >= 60:
+        entry_dt = datetime.datetime.fromtimestamp(time.mktime(entry.mtime))
+        statbuf_dt = datetime.datetime.fromtimestamp(statbuf.st_mtime)
+        delta = statbuf_dt - entry_dt
+#        delta_seconds = delta.total_seconds()      # doesn't work in Python 2.6
+        delta_seconds = delta.days * 86400 + delta.seconds
+        if delta_seconds >= 60:
             warning('%s: file is newer' % entry.path)
 
     imode = stat.S_IMODE(mode)
