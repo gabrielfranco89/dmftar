@@ -773,9 +773,7 @@ def listdir_files_long(files, _options):
     '''Show long listing for individual files'''
 
     # max width of owner/group
-    w_owner = max([(len(x.owner) + len(x.group)) for x in files]) + 1
-    if w_owner < 17:
-        w_owner = 17
+    w_owner = max([(len(x.owner) + len(x.group)) for x in files]) + 2
 
     # max width of size
     w_size = max([len('%d' % x.size) for x in files]) + 2
