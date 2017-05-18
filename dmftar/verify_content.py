@@ -6,148 +6,18 @@
 '''check archive content against filesystem directory content'''
 
 import os
-import re
 import stat
 import time
 import datetime
 import pwd
 import grp
 
-import dmftar.index
 from dmftar.stdio import error, warning, stdout, debug
+from dmftar.index import IndexEntry
 
-# regex for parsing tar index line
-REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
-                           r'(?P<owner>\w+)\/(?P<group>\w+)\s+'
-                           r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
-                           r'(?P<mtime>\d+\:\d+)\s+(?P<path>.+)$')
-
-# constant lookup maps for parsing permission bit strings
-MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
-                 'c': stat.S_IFCHR, 'b': stat.S_IFBLK, 'p': stat.S_IFIFO,
-                 's': stat.S_IFSOCK, 'h': 0}
-
-MODE_MAP_OWNER = {'-': 0, 'r': 0400, 'w': 0200, 'x': 0100,
-                  's': 0100 | stat.S_ISUID, 'S': stat.S_ISUID}
-
-MODE_MAP_GROUP = {'-': 0, 'r': 040, 'w': 020, 'x': 010,
-                  's': 010 | stat.S_ISGID, 'S': stat.S_ISGID}
-
-MODE_MAP_OTHER = {'-': 0, 'r': 4, 'w': 2, 'x': 1,
-                  't': 1 | stat.S_ISVTX, 'T': stat.S_ISVTX}
-
-# cache maps file mode -> permission bits string
-MODE_CACHE = {}
 # caches for uid/gid -> owner/group
 UID_CACHE = {}
 GID_CACHE = {}
-
-
-class IndexEntry(object):
-    '''represents an index entry'''
-
-    def __init__(self):
-        '''initialize instance'''
-
-        # fields with defaults just for clarity
-        self.mode = '-rw-r--r--'
-        self.owner = 'root'
-        self.group = 'wheel'
-        self.size = 0
-        self.mtime = None
-        self.path = 'path/name'
-        self.linkdest = None    # only for symlinks
-        self.hardlink = None    # only for hardlinks
-
-        # redundant info, but nice to have
-        self.name = 'name'
-
-    def isdir(self):
-        '''Returns True if this entry is a directory'''
-
-        return self.mode[0] == 'd'
-
-    def parse(self, line):
-        '''fill in stat info from dmftar index line
-        Raises ValueError on error
-        '''
-
-        # strip trailing newline, but _not_ spaces
-        line = line.rstrip('\r\n')
-
-        m = REGEX_TAR_IDX.match(line)
-        if m is None:
-            raise ValueError('invalid line format')
-
-        d = m.groupdict()
-        try:
-            self.mode = d['mode']
-            self.owner = d['owner']
-            self.group = d['group']
-            self.size = int(d['size'])
-            datetime_str = '%s %s' % (d['date'], d['mtime'])
-            self.mtime = time.strptime(datetime_str, '%Y-%m-%d %H:%M')
-            self.path = d['path']
-        except KeyError:
-            raise ValueError('bug: unknown key for regex match')
-
-        assert self.path
-        if self.mode[0] == 'l':
-            # symbolic link
-            # Note that symlinks are treated as regular file entries;
-            # symlinks to directories do not have S_IFDIR set
-            # and thus are treated as 'do not follow symlinks'
-            # Also note that reported size will always be 0
-            try:
-                self.path, self.linkdest = self.path.split(' -> ')
-            except ValueError:
-                # problem ... no arrow in path or
-                # name or linkdest itself contains " -> "
-                raise ValueError('parse error for symbolic link: %s' %
-                                 self.path)
-            else:
-                self.linkdest = dmftar.index.unescape(self.linkdest)
-
-        elif self.mode[0] == 'h':
-            # hard link
-            # Note that reported size will be 0
-            try:
-                self.path, self.hardlink = self.path.split(' link to ')
-            except ValueError:
-                raise ValueError('parse error for hard link: %s' % self.path)
-            else:
-                self.hardlink = dmftar.index.unescape(self.hardlink)
-
-            # Note that we don't know the file type where it links
-            # so I will force IFREG in there
-            self.mode = '-' + self.mode[1:]
-
-        assert self.path
-        if self.path[-1] == '/':
-            # directory or symbolic link to directory
-            # strip trailing slash
-            self.path = self.path[:-1]
-
-        # Note: self.linkdest may (or may not?) have a trailing slash
-
-        assert self.path
-        self.path = dmftar.index.unescape(self.path)
-        self.name = os.path.basename(self.path)
-
-    def __repr__(self):
-        '''returns string representation
-        (used only for debugging)
-        '''
-
-        name = self.name
-
-        if self.isdir():
-            isdir = 'DIR'
-        else:
-            isdir = '-'
-
-        return '<IndexEntry>(%s,%s)' % (name, isdir)
-
 
 
 def verify_content(arch):
@@ -195,7 +65,7 @@ def verify_content(arch):
 
                     entry = IndexEntry()
                     try:
-                        entry.parse(line)
+                        entry.parse(line, init_mode=True)
                     except ValueError as err:
                         error('%s:%d: %s' % (index_filename, lineno, err))
                         errs += 1
@@ -309,27 +179,19 @@ def compare_entry(entry):
 
     # check statbuf differences
     # first check file type
-    try:
-        mode = parse_mode(entry.mode)
-    except IndexError:
-        error("%s: invalid mode '%s' in index" % (entry.path, entry.mode))
-        return False
-
-    # ifmt is the file type
     # skip this check for hard links because we don't know the type
-    ifmt = stat.S_IFMT(mode)
     s_ifmt = stat.S_IFMT(statbuf.st_mode)
-    if ifmt != s_ifmt and entry.hardlink is None:
+    if entry.ifmt != s_ifmt and entry.hardlink is None:
         error('%s: file type has changed' % entry.path)
         return False
 
     # if !dir and do not follow symlinks
-    if stat.S_ISLNK(mode) or not stat.S_ISDIR(mode):
+    if stat.S_ISLNK(entry.ifmt) or not stat.S_ISDIR(entry.ifmt):
         # check size, but do not check for links because
         # GNU tar index will always report size == 0 for symlinks
         # and hard links
-        if (entry.size != statbuf.st_size and not stat.S_ISLNK(mode) and
-                entry.hardlink is None):
+        if (entry.size != statbuf.st_size and
+                not stat.S_ISLNK(entry.ifmt) and entry.hardlink is None):
             if statbuf.st_size > entry.size:
                 error('%s: size mismatch: file is larger' % entry.path)
             else:
@@ -347,19 +209,20 @@ def compare_entry(entry):
         if delta_seconds >= 60:
             warning('%s: file is newer' % entry.path)
 
-    imode = stat.S_IMODE(mode)
     s_imode = stat.S_IMODE(statbuf.st_mode)
-    if imode != s_imode:
+    if entry.imode != s_imode:
         warning('%s: mode has changed from %04o to %04o' %
-                (entry.path, imode, s_imode))
+                (entry.path, entry.imode, s_imode))
 
     owner = owner_for_uid(statbuf.st_uid)
-    if owner != entry.owner:
+    num_owner = '%d' % statbuf.st_uid
+    if entry.owner != owner and entry.owner != num_owner:
         warning('%s: owner has changed from %s to %s' %
                 (entry.path, entry.owner, owner))
 
     group = group_for_gid(statbuf.st_gid)
-    if group != entry.group:
+    num_group = '%d' % statbuf.st_gid
+    if entry.group != group and entry.group != num_group:
         warning('%s: group has changed from %s to %s' %
                 (entry.path, entry.group, group))
 
@@ -389,51 +252,6 @@ def compare_entry(entry):
             return False
 
     return True
-
-
-def parse_mode(mode_bits):
-    '''Parse the mode_bits string
-    Returns the numeric mode as integer value
-    May raise IndexError on invalid mode_bits string
-    '''
-
-    mode = 0
-
-    try:
-        mode = MODE_MAP_TYPE[mode_bits[0]]
-    except KeyError:
-        # GNU tar put a weird bit in there;
-        # treat as regular file
-        mode = stat.S_IFREG
-
-    try:
-        mode |= MODE_MAP_OWNER[mode_bits[1]]
-        mode |= MODE_MAP_OWNER[mode_bits[2]]
-        mode |= MODE_MAP_OWNER[mode_bits[3]]
-    except KeyError:
-        # GNU tar put a weird bit in there;
-        # ignore
-        pass
-
-    try:
-        mode |= MODE_MAP_GROUP[mode_bits[4]]
-        mode |= MODE_MAP_GROUP[mode_bits[5]]
-        mode |= MODE_MAP_GROUP[mode_bits[6]]
-    except KeyError:
-        # GNU tar put a weird bit in there;
-        # ignore
-        pass
-
-    try:
-        mode |= MODE_MAP_OTHER[mode_bits[7]]
-        mode |= MODE_MAP_OTHER[mode_bits[8]]
-        mode |= MODE_MAP_OTHER[mode_bits[9]]
-    except KeyError:
-        # GNU tar put a weird bit in there;
-        # ignore
-        pass
-
-    return mode
 
 
 def owner_for_uid(uid):
