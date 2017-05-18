@@ -120,7 +120,7 @@ class IndexEntry(object):
             # and thus are treated as 'do not follow symlinks'
             # Also note that reported size will always be 0
             try:
-                self.path, self.linkdest = self.path.split(' -> ')
+                self.path, self.linkdest = self.path.split(' -> ', 1)
             except ValueError:
                 # problem ... no arrow in path or
                 # name or linkdest itself contains " -> "
@@ -135,7 +135,7 @@ class IndexEntry(object):
             # hard link
             # Note that reported size will be 0
             try:
-                self.path, self.hardlink = self.path.split(' link to ')
+                self.path, self.hardlink = self.path.split(' link to ', 1)
             except ValueError:
                 raise ValueError('parse error for hard link: %s' % self.path)
             if init_unescape:

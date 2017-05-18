@@ -394,6 +394,114 @@ def listdir_archive(archive, parent, entry):
     return dirlist
 
 
+def find_dentry(archive, parent, name):
+    '''Returns DirEntry instance of name under parent dir
+    or None if not found
+    '''
+
+    assert parent.isdir()
+    assert parent.index <= parent.num_volumes
+
+    if name == '.':
+        return parent
+
+    # this case should be handled at a higher level
+    assert name != '..'
+
+    path = parent.fullpath + '/'
+    level = path.count('/')
+    path_len = len(path)
+    debug('%d %d [%s]' % (level, path_len, path))
+
+    offset = parent.offset
+
+    volume_number = parent.index
+    while volume_number <= archive.num_volumes:
+        vol = archive.volume_bynumber(volume_number)
+        index_filename = '%s.idx' % vol
+        debug('index_filename == ' + index_filename)
+        try:
+            f = open(index_filename)
+            with f:
+                if offset:
+                    # only for first volume encountered
+                    f.seek(offset, os.SEEK_SET)
+                    offset = 0
+
+                while True:
+                    line = f.readline()
+                    if not line:
+                        break
+
+                    if line[0] == 'M':
+                        # multivolume header line
+                        # skip it
+                        continue
+
+                    try:
+                        mode, _, _, _, fname = line.split(None, 5)
+                    except ValueError:
+                        error('%s: %s' % (index_filename,
+                                          'invalid line format'))
+                        return None
+
+                    if mode[0] == 'l':
+                        # it's a symbolic link
+                        try:
+                            fname, _ = fname.split(' -> ', 1)
+                        except ValueError:
+                            error('%s: %s' %
+                                  (index_filename,
+                                   ('parse error for symbolic link: %s' %
+                                    fname)))
+                            return None
+
+                    if mode[0] == 'h':
+                        # it's a hard link
+                        try:
+                            fname, _ = fname.split(' link to ', 1)
+                        except ValueError:
+                            error('%s: %s' %
+                                  (index_filename,
+                                   ('parse error for hard link: %s' %
+                                    path)))
+                            return None
+
+                    if fname[0] != '/':
+                        fname = '/' + fname
+
+                    if fname[:path_len] != path:
+                        # entry is not under this directory;
+                        # finished scanning
+                        return None
+
+                    dirlevel = fname.count('/')
+                    if dirlevel != level:
+                        # deeper dir; not the same dir
+                        continue
+
+                    if name == os.path.basename(fname):
+                        d = DirEntry(volume_number, f.tell())
+                        try:
+                            d.parse(line)
+                        except ValueError as err:
+                            error('%s: %s' % (index_filename, err))
+                            return None
+
+                        debug('found dentry: %s' % d)
+                        return d
+
+        except IOError as err:
+            error('%s: %s' % (index_filename, err.strerror))
+            return []
+
+        # directory may continue in next volume
+        volume_number += 1
+
+    # no such file or directory
+    return None
+
+
 def resolv_path(archive, path):
     '''Returns pair: DirEntry to path, dirstack to DirEntry
     or None on error
@@ -465,10 +573,10 @@ def resolv_path(archive, path):
             partial_path = d.fullpath
             continue
 
-        try:
-            parent = dirstack[-2]
-        except IndexError:
-            parent = None
+#        try:
+#            parent = dirstack[-2]
+#        except IndexError:
+#            parent = None
 
         partial_path = os.path.join(partial_path, elem)
         if partial_path in DCACHE:
@@ -476,17 +584,8 @@ def resolv_path(archive, path):
             d = DCACHE[partial_path]
         else:
             debug('cache miss: %s' % partial_path)
-            # FIXME speed up by actively searching for entry
-            # FIXME rather than loading the entire dir
-            dirlist = listdir_archive(archive, parent, d)
-            if not dirlist:
-                error('%s: no such file or directory' % path)
-                debug('returning None (2)')
-                return None, None
-
-            try:
-                d = next(x for x in dirlist if x.name == elem)
-            except StopIteration:
+            d = find_dentry(archive, d, elem)
+            if d is None:
                 error('%s: no such file or directory' % path)
                 debug('returning None (3)')
                 return None, None
