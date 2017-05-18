@@ -400,7 +400,7 @@ def find_dentry(archive, parent, name):
     '''
 
     assert parent.isdir()
-    assert parent.index <= parent.num_volumes
+    assert parent.index <= archive.num_volumes
 
     if name == '.':
         return parent
