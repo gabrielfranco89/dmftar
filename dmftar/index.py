@@ -54,6 +54,7 @@ class IndexEntry(object):
         self.owner = 'root'
         self.group = 'wheel'
         self.size = 0
+        # mtime is a time_struct tuple
         self.mtime = None
 
         # all paths and names are unescaped

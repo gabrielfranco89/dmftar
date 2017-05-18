@@ -20,9 +20,11 @@ import readline
 import tempfile
 import subprocess
 import errno
+import time
 import re
 
 from dmftar.stdio import warning, error, debug
+from dmftar.index import IndexEntry
 from dmftar.volbatch import VolBatch
 
 # FIXME ugly globals ... could be an InteractiveState object
@@ -62,66 +64,34 @@ OPT_LS_LONG = 4
 OPT_LS_DIRECTORY = 8
 
 
-class DirEntry(object):
-    '''represents an entry in a dmftar index'''
+class DirEntry(IndexEntry):
+    '''represents a single entry in a dmftar index'''
 
     def __init__(self, index_number, offset):
         '''initialize'''
 
+        super(DirEntry, self).__init__()
+
         self.index = index_number
         self.offset = offset
 
-        # fields with defaults just for clarity
-        self.mode = '-rw-r--r--'
-        self.owner = 'root'
-        self.group = 'wheel'
-        self.size = '1235678'
-        self.date = '1970-01-01'
-        self.mtime = '00:00'
-        self.fullpath = '/path/name'
+        # fullpath is just an alias for path
+        # because all the interactive code uses "fullpath"
+        self.fullpath = self.path
 
-        # redundant info, but easy
-        self.name = 'name'
-
-    def isdir(self):
-        '''Returns True if this entry is a directory'''
-
-        return self.mode[0] == 'd'
-
-    def parse(self, line):
+    def parse(self, line, init_mode=False):
         '''fill in stat info from dmftar index line
         Raises ValueError on error
         '''
 
-        # strip trailing newline, but _not_ spaces
-        line = line.rstrip('\r\n')
+        super(DirEntry, self).parse(line, init_mode)
 
-        m = REGEX_TAR_IDX.match(line)
-        if m is None:
-            raise ValueError('invalid line format')
-
-        d = m.groupdict()
-        try:
-            self.mode = d['mode']
-            self.owner = d['owner']
-            self.group = d['group']
-            self.size = d['size']
-            self.date = d['date']
-            self.mtime = d['mtime']
-            self.fullpath = d['fullpath']
-        except KeyError:
-            raise ValueError('bug: unknown key for regex match')
-
-        assert self.fullpath
-        if self.mode[0] == 'd' and self.fullpath[-1] == '/':
-            # strip trailing slash
-            self.fullpath = self.fullpath[:-1]
-
-        assert self.fullpath
-        if self.fullpath[0] != '/':
-            self.fullpath = '/' + self.fullpath
-
-        self.name = os.path.basename(self.fullpath)
+        # make all paths start with a slash
+        # The path resolving code relies on it
+        assert self.path
+        if self.path[0] != '/':
+            self.path = '/' + self.path
+        self.fullpath = self.path
 
     def copy(self):
         '''Returns copy of self'''
@@ -131,10 +101,10 @@ class DirEntry(object):
         d.owner = self.owner
         d.group = self.group
         d.size = self.size
-        d.date = self.date
         d.mtime = self.mtime
-        d.fullpath = self.fullpath
+        d.path = self.path
         d.name = self.name
+        d.fullpath = d.path
         return d
 
     def __repr__(self):
@@ -818,8 +788,10 @@ def listdir_files_long(files, _options):
         # display owner and group together
         owner = '%s/%s' % (entry.owner, entry.group)
 
+        s_date = time.strftime('%Y-%m-%d', entry.mtime)
+        s_time = time.strftime('%H:%M', entry.mtime)
         out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size, entry.size,
-                                    entry.date, entry.mtime, name))
+                                    s_date, s_time, name))
 
 def display_name(entry):
     '''Returns name as displayed by 'ls'
