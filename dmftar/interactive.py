@@ -772,6 +772,12 @@ def listdir_files(files, options):
 def listdir_files_long(files, _options):
     '''Show long listing for individual files'''
 
+    # max width of owner/group
+    w_owner = max([(len(x.owner) + len(x.group)) for x in files]) + 1
+    if w_owner < 17:
+        w_owner = 17
+
+    # max width of size
     w_size = max([len('%d' % x.size) for x in files]) + 2
     if w_size < 7:
         w_size = 7
@@ -784,9 +790,9 @@ def listdir_files_long(files, _options):
 
         s_date = time.strftime('%Y-%m-%d', entry.mtime)
         s_time = time.strftime('%H:%M', entry.mtime)
-        out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size,
-                                    '%d' % entry.size,
-                                    s_date, s_time, name))
+        out('%s %*s %*s %s %s %s' % (entry.mode, w_owner, owner,
+                                     w_size, '%d' % entry.size,
+                                     s_date, s_time, name))
 
 def display_name(entry):
     '''Returns name as displayed by 'ls'
