@@ -790,7 +790,7 @@ def listdir_files_long(files, _options):
 
         s_date = time.strftime('%Y-%m-%d', entry.mtime)
         s_time = time.strftime('%H:%M', entry.mtime)
-        out('%s %*s %*s %s %s %s' % (entry.mode, w_owner, owner,
+        out('%s %*s %*s %s %s %s' % (entry.mode, -w_owner, owner,
                                      w_size, '%d' % entry.size,
                                      s_date, s_time, name))
 
