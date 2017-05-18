@@ -99,6 +99,8 @@ class DirEntry(IndexEntry):
         d.path = self.path
         d.name = self.name
         d.fullpath = d.path
+        d.linkdest = self.linkdest
+        d.hardlink = self.hardlink
         return d
 
     def __repr__(self):
