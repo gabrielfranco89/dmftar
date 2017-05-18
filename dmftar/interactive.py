@@ -349,21 +349,15 @@ def listdir_archive(archive, parent, entry):
                         # skip it
                         continue
 
-                    isdir = line[0] == 'd'  # mode 'd' bit
-                    dirlevel = line.count('/')
-                    if isdir:
-                        # has an extra slash; don't count
-                        dirlevel -= 1
+                    d = DirEntry(volume_number, f.tell())
+                    try:
+                        d.parse(line)
+                    except ValueError as err:
+                        error('%s: %s' % (index_filename, err))
+                        continue
 
-                    if ((dirlevel == level and not isdir) or
-                            (dirlevel == level and isdir)):
-                        d = DirEntry(volume_number, f.tell())
-                        try:
-                            d.parse(line)
-                        except ValueError as err:
-                            error('%s: %s' % (index_filename, err))
-                            continue
-
+                    dirlevel = d.path.count('/')
+                    if dirlevel == level:
                         if d.fullpath[:path_len] != path:
                             # d is not under directory;
                             # finished scanning
@@ -374,7 +368,7 @@ def listdir_archive(archive, parent, entry):
 #                        debug('append %s' % str(d))
                         dirlist.append(d)
 
-                        if isdir and parent.fullpath == ROOT.fullpath:
+                        if d.isdir() and parent.fullpath == ROOT.fullpath:
                             # "level 1" cache: cache all dirs that are
                             # directly under the root
                             debug("L1 dcache: %s" % d.fullpath)
