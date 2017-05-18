@@ -350,6 +350,20 @@ def listdir_archive(archive, parent, entry):
                         # skip it
                         continue
 
+                    _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+
+                    dirlevel = fname.count('/')
+                    if dirlevel > level:
+                        # deeper dir; not the same dir
+                        continue
+
+                    if dirlevel < level:
+                        # d is not under directory;
+                        # finished scanning
+                        CACHED_FULLPATH = entry.fullpath
+                        CACHED_DIRLIST = dirlist
+                        return dirlist
+
                     d = DirEntry(volume_number, f.tell())
                     try:
                         d.parse(line)
@@ -357,23 +371,14 @@ def listdir_archive(archive, parent, entry):
                         error('%s: %s' % (index_filename, err))
                         continue
 
-                    if d.fullpath[:path_len] != path:
-                        # d is not under directory;
-                        # finished scanning
-                        CACHED_FULLPATH = entry.fullpath
-                        CACHED_DIRLIST = dirlist
-                        return dirlist
+#                    debug('append %s' % str(d))
+                    dirlist.append(d)
 
-                    dirlevel = d.fullpath.count('/')
-                    if dirlevel == level:
-#                        debug('append %s' % str(d))
-                        dirlist.append(d)
-
-                        if d.isdir() and parent.fullpath == ROOT.fullpath:
-                            # "level 1" cache: cache all dirs that are
-                            # directly under the root
-                            debug("L1 dcache: %s" % d.fullpath)
-                            DCACHE[d.fullpath] = d
+                    if d.isdir() and parent.fullpath == ROOT.fullpath:
+                        # "level 1" cache: cache all dirs that are
+                        # directly under the root
+                        debug("L1 dcache: %s" % d.fullpath)
+                        DCACHE[d.fullpath] = d
 
         except IOError as err:
             error('%s: %s' % (index_filename, err.strerror))
