@@ -13,16 +13,9 @@ import sys
 import subprocess
 import stat
 import time
-import re
 
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar import lib, remote
-
-# regex for parsing tar index line
-REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
-                           r'(?P<owner>\w+)\/(?P<group>\w+)\s+'
-                           r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
-                           r'(?P<mtime>\d+\:\d+)\s+(?P<path>.+)$')
 
 # constant lookup maps for parsing permission bit strings
 MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
@@ -62,8 +55,7 @@ class IndexEntry(object):
         # all paths and names appear escaped in the index files
         # call parse(init_unescape=True) to unescape them
         self.path = 'path/name'
-        self.linkdest = None    # only for symlinks
-        self.hardlink = None    # only for hardlinks
+        self.linkdest = None    # only for symlinks, hardlinks
         # redundant info, but nice to have
         self.name = 'name'
 
@@ -75,6 +67,16 @@ class IndexEntry(object):
         '''Returns True if this entry is a directory'''
 
         return self.mode[0] == 'd'
+
+    def islink(self):
+        '''Returns True if this entry is a symbolic link'''
+
+        return self.mode[0] == 'l'
+
+    def ishardlink(self):
+        '''Returns True if this entry is a hard link'''
+
+        return self.mode[0] == 'h'
 
     def __repr__(self):
         '''returns string representation
@@ -93,59 +95,22 @@ class IndexEntry(object):
         Raises ValueError on error
         '''
 
-        # strip trailing newline, but _not_ spaces
-        line = line.rstrip('\r\n')
+        (self.mode, self.owner, self.group, size, mtime, self.path,
+         self.linkdest) = self.split_line(line)
 
-        m = REGEX_TAR_IDX.match(line)
-        if m is None:
-            raise ValueError('invalid line format')
-
-        d = m.groupdict()
         try:
-            self.mode = d['mode']
-            self.owner = d['owner']
-            self.group = d['group']
-            self.size = int(d['size'])
-            datetime_str = '%s %s' % (d['date'], d['mtime'])
-            self.mtime = time.strptime(datetime_str, '%Y-%m-%d %H:%M')
-            self.path = d['path']
-        except KeyError:
-            raise ValueError('bug: unknown key for regex match')
+            self.size = int(size)
+        except ValueError:
+            raise ValueError('invalid size: %s %s' % (size, self.path))
 
-        assert self.path
-        if self.mode[0] == 'l':
-            # symbolic link
-            # Note that symlinks are treated as regular file entries;
-            # symlinks to directories do not have S_IFDIR set
-            # and thus are treated as 'do not follow symlinks'
-            # Also note that reported size will always be 0
-            try:
-                self.path, self.linkdest = self.path.split(' -> ', 1)
-            except ValueError:
-                # problem ... no arrow in path or
-                # name or linkdest itself contains " -> "
-                raise ValueError('parse error for symbolic link: %s' %
-                                 self.path)
-            if init_unescape:
-                self.linkdest = unescape(self.linkdest)
+        try:
+            self.mtime = time.strptime(mtime, '%Y-%m-%d %H:%M')
+        except ValueError:
+            raise ValueError('invalid time format: %s %s' %
+                             (mtime, self.path))
 
-            # Note: self.linkdest may (or may not) have a trailing slash
-
-        elif self.mode[0] == 'h':
-            # hard link
-            # Note that reported size will be 0
-            try:
-                self.path, self.hardlink = self.path.split(' link to ', 1)
-            except ValueError:
-                raise ValueError('parse error for hard link: %s' % self.path)
-            if init_unescape:
-                self.hardlink = unescape(self.hardlink)
-
-        assert self.path
-        if self.path[-1] == '/':
-            # directory or symbolic link to directory
-            # strip trailing slash
-            self.path = self.path[:-1]
+        if init_unescape and self.linkdest is not None:
+            self.linkdest = unescape(self.linkdest)
 
         assert self.path
         if init_unescape:
@@ -161,6 +126,52 @@ class IndexEntry(object):
 
             self.imode = stat.S_IMODE(mode)
             self.ifmt = stat.S_IFMT(mode)
+
+    @staticmethod
+    def split_line(line):
+        '''splits an index line into fields (all string values)
+        Returns tuple: mode, owner, group, size, mtime, path, linkdest
+        Raises ValueError on error
+        '''
+
+        # strip trailing newline, but _not_ spaces
+        line = line.rstrip('\r\n')
+
+        try:
+            mode, owner, size, date, mtime, path = line.split(None, 5)
+        except ValueError:
+            raise ValueError('invalid line format')
+
+        try:
+            owner, group = owner.split('/', 1)
+        except ValueError:
+            raise ValueError('parse error for owner: %s %s' % (owner, path))
+
+        mtime = date + ' ' + mtime
+
+        linkdest = None
+
+        if mode[0] == 'l':
+            # it's a symbolic link
+            try:
+                path, linkdest = path.split(' -> ', 1)
+            except ValueError:
+                raise ValueError('parse error for symbolic link: %s' % path)
+
+        elif mode[0] == 'h':
+            # it's a hard link
+            try:
+                path, linkdest = path.split(' link to ', 1)
+            except ValueError:
+                raise ValueError('parse error for hard link: %s' % path)
+
+        # Note: self.linkdest may (or may not) have a trailing slash
+
+        if path[-1] == '/':
+            # strip trailing slash
+            path = path[:-1]
+
+        return mode, owner, group, size, mtime, path, linkdest
 
     @staticmethod
     def parse_mode(mode_bits):

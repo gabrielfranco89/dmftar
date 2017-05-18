@@ -100,7 +100,6 @@ class DirEntry(IndexEntry):
         d.name = self.name
         d.fullpath = d.path
         d.linkdest = self.linkdest
-        d.hardlink = self.hardlink
         return d
 
     def __repr__(self):
@@ -893,14 +892,11 @@ def listdir_files_long(files, _options):
         s_date = time.strftime('%Y-%m-%d', entry.mtime)
         s_time = time.strftime('%H:%M', entry.mtime)
 
-        linkdest = entry.linkdest
-        if entry.hardlink is not None:
-            linkdest = entry.hardlink
-        if linkdest is not None:
+        if entry.linkdest is not None:
             out('%s %*s %*s %s %s %s -> %s' % (entry.mode, -w_owner, owner,
                                                w_size, '%d' % entry.size,
                                                s_date, s_time, name,
-                                               linkdest))
+                                               entry.linkdest))
         else:
             out('%s %*s %*s %s %s %s' % (entry.mode, -w_owner, owner,
                                          w_size, '%d' % entry.size,

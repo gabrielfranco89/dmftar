@@ -181,7 +181,7 @@ def compare_entry(entry):
     # first check file type
     # skip this check for hard links because we don't know the type
     s_ifmt = stat.S_IFMT(statbuf.st_mode)
-    if entry.ifmt != s_ifmt and entry.hardlink is None:
+    if entry.ifmt != s_ifmt and not entry.ishardlink():
         error('%s: file type has changed' % entry.path)
         return False
 
@@ -191,7 +191,7 @@ def compare_entry(entry):
         # GNU tar index will always report size == 0 for symlinks
         # and hard links
         if (entry.size != statbuf.st_size and
-                not stat.S_ISLNK(entry.ifmt) and entry.hardlink is None):
+                not stat.S_ISLNK(entry.ifmt) and not entry.ishardlink()):
             if statbuf.st_size > entry.size:
                 error('%s: size mismatch: file is larger' % entry.path)
             else:
@@ -227,7 +227,7 @@ def compare_entry(entry):
                 (entry.path, entry.group, group))
 
     # compare linkdest if symlink
-    if entry.linkdest is not None:
+    if entry.islink() and entry.linkdest is not None:
         try:
             linkdest = os.readlink(entry.path)
         except OSError as err:
@@ -242,13 +242,13 @@ def compare_entry(entry):
                   (entry.path, entry.linkdest, linkdest))
             return False
 
-    if entry.hardlink is not None:
+    if entry.ishardlink() and entry.linkdest is not None:
         # check that hardlink destination exists
         try:
-            _ = os.lstat(entry.hardlink)
+            _ = os.lstat(entry.linkdest)
         except OSError as err:
             error('%s: hard link destination %s: %s' %
-                  (entry.path, entry.hardlink, err.strerror))
+                  (entry.path, entry.linkdest, err.strerror))
             return False
 
     return True
