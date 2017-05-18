@@ -79,18 +79,19 @@ class DirEntry(IndexEntry):
         # because all the interactive code uses "fullpath"
         self.fullpath = self.path
 
-    def parse(self, line, init_mode=False):
+    def parse(self, line, init_unescape=False, init_mode=False):
         '''fill in stat info from dmftar index line
         Raises ValueError on error
         '''
 
-        super(DirEntry, self).parse(line, init_mode)
+        super(DirEntry, self).parse(line, init_unescape, init_mode)
 
         # make all paths start with a slash
         # The path resolving code relies on it
         assert self.path
         if self.path[0] != '/':
             self.path = '/' + self.path
+        # fullpath is just an alias for path
         self.fullpath = self.path
 
     def copy(self):

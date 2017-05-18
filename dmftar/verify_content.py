@@ -65,7 +65,7 @@ def verify_content(arch):
 
                     entry = IndexEntry()
                     try:
-                        entry.parse(line, init_mode=True)
+                        entry.parse(line, init_unescape=True, init_mode=True)
                     except ValueError as err:
                         error('%s:%d: %s' % (index_filename, lineno, err))
                         errs += 1

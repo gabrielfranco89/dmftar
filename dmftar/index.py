@@ -57,8 +57,8 @@ class IndexEntry(object):
         # mtime is a time_struct tuple
         self.mtime = None
 
-        # all paths and names are unescaped
-        # (they appear escaped in the index files)
+        # all paths and names appear escaped in the index files
+        # call parse(init_unescape=True) to unescape them
         self.path = 'path/name'
         self.linkdest = None    # only for symlinks
         self.hardlink = None    # only for hardlinks
@@ -66,8 +66,7 @@ class IndexEntry(object):
         self.name = 'name'
 
         # numeric mode and filetype
-        # these are only defined after parse_mode() was called
-        # with parameter init_mode=True
+        # these are only defined after parse(init_mode=True)
         self.imode = self.ifmt = None
 
     def isdir(self):
@@ -87,7 +86,7 @@ class IndexEntry(object):
 
         return '<IndexEntry>(%s,%s)' % (self.name, isdir)
 
-    def parse(self, line, init_mode=False):
+    def parse(self, line, init_unescape=False, init_mode=False):
         '''fill in stat info from dmftar index line
         Raises ValueError on error
         '''
@@ -125,7 +124,7 @@ class IndexEntry(object):
                 # name or linkdest itself contains " -> "
                 raise ValueError('parse error for symbolic link: %s' %
                                  self.path)
-            else:
+            if init_unescape:
                 self.linkdest = unescape(self.linkdest)
 
             # Note: self.linkdest may (or may not) have a trailing slash
@@ -137,7 +136,7 @@ class IndexEntry(object):
                 self.path, self.hardlink = self.path.split(' link to ')
             except ValueError:
                 raise ValueError('parse error for hard link: %s' % self.path)
-            else:
+            if init_unescape:
                 self.hardlink = unescape(self.hardlink)
 
             # Note that we don't know the file type where it links
@@ -151,7 +150,8 @@ class IndexEntry(object):
             self.path = self.path[:-1]
 
         assert self.path
-        self.path = unescape(self.path)
+        if init_unescape:
+            self.path = unescape(self.path)
         self.name = os.path.basename(self.path)
 
         if init_mode:
@@ -163,9 +163,6 @@ class IndexEntry(object):
 
             self.imode = stat.S_IMODE(mode)
             self.ifmt = stat.S_IFMT(mode)
-
-        # Note: self.uid and self.gid do not exist
-        # because we don't need them
 
     @staticmethod
     def parse_mode(mode_bits):
