@@ -474,6 +474,8 @@ def resolv_path(archive, path):
             d = DCACHE[partial_path]
         else:
             debug('cache miss: %s' % partial_path)
+            # FIXME speed up by actively searching for entry
+            # FIXME rather than loading the entire dir
             dirlist = listdir_archive(archive, parent, d)
             if not dirlist:
                 error('%s: no such file or directory' % path)
