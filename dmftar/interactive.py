@@ -407,16 +407,14 @@ def find_dentry(archive, parent, name):
 
     # this case should be handled at a higher level
     assert name != '..'
+
     assert name[0] != '/'
-
-    path = ROOT.fullpath + parent.fullpath + '/'
-    if path[0] == '/':
+    search_fname = os.path.join(parent.fullpath, name)
+    if search_fname[0] == '/':
         # strip leading slash
-        path = path[1:]
+        search_fname = search_fname[1:]
 
-    level = path.count('/')
-    path_len = len(path)
-    debug('%d %d [%s]' % (level, path_len, path))
+    level = search_fname.count('/')
 
     offset = parent.offset
 
@@ -442,6 +440,9 @@ def find_dentry(archive, parent, name):
                         # multivolume header line
                         # skip it
                         continue
+
+                    # strip trailing newline, but _not_ spaces
+                    line = line.rstrip('\r\n')
 
                     try:
                         mode, _, _, _, _, fname = line.split(None, 5)
@@ -469,23 +470,24 @@ def find_dentry(archive, parent, name):
                             error('%s: %s' %
                                   (index_filename,
                                    ('parse error for hard link: %s' %
-                                    path)))
+                                    fname)))
                             return None
 
-                    if fname[0] != '/':
-                        fname = '/' + fname
-
-                    if fname[:path_len] != path:
-                        # entry is not under this directory;
-                        # finished scanning
-                        return None
+                    if fname[-1] == '/':
+                        # strip trailing slash
+                        fname = fname[:-1]
 
                     dirlevel = fname.count('/')
-                    if dirlevel != level:
+                    if dirlevel > level:
                         # deeper dir; not the same dir
                         continue
 
-                    if name == os.path.basename(fname):
+                    if dirlevel < level:
+                        # not in this directory
+                        return None
+
+                    if fname == search_fname:
+                        # found it
                         d = DirEntry(volume_number, f.tell())
                         try:
                             d.parse(line)
@@ -498,7 +500,7 @@ def find_dentry(archive, parent, name):
 
         except IOError as err:
             error('%s: %s' % (index_filename, err.strerror))
-            return []
+            return None
 
         # directory may continue in next volume
         volume_number += 1
