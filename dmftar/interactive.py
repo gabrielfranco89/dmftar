@@ -356,15 +356,15 @@ def listdir_archive(archive, parent, entry):
                         error('%s: %s' % (index_filename, err))
                         continue
 
-                    dirlevel = d.path.count('/')
-                    if dirlevel == level:
-                        if d.fullpath[:path_len] != path:
-                            # d is not under directory;
-                            # finished scanning
-                            CACHED_FULLPATH = entry.fullpath
-                            CACHED_DIRLIST = dirlist
-                            return dirlist
+                    if d.fullpath[:path_len] != path:
+                        # d is not under directory;
+                        # finished scanning
+                        CACHED_FULLPATH = entry.fullpath
+                        CACHED_DIRLIST = dirlist
+                        return dirlist
 
+                    dirlevel = d.fullpath.count('/')
+                    if dirlevel == level:
 #                        debug('append %s' % str(d))
                         dirlist.append(d)
 
