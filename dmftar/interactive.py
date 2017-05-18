@@ -440,41 +440,7 @@ def find_dentry(archive, parent, name):
                         # skip it
                         continue
 
-                    # strip trailing newline, but _not_ spaces
-                    line = line.rstrip('\r\n')
-
-                    try:
-                        mode, _, _, _, _, fname = line.split(None, 5)
-                    except ValueError:
-                        error('%s: %s' % (index_filename,
-                                          'invalid line format'))
-                        return None
-
-                    if mode[0] == 'l':
-                        # it's a symbolic link
-                        try:
-                            fname, _ = fname.split(' -> ', 1)
-                        except ValueError:
-                            error('%s: %s' %
-                                  (index_filename,
-                                   ('parse error for symbolic link: %s' %
-                                    fname)))
-                            return None
-
-                    if mode[0] == 'h':
-                        # it's a hard link
-                        try:
-                            fname, _ = fname.split(' link to ', 1)
-                        except ValueError:
-                            error('%s: %s' %
-                                  (index_filename,
-                                   ('parse error for hard link: %s' %
-                                    fname)))
-                            return None
-
-                    if fname[-1] == '/':
-                        # strip trailing slash
-                        fname = fname[:-1]
+                    _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
 
                     dirlevel = fname.count('/')
                     if dirlevel > level:
