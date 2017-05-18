@@ -352,7 +352,9 @@ def listdir_archive(archive, parent, entry):
 
                     _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
 
-                    dirlevel = fname.count('/')
+
+                    # count slashes + 1 because root has a leading slash
+                    dirlevel = fname.count('/') + 1
                     if dirlevel > level:
                         # deeper dir; not the same dir
                         continue
