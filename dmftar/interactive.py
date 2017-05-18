@@ -784,9 +784,19 @@ def listdir_files_long(files, _options):
 
         s_date = time.strftime('%Y-%m-%d', entry.mtime)
         s_time = time.strftime('%H:%M', entry.mtime)
-        out('%s %*s %*s %s %s %s' % (entry.mode, -w_owner, owner,
-                                     w_size, '%d' % entry.size,
-                                     s_date, s_time, name))
+
+        linkdest = entry.linkdest
+        if entry.hardlink is not None:
+            linkdest = entry.hardlink
+        if linkdest is not None:
+            out('%s %*s %*s %s %s %s -> %s' % (entry.mode, -w_owner, owner,
+                                               w_size, '%d' % entry.size,
+                                               s_date, s_time, name,
+                                               linkdest))
+        else:
+            out('%s %*s %*s %s %s %s' % (entry.mode, -w_owner, owner,
+                                         w_size, '%d' % entry.size,
+                                         s_date, s_time, name))
 
 def display_name(entry):
     '''Returns name as displayed by 'ls'
