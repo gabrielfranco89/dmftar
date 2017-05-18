@@ -27,7 +27,9 @@ REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
 # constant lookup maps for parsing permission bit strings
 MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
                  'c': stat.S_IFCHR, 'b': stat.S_IFBLK, 'p': stat.S_IFIFO,
-                 's': stat.S_IFSOCK, 'h': 0}
+                 's': stat.S_IFSOCK,
+                 # don't know what type it links to ... force IFREG
+                 'h': stat.S_IFREG}
 
 MODE_MAP_OWNER = {'-': 0, 'r': 0400, 'w': 0200, 'x': 0100,
                   's': 0100 | stat.S_ISUID, 'S': stat.S_ISUID}
@@ -138,10 +140,6 @@ class IndexEntry(object):
                 raise ValueError('parse error for hard link: %s' % self.path)
             if init_unescape:
                 self.hardlink = unescape(self.hardlink)
-
-            # Note that we don't know the file type where it links
-            # so I will force IFREG in there
-            self.mode = '-' + self.mode[1:]
 
         assert self.path
         if self.path[-1] == '/':
