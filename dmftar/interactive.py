@@ -439,7 +439,7 @@ def find_dentry(archive, parent, name):
                         continue
 
                     try:
-                        mode, _, _, _, fname = line.split(None, 5)
+                        mode, _, _, _, _, fname = line.split(None, 5)
                     except ValueError:
                         error('%s: %s' % (index_filename,
                                           'invalid line format'))
