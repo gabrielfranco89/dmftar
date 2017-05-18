@@ -21,7 +21,6 @@ import tempfile
 import subprocess
 import errno
 import time
-import re
 
 from dmftar.stdio import warning, error, debug
 from dmftar.index import IndexEntry
@@ -50,12 +49,6 @@ REDIRECTED = False
 
 # dict {path:[filenames, ..],} of files to extract
 EXTRACT = {}
-
-# regex for parsing tar index line
-REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
-                           r'(?P<owner>\w+)\/(?P<group>\w+)\s+'
-                           r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
-                           r'(?P<mtime>\d+\:\d+)\s+(?P<fullpath>.+)$')
 
 # option flags for command 'ls'
 OPT_LS_SINGLE = 1
@@ -276,7 +269,7 @@ def make_root(entry):
     root.index = 1
     root.offset = 0
     root.mode = 'd' + root.mode[1:]
-    root.size = '0'
+    root.size = 0
     root.fullpath = os.path.dirname(root.fullpath)
     root.name = ''
     return root
@@ -779,7 +772,7 @@ def listdir_files(files, options):
 def listdir_files_long(files, _options):
     '''Show long listing for individual files'''
 
-    w_size = max([len(x.size) for x in files]) + 2
+    w_size = max([len('%d' % x.size) for x in files]) + 2
     if w_size < 7:
         w_size = 7
 
@@ -791,7 +784,8 @@ def listdir_files_long(files, _options):
 
         s_date = time.strftime('%Y-%m-%d', entry.mtime)
         s_time = time.strftime('%H:%M', entry.mtime)
-        out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size, entry.size,
+        out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size,
+                                    '%d' % entry.size,
                                     s_date, s_time, name))
 
 def display_name(entry):
