@@ -408,7 +408,7 @@ def find_dentry(archive, parent, name):
     # this case should be handled at a higher level
     assert name != '..'
 
-    path = parent.fullpath + '/'
+    path = os.path.join(ROOT.fullpath, parent.fullpath) + '/'
     level = path.count('/')
     path_len = len(path)
     debug('%d %d [%s]' % (level, path_len, path))
