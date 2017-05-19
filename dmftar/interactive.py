@@ -511,19 +511,8 @@ def resolv_path(archive, path):
     if path[-1] == '/':
         path = path[:-1]
 
-    if path == ROOT.fullpath or not path:
+    if not path:
         return ROOT
-    else:
-        root_path = ROOT.fullpath + '/'
-        if path.startswith(root_path):
-            # replace root path with just a leading slash
-            path = path.replace(root_path, '/', 1)
-            debug('stripped root; path: [%s]' % path)
-            if not path:
-                return ROOT
-
-    if path == CWD.fullpath:
-        return CWD
 
     elems = path.split('/')
     if not elems[0]:
@@ -730,11 +719,6 @@ def cmd_ls(archive, argv):
         if entry is None:
             errs += 1
             continue
-
-        # manipulate name so that it displays right
-        # make a copy so that we don't change ROOT or CWD
-        entry = entry.copy()
-        entry.name = os.path.join(os.path.dirname(arg), entry.name)
 
         if entry.isdir():
             if options & OPT_LS_DIRECTORY:
@@ -1258,15 +1242,27 @@ def split_pipe(line):
     return line, None
 
 
-def path_exists(archive, path):
+def glob_path_exists(archive, path):
     '''returns True if path exists'''
+
+    root_path = ROOT.fullpath + '/'
+    root_len = len(ROOT.fullpath)
+
+    if path.startswith(root_path):
+        path = path[root_len:]
 
     entry = resolv_path(archive, path)
     return entry is not None
 
 
-def path_isdir(archive, path):
+def glob_path_isdir(archive, path):
     '''return True if path is a directory'''
+
+    root_path = ROOT.fullpath + '/'
+    root_len = len(ROOT.fullpath)
+
+    if path.startswith(root_path):
+        path = path[root_len:]
 
     entry = resolv_path(archive, path)
     if entry is None:
@@ -1274,8 +1270,14 @@ def path_isdir(archive, path):
     return entry.isdir()
 
 
-def path_listdir(archive, path):
+def glob_path_listdir(archive, path):
     '''returns list of names in path'''
+
+    root_path = ROOT.fullpath + '/'
+    root_len = len(ROOT.fullpath)
+
+    if path.startswith(root_path):
+        path = path[root_len:]
 
     entry = resolv_path(archive, path)
     if entry is None:
@@ -1311,11 +1313,11 @@ def _iglob(archive, pathname):
     debug('dirname: [%s]  filename: [%s]' % (dirname, filename))
     if not is_pattern(pathname):
         if filename:
-            if path_exists(archive, pathname):
+            if glob_path_exists(archive, pathname):
                 yield pathname
         else:
             # no filename; must be a directory
-            if path_isdir(archive, dirname):
+            if glob_path_isdir(archive, dirname):
                 yield pathname
         return
 
@@ -1343,7 +1345,7 @@ def _glob1(archive, dirname, pattern):
     if not dirname:
         dirname = get_cwd()
 
-    names = path_listdir(archive, dirname)
+    names = glob_path_listdir(archive, dirname)
 
     if pattern[0] != '.':
         # filter hidden entries
@@ -1356,10 +1358,10 @@ def _glob0(archive, dirname, filename):
     '''return filename as list if it exists'''
 
     if not filename:
-        if path_isdir(archive, dirname):
+        if glob_path_isdir(archive, dirname):
             return ['',]
     else:
-        if path_exists(archive, os.path.join(dirname, filename)):
+        if glob_path_exists(archive, os.path.join(dirname, filename)):
             return [filename,]
     return []
 
