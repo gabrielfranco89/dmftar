@@ -64,6 +64,8 @@ class DirEntry(IndexEntry):
         self.parent = None
         # list of cached directory contents
         self.dcache = None
+        # fully cached or only partially
+        self.complete = False
 
         # fullpath is just an alias for path
         # because all the interactive code uses "fullpath"
@@ -97,6 +99,7 @@ class DirEntry(IndexEntry):
         d.name = self.name
         d.parent = self.parent
         d.dcache = self.dcache
+        d.complete = self.complete
         d.fullpath = d.path
         d.linkdest = self.linkdest
         return d
@@ -304,7 +307,7 @@ def listdir_archive(archive, entry):
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
 
-    if entry.dcache is not None:
+    if entry.dcache is not None and entry.complete:
         # contents are already in cache
         debug('cache hit: contents of %s' % entry.fullpath)
         return entry.dcache
@@ -353,6 +356,7 @@ def listdir_archive(archive, entry):
                         # d is not under directory;
                         # finished scanning
                         entry.dcache = dirlist
+                        entry.complete = True
                         return dirlist
 
                     d = DirEntry(volume_number, f.tell())
@@ -376,6 +380,7 @@ def listdir_archive(archive, entry):
 
     # reached end of index
     entry.dcache = dirlist
+    entry.complete = True
     return dirlist
 
 
@@ -462,10 +467,12 @@ def find_dentry(archive, parent, name):
 
                         d.parent = parent
 
-                        # found the entry, but note that we can not
-                        # add it to parent.dcache here because that
-                        # only caches complete directories, not
-                        # individual entries
+                        # cache the found entry
+                        if parent.dcache is None:
+                            parent.dcache = [d,]
+                        else:
+                            parent.dcache.append(d)
+
                         debug('found dentry: %s' % d)
                         return d
 
