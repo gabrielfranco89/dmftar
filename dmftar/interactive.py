@@ -488,6 +488,8 @@ def resolv_path(archive, path):
     '''
 
     debug('path: [%s]' % path)
+    debug(' CWD: [%s]' % CWD.fullpath)
+    debug('ROOT: [%s]' % ROOT.fullpath)
 
     # "if not path" really depends on what it is you want to do;
     # and should be handled by the calling code, not here
@@ -499,10 +501,10 @@ def resolv_path(archive, path):
         path = path.replace('//', '/')
 
     # strip trailing slash
-    if path and path[-1] == '/':
+    if path[-1] == '/':
         path = path[:-1]
 
-    if path == ROOT.fullpath:
+    if path == ROOT.fullpath or not path:
         dirstack = [ROOT,]
         return ROOT, dirstack
     else:
@@ -515,7 +517,7 @@ def resolv_path(archive, path):
                 dirstack = [ROOT,]
                 return ROOT, dirstack
 
-    if path == CWD:
+    if path == CWD.fullpath:
         dirstack = DIRSTACK[:]  # copy
         return CWD, dirstack
 
