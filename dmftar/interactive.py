@@ -26,17 +26,9 @@ from dmftar.stdio import warning, error, debug
 from dmftar.index import IndexEntry
 from dmftar.volbatch import VolBatch
 
-# FIXME ugly globals ... could be an InteractiveState object
-DIRSTACK = []
-
 # DirEntry objects
 ROOT = None
 CWD = None
-
-# cache of DirEntry objects by path
-DCACHE = {}
-CACHED_FULLPATH = None
-CACHED_DIRLIST = []
 
 # use to format columns for 'ls'
 # term width is detected
@@ -68,6 +60,13 @@ class DirEntry(IndexEntry):
         self.index = index_number
         self.offset = offset
 
+        # reference to .. DirEntry
+        self.parent = None
+        # list of cached directory contents
+        self.dcache = None
+        # fully cached or only partially
+        self.complete = False
+
         # fullpath is just an alias for path
         # because all the interactive code uses "fullpath"
         self.fullpath = self.path
@@ -98,6 +97,9 @@ class DirEntry(IndexEntry):
         d.mtime = self.mtime
         d.path = self.path
         d.name = self.name
+        d.parent = self.parent
+        d.dcache = self.dcache
+        d.complete = self.complete
         d.fullpath = d.path
         d.linkdest = self.linkdest
         return d
@@ -141,12 +143,8 @@ class Completer(object):
             name = os.path.basename(text)
             debug('text:[%s]  path:[%s]  name:[%s]' % (text, path, name))
 
-            d, dirstack = resolv_path(self.archive, path)
-            try:
-                parent = dirstack[-2]
-            except IndexError:
-                parent = None
-            dirlist = listdir_archive(self.archive, parent, d)
+            d = resolv_path(self.archive, path)
+            dirlist = listdir_archive(self.archive, d)
             self.filelist = [x.name for x in dirlist]
 
             self.matches = []
@@ -217,10 +215,10 @@ def flush():
 
 def open_archive(archive):
     '''Returns True on success
-    Initializes ROOT, CWD, DIRSTACK
+    Initializes ROOT and CWD
     '''
 
-    global ROOT, CWD, DIRSTACK
+    global ROOT, CWD
 
     # issue dmget for all index files
     idx_volbatch = VolBatch(archive)
@@ -250,14 +248,17 @@ def open_archive(archive):
         error('%s: %s' % (index_filename, err))
         return False
 
+    # circular reference; parent of root dir is the root
+    entry.parent = entry
+
     if entry.isdir():
         ROOT = CWD = entry
     else:
         # first entry is not a directory
         # make a new root DirEntry
         ROOT = CWD = make_root(entry)
+
     debug('ROOT == [%s]' % ROOT.fullpath)
-    DIRSTACK = [ROOT,]
     return True
 
 
@@ -288,37 +289,30 @@ def make_dot(entry):
 
 
 def make_dotdot(entry):
-    '''make .. directory DirEntry object from entry
+    '''make .. directory DirEntry object for entry
     Returns new DirEntry object
     '''
 
-    debug('dotdot directory points at: %s' % entry.fullpath)
-    parent = entry.copy()
+    debug('dotdot directory points at: %s' % entry.parent.fullpath)
+    parent = entry.parent.copy()
     parent.name = '..'
     return parent
 
 
-def listdir_archive(archive, parent, entry):
+def listdir_archive(archive, entry):
     '''list directory at entry
     Returns list of DirEntry objects
     '''
 
-    global CACHED_FULLPATH, CACHED_DIRLIST
-
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
 
-    if entry.fullpath == CACHED_FULLPATH:
-        debug('dirlist cache hit: %s' % entry.fullpath)
-        return CACHED_DIRLIST
-    else:
-        debug('dirlist cache miss: %s' % entry.fullpath)
+    if entry.dcache is not None and entry.complete:
+        # contents are already in cache
+        debug('cache hit: contents of %s' % entry.fullpath)
+        return entry.dcache
 
-    dirlist = [make_dot(entry),]
-
-    if parent is None:
-        parent = ROOT
-    dirlist.append(make_dotdot(parent))
+    dirlist = [make_dot(entry), make_dotdot(entry),]
 
     path = entry.fullpath + '/'
     level = path.count('/')
@@ -361,8 +355,8 @@ def listdir_archive(archive, parent, entry):
                     if dirlevel < level:
                         # d is not under directory;
                         # finished scanning
-                        CACHED_FULLPATH = entry.fullpath
-                        CACHED_DIRLIST = dirlist
+                        entry.dcache = dirlist
+                        entry.complete = True
                         return dirlist
 
                     d = DirEntry(volume_number, f.tell())
@@ -372,14 +366,10 @@ def listdir_archive(archive, parent, entry):
                         error('%s: %s' % (index_filename, err))
                         continue
 
+                    d.parent = entry
+
 #                    debug('append %s' % str(d))
                     dirlist.append(d)
-
-                    if d.isdir() and parent.fullpath == ROOT.fullpath:
-                        # "level 1" cache: cache all dirs that are
-                        # directly under the root
-                        debug("L1 dcache: %s" % d.fullpath)
-                        DCACHE[d.fullpath] = d
 
         except IOError as err:
             error('%s: %s' % (index_filename, err.strerror))
@@ -389,13 +379,8 @@ def listdir_archive(archive, parent, entry):
         volume_number += 1
 
     # reached end of index
-    debug('dirlist == [')
-    for x in dirlist:
-        debug('  %s' % str(x))
-    debug(']')
-
-    CACHED_FULLPATH = entry.fullpath
-    CACHED_DIRLIST = dirlist
+    entry.dcache = dirlist
+    entry.complete = True
     return dirlist
 
 
@@ -415,8 +400,22 @@ def find_dentry(archive, parent, name):
 
     assert name[0] != '/'
     search_fname = os.path.join(parent.fullpath, name)
+
+    if parent.dcache is not None:
+        # search the cache
+        try:
+            d = next(x for x in parent.dcache if x.name == name)
+        except StopIteration:
+            # no such file or directory
+            return None
+        else:
+            # found it in cache
+            debug('cache hit: %s' % d.fullpath)
+            return d
+
+    # dir is not cached; go find the entry in the index file(s)
+    # strip leading slash because index paths don't have those
     if search_fname[0] == '/':
-        # strip leading slash
         search_fname = search_fname[1:]
 
     level = search_fname.count('/')
@@ -466,6 +465,14 @@ def find_dentry(archive, parent, name):
                             error('%s: %s' % (index_filename, err))
                             return None
 
+                        d.parent = parent
+
+                        # cache the found entry
+                        if parent.dcache is None:
+                            parent.dcache = [d,]
+                        else:
+                            parent.dcache.append(d)
+
                         debug('found dentry: %s' % d)
                         return d
 
@@ -481,7 +488,7 @@ def find_dentry(archive, parent, name):
 
 
 def resolv_path(archive, path):
-    '''Returns pair: DirEntry to path, dirstack to DirEntry
+    '''Returns DirEntry to path
     or None on error
     path may be an absolute or a relative path
     This function does not do globbing
@@ -504,79 +511,39 @@ def resolv_path(archive, path):
     if path[-1] == '/':
         path = path[:-1]
 
-    if path == ROOT.fullpath or not path:
-        dirstack = [ROOT,]
-        return ROOT, dirstack
-    else:
-        root_path = ROOT.fullpath + '/'
-        if path.startswith(root_path):
-            # replace root path with just a leading slash
-            path = path.replace(root_path, '/', 1)
-            debug('stripped root; path: [%s]' % path)
-            if not path:
-                dirstack = [ROOT,]
-                return ROOT, dirstack
-
-    if path == CWD.fullpath:
-        dirstack = DIRSTACK[:]  # copy
-        return CWD, dirstack
+    if not path:
+        return ROOT
 
     elems = path.split('/')
     if not elems[0]:
         # absolute path; start at root
         d = ROOT
         elems.pop(0)
-        dirstack = [ROOT,]
         debug('absolute path; d == ROOT == [%s]' % d.fullpath)
-        partial_path = '/'
     else:
         # relative path; start at CWD
         d = CWD
-        dirstack = DIRSTACK[:]  # copy
         debug('relative path; d == [%s]' % d.fullpath)
-        partial_path = CWD.fullpath
 
     for elem in elems:
         debug('path elem == [%s]' % elem)
         if not d.isdir():
             error('%s: not a directory' % d.fullpath)
-            debug('returning None (1)')
-            return None, None
+            return None
 
         if elem == '.':
             continue
 
         if elem == '..':
-            if len(dirstack) > 1:
-                dirstack.pop()
-            d = dirstack[-1]
-            partial_path = d.fullpath
+            d = d.parent
             continue
 
-#        try:
-#            parent = dirstack[-2]
-#        except IndexError:
-#            parent = None
+        d = find_dentry(archive, d, elem)
+        if d is None:
+            error('%s: no such file or directory' % path)
+            return None
 
-        partial_path = os.path.join(partial_path, elem)
-        if partial_path in DCACHE:
-            debug('cache hit: %s' % partial_path)
-            d = DCACHE[partial_path]
-        else:
-            debug('cache miss: %s' % partial_path)
-            d = find_dentry(archive, d, elem)
-            if d is None:
-                error('%s: no such file or directory' % path)
-                debug('returning None (3)')
-                return None, None
-
-            if d.isdir():
-                DCACHE[partial_path] = d
-
-        if d.isdir():
-            dirstack.append(d)
-
-    return d, dirstack
+    return d
 
 
 def get_dirlist(archive, path, no_contents=False):
@@ -584,23 +551,13 @@ def get_dirlist(archive, path, no_contents=False):
 
     if not path:
         entry = CWD
-        try:
-            parent = DIRSTACK[-2]
-        except IndexError:
-            parent = None
-
     else:
-        entry, dirstack = resolv_path(archive, path)
+        entry = resolv_path(archive, path)
         if entry is None:
             return []
 
-        try:
-            parent = dirstack[-2]
-        except IndexError:
-            parent = None
-
     if entry.isdir() and not no_contents:
-        return listdir_archive(archive, parent, entry)
+        return listdir_archive(archive, entry)
     else:
         return [entry,]
 
@@ -652,7 +609,7 @@ def cmd_cd(archive, argv):
     Returns True on success
     '''
 
-    global CWD, DIRSTACK
+    global CWD
 
     if not argv:
         arg = None
@@ -677,21 +634,18 @@ def cmd_cd(archive, argv):
 
     if not arg:
         # go to the root dir
-        CWD = ROOT
-        DIRSTACK = [ROOT,]
-        return True
-
-    entry, dirstack = resolv_path(archive, arg)
-    if entry is None:
-        # error message already printed
-        return False
+        entry = ROOT
+    else:
+        entry = resolv_path(archive, arg)
+        if entry is None:
+            # error message already printed
+            return False
 
     if not entry.isdir():
         error('%s: not a directory' % arg)
         return False
 
     CWD = entry
-    DIRSTACK = dirstack
     return True
 
 
@@ -761,15 +715,10 @@ def cmd_ls(archive, argv):
     files = []
     dirs = []
     for arg in args:
-        entry, _dirstack = resolv_path(archive, arg)
+        entry = resolv_path(archive, arg)
         if entry is None:
             errs += 1
             continue
-
-        # manipulate name so that it displays right
-        # make a copy so that we don't change ROOT or CWD
-        entry = entry.copy()
-        entry.name = os.path.join(os.path.dirname(arg), entry.name)
 
         if entry.isdir():
             if options & OPT_LS_DIRECTORY:
@@ -812,16 +761,8 @@ def listdir_content(archive, entry, options):
     debug('entry == %s' % str(entry))
     debug('entry.fullpath == %s' % entry.fullpath)
 
-    # first find the parent
-    _entry, dirstack = resolv_path(archive, entry.fullpath)
-    assert dirstack is not None
-    try:
-        parent = dirstack[-2]
-    except IndexError:
-        parent = None
-
     # get directory listing
-    dirlist = listdir_archive(archive, parent, entry)
+    dirlist = listdir_archive(archive, entry)
 
     if not options & OPT_LS_ALL:
         # filter hidden files
@@ -875,6 +816,7 @@ def listdir_files_long(files, _options):
             out('%s %*s %*s %s %s %s' % (entry.mode, -w_owner, owner,
                                          w_size, '%d' % entry.size,
                                          s_date, s_time, name))
+
 
 def display_name(entry):
     '''Returns name as displayed by 'ls'
@@ -1032,7 +974,7 @@ def cmd_add(archive, argv):
 
     # add files to extraction list
     for arg in args:
-        entry, _dirstack = resolv_path(archive, arg)
+        entry = resolv_path(archive, arg)
         if entry is None:
             continue
 
@@ -1084,7 +1026,7 @@ def cmd_remove(archive, argv):
         return
 
     for arg in args:
-        entry, _dirstack = resolv_path(archive, arg)
+        entry = resolv_path(archive, arg)
         if entry is None:
             continue
 
@@ -1300,26 +1242,44 @@ def split_pipe(line):
     return line, None
 
 
-def path_exists(archive, path):
+def glob_path_exists(archive, path):
     '''returns True if path exists'''
 
-    entry, _dirstack = resolv_path(archive, path)
+    root_path = ROOT.fullpath + '/'
+    root_len = len(ROOT.fullpath)
+
+    if path.startswith(root_path):
+        path = path[root_len:]
+
+    entry = resolv_path(archive, path)
     return entry is not None
 
 
-def path_isdir(archive, path):
+def glob_path_isdir(archive, path):
     '''return True if path is a directory'''
 
-    entry, _dirstack = resolv_path(archive, path)
+    root_path = ROOT.fullpath + '/'
+    root_len = len(ROOT.fullpath)
+
+    if path.startswith(root_path):
+        path = path[root_len:]
+
+    entry = resolv_path(archive, path)
     if entry is None:
         return False
     return entry.isdir()
 
 
-def path_listdir(archive, path):
+def glob_path_listdir(archive, path):
     '''returns list of names in path'''
 
-    entry, dirstack = resolv_path(archive, path)
+    root_path = ROOT.fullpath + '/'
+    root_len = len(ROOT.fullpath)
+
+    if path.startswith(root_path):
+        path = path[root_len:]
+
+    entry = resolv_path(archive, path)
     if entry is None:
         debug('%s: no such file or directory' % path)
         return []
@@ -1328,12 +1288,7 @@ def path_listdir(archive, path):
         debug('%s: not a directory' % path)
         return []
 
-    try:
-        parent = dirstack[-2]
-    except IndexError:
-        parent = None
-
-    entries = listdir_archive(archive, parent, entry)
+    entries = listdir_archive(archive, entry)
     names = [x.name for x in entries]
     debug('return %s' % str(names))
     return names
@@ -1358,11 +1313,11 @@ def _iglob(archive, pathname):
     debug('dirname: [%s]  filename: [%s]' % (dirname, filename))
     if not is_pattern(pathname):
         if filename:
-            if path_exists(archive, pathname):
+            if glob_path_exists(archive, pathname):
                 yield pathname
         else:
             # no filename; must be a directory
-            if path_isdir(archive, dirname):
+            if glob_path_isdir(archive, dirname):
                 yield pathname
         return
 
@@ -1390,7 +1345,7 @@ def _glob1(archive, dirname, pattern):
     if not dirname:
         dirname = get_cwd()
 
-    names = path_listdir(archive, dirname)
+    names = glob_path_listdir(archive, dirname)
 
     if pattern[0] != '.':
         # filter hidden entries
@@ -1403,10 +1358,10 @@ def _glob0(archive, dirname, filename):
     '''return filename as list if it exists'''
 
     if not filename:
-        if path_isdir(archive, dirname):
+        if glob_path_isdir(archive, dirname):
             return ['',]
     else:
-        if path_exists(archive, os.path.join(dirname, filename)):
+        if glob_path_exists(archive, os.path.join(dirname, filename)):
             return [filename,]
     return []
 
@@ -1506,10 +1461,6 @@ def shell(archive):
 
     while True:
         REDIRECTED = False
-
-        debug('dcache:  %d entries cached : %s' % (len(DCACHE), str(DCACHE)))
-        debug('dirlist: %d entries cached : %s' % (len(CACHED_DIRLIST),
-                                                   str(CACHED_FULLPATH)))
 
         prompt = '\ndmftar %s:%s\n> ' % (archive.name, prompt_path())
         try:
