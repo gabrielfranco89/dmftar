@@ -27,6 +27,9 @@ class OrderedDict(dict, DictMixin):
     def __init__(self, *args, **kwds):
         if len(args) > 1:
             raise TypeError('expected at most 1 arguments, got %d' % len(args))
+
+        super(OrderedDict, self).__init__(*args, **kwds)
+
         try:
             self.__end
         except AttributeError:
@@ -48,9 +51,9 @@ class OrderedDict(dict, DictMixin):
 
     def __delitem__(self, key):
         dict.__delitem__(self, key)
-        key, prev, next = self.__map.pop(key)
-        prev[2] = next
-        next[1] = prev
+        key, prev_elem, next_elem = self.__map.pop(key)
+        prev_elem[2] = next_elem
+        next_elem[1] = prev_elem
 
     def __iter__(self):
         end = self.__end
