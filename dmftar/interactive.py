@@ -62,6 +62,8 @@ class DirEntry(IndexEntry):
 
         # reference to .. DirEntry
         self.parent = None
+        # list of cached directory contents
+        self.dcache = None
 
         # fullpath is just an alias for path
         # because all the interactive code uses "fullpath"
@@ -94,6 +96,7 @@ class DirEntry(IndexEntry):
         d.path = self.path
         d.name = self.name
         d.parent = self.parent
+        d.dcache = self.dcache
         d.fullpath = d.path
         d.linkdest = self.linkdest
         return d
@@ -301,6 +304,11 @@ def listdir_archive(archive, entry):
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
 
+    if entry.dcache is not None:
+        # contents are already in cache
+        debug('cache hit: contents of %s' % entry.fullpath)
+        return entry.dcache
+
     dirlist = [make_dot(entry), make_dotdot(entry),]
 
     path = entry.fullpath + '/'
@@ -344,6 +352,7 @@ def listdir_archive(archive, entry):
                     if dirlevel < level:
                         # d is not under directory;
                         # finished scanning
+                        entry.dcache = dirlist
                         return dirlist
 
                     d = DirEntry(volume_number, f.tell())
@@ -366,6 +375,7 @@ def listdir_archive(archive, entry):
         volume_number += 1
 
     # reached end of index
+    entry.dcache = dirlist
     return dirlist
 
 
@@ -385,8 +395,22 @@ def find_dentry(archive, parent, name):
 
     assert name[0] != '/'
     search_fname = os.path.join(parent.fullpath, name)
+
+    if parent.dcache is not None:
+        # search the cache
+        try:
+            d = next(x for x in parent.dcache if x.name == name)
+        except StopIteration:
+            # no such file or directory
+            return None
+        else:
+            # found it in cache
+            debug('cache hit: %s' % d.fullpath)
+            return d
+
+    # dir is not cached; go find the entry in the index file(s)
+    # strip leading slash because index paths don't have those
     if search_fname[0] == '/':
-        # strip leading slash
         search_fname = search_fname[1:]
 
     level = search_fname.count('/')
@@ -437,6 +461,11 @@ def find_dentry(archive, parent, name):
                             return None
 
                         d.parent = parent
+
+                        # found the entry, but note that we can not
+                        # add it to parent.dcache here because that
+                        # only caches complete directories, not
+                        # individual entries
                         debug('found dentry: %s' % d)
                         return d
 
