@@ -20,9 +20,10 @@ import readline
 import tempfile
 import subprocess
 import errno
-import re
+import time
 
 from dmftar.stdio import warning, error, debug
+from dmftar.index import IndexEntry
 from dmftar.volbatch import VolBatch
 
 # FIXME ugly globals ... could be an InteractiveState object
@@ -49,12 +50,6 @@ REDIRECTED = False
 # dict {path:[filenames, ..],} of files to extract
 EXTRACT = {}
 
-# regex for parsing tar index line
-REGEX_TAR_IDX = re.compile(r'(?P<mode>[a-zA-Z-]+)\s+'
-                           r'(?P<owner>\w+)\/(?P<group>\w+)\s+'
-                           r'(?P<size>\d+)\s+(?P<date>[0-9-]+)\s+'
-                           r'(?P<mtime>\d+\:\d+)\s+(?P<fullpath>.+)$')
-
 # option flags for command 'ls'
 OPT_LS_SINGLE = 1
 OPT_LS_ALL = 2
@@ -62,66 +57,35 @@ OPT_LS_LONG = 4
 OPT_LS_DIRECTORY = 8
 
 
-class DirEntry(object):
-    '''represents an entry in a dmftar index'''
+class DirEntry(IndexEntry):
+    '''represents a single entry in a dmftar index'''
 
     def __init__(self, index_number, offset):
         '''initialize'''
 
+        super(DirEntry, self).__init__()
+
         self.index = index_number
         self.offset = offset
 
-        # fields with defaults just for clarity
-        self.mode = '-rw-r--r--'
-        self.owner = 'root'
-        self.group = 'wheel'
-        self.size = '1235678'
-        self.date = '1970-01-01'
-        self.mtime = '00:00'
-        self.fullpath = '/path/name'
+        # fullpath is just an alias for path
+        # because all the interactive code uses "fullpath"
+        self.fullpath = self.path
 
-        # redundant info, but easy
-        self.name = 'name'
-
-    def isdir(self):
-        '''Returns True if this entry is a directory'''
-
-        return self.mode[0] == 'd'
-
-    def parse(self, line):
+    def parse(self, line, init_unescape=False, init_mode=False):
         '''fill in stat info from dmftar index line
         Raises ValueError on error
         '''
 
-        # strip trailing newline, but _not_ spaces
-        line = line.rstrip('\r\n')
+        super(DirEntry, self).parse(line, init_unescape, init_mode)
 
-        m = REGEX_TAR_IDX.match(line)
-        if m is None:
-            raise ValueError('invalid line format')
-
-        d = m.groupdict()
-        try:
-            self.mode = d['mode']
-            self.owner = d['owner']
-            self.group = d['group']
-            self.size = d['size']
-            self.date = d['date']
-            self.mtime = d['mtime']
-            self.fullpath = d['fullpath']
-        except KeyError:
-            raise ValueError('bug: unknown key for regex match')
-
-        assert self.fullpath
-        if self.mode[0] == 'd' and self.fullpath[-1] == '/':
-            # strip trailing slash
-            self.fullpath = self.fullpath[:-1]
-
-        assert self.fullpath
-        if self.fullpath[0] != '/':
-            self.fullpath = '/' + self.fullpath
-
-        self.name = os.path.basename(self.fullpath)
+        # make all paths start with a slash
+        # The path resolving code relies on it
+        assert self.path
+        if self.path[0] != '/':
+            self.path = '/' + self.path
+        # fullpath is just an alias for path
+        self.fullpath = self.path
 
     def copy(self):
         '''Returns copy of self'''
@@ -131,10 +95,11 @@ class DirEntry(object):
         d.owner = self.owner
         d.group = self.group
         d.size = self.size
-        d.date = self.date
         d.mtime = self.mtime
-        d.fullpath = self.fullpath
+        d.path = self.path
         d.name = self.name
+        d.fullpath = d.path
+        d.linkdest = self.linkdest
         return d
 
     def __repr__(self):
@@ -305,7 +270,7 @@ def make_root(entry):
     root.index = 1
     root.offset = 0
     root.mode = 'd' + root.mode[1:]
-    root.size = '0'
+    root.size = 0
     root.fullpath = os.path.dirname(root.fullpath)
     root.name = ''
     return root
@@ -385,36 +350,36 @@ def listdir_archive(archive, parent, entry):
                         # skip it
                         continue
 
-                    isdir = line[0] == 'd'  # mode 'd' bit
-                    dirlevel = line.count('/')
-                    if isdir:
-                        # has an extra slash; don't count
-                        dirlevel -= 1
+                    _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
 
-                    if ((dirlevel == level and not isdir) or
-                            (dirlevel == level and isdir)):
-                        d = DirEntry(volume_number, f.tell())
-                        try:
-                            d.parse(line)
-                        except ValueError as err:
-                            error('%s: %s' % (index_filename, err))
-                            continue
+                    # count slashes + 1 because root has a leading slash
+                    dirlevel = fname.count('/') + 1
+                    if dirlevel > level:
+                        # deeper dir; not the same dir
+                        continue
 
-                        if d.fullpath[:path_len] != path:
-                            # d is not under directory;
-                            # finished scanning
-                            CACHED_FULLPATH = entry.fullpath
-                            CACHED_DIRLIST = dirlist
-                            return dirlist
+                    if dirlevel < level:
+                        # d is not under directory;
+                        # finished scanning
+                        CACHED_FULLPATH = entry.fullpath
+                        CACHED_DIRLIST = dirlist
+                        return dirlist
 
-#                        debug('append %s' % str(d))
-                        dirlist.append(d)
+                    d = DirEntry(volume_number, f.tell())
+                    try:
+                        d.parse(line)
+                    except ValueError as err:
+                        error('%s: %s' % (index_filename, err))
+                        continue
 
-                        if isdir and parent.fullpath == ROOT.fullpath:
-                            # "level 1" cache: cache all dirs that are
-                            # directly under the root
-                            debug("L1 dcache: %s" % d.fullpath)
-                            DCACHE[d.fullpath] = d
+#                    debug('append %s' % str(d))
+                    dirlist.append(d)
+
+                    if d.isdir() and parent.fullpath == ROOT.fullpath:
+                        # "level 1" cache: cache all dirs that are
+                        # directly under the root
+                        debug("L1 dcache: %s" % d.fullpath)
+                        DCACHE[d.fullpath] = d
 
         except IOError as err:
             error('%s: %s' % (index_filename, err.strerror))
@@ -434,6 +399,87 @@ def listdir_archive(archive, parent, entry):
     return dirlist
 
 
+def find_dentry(archive, parent, name):
+    '''Returns DirEntry instance of name under parent dir
+    or None if not found
+    '''
+
+    assert parent.isdir()
+    assert parent.index <= archive.num_volumes
+
+    if name == '.':
+        return parent
+
+    # this case should be handled at a higher level
+    assert name != '..'
+
+    assert name[0] != '/'
+    search_fname = os.path.join(parent.fullpath, name)
+    if search_fname[0] == '/':
+        # strip leading slash
+        search_fname = search_fname[1:]
+
+    level = search_fname.count('/')
+
+    offset = parent.offset
+
+    volume_number = parent.index
+    while volume_number <= archive.num_volumes:
+        vol = archive.volume_bynumber(volume_number)
+        index_filename = '%s.idx' % vol
+        debug('index_filename == ' + index_filename)
+        try:
+            f = open(index_filename)
+            with f:
+                if offset:
+                    # only for first volume encountered
+                    f.seek(offset, os.SEEK_SET)
+                    offset = 0
+
+                while True:
+                    line = f.readline()
+                    if not line:
+                        break
+
+                    if line[0] == 'M':
+                        # multivolume header line
+                        # skip it
+                        continue
+
+                    _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+
+                    dirlevel = fname.count('/')
+                    if dirlevel > level:
+                        # deeper dir; not the same dir
+                        continue
+
+                    if dirlevel < level:
+                        # not in this directory
+                        return None
+
+                    if fname == search_fname:
+                        # found it
+                        d = DirEntry(volume_number, f.tell())
+                        try:
+                            d.parse(line)
+                        except ValueError as err:
+                            error('%s: %s' % (index_filename, err))
+                            return None
+
+                        debug('found dentry: %s' % d)
+                        return d
+
+        except IOError as err:
+            error('%s: %s' % (index_filename, err.strerror))
+            return None
+
+        # directory may continue in next volume
+        volume_number += 1
+
+    # no such file or directory
+    return None
+
+
 def resolv_path(archive, path):
     '''Returns pair: DirEntry to path, dirstack to DirEntry
     or None on error
@@ -442,6 +488,8 @@ def resolv_path(archive, path):
     '''
 
     debug('path: [%s]' % path)
+    debug(' CWD: [%s]' % CWD.fullpath)
+    debug('ROOT: [%s]' % ROOT.fullpath)
 
     # "if not path" really depends on what it is you want to do;
     # and should be handled by the calling code, not here
@@ -453,10 +501,10 @@ def resolv_path(archive, path):
         path = path.replace('//', '/')
 
     # strip trailing slash
-    if path and path[-1] == '/':
+    if path[-1] == '/':
         path = path[:-1]
 
-    if path == ROOT.fullpath:
+    if path == ROOT.fullpath or not path:
         dirstack = [ROOT,]
         return ROOT, dirstack
     else:
@@ -469,7 +517,7 @@ def resolv_path(archive, path):
                 dirstack = [ROOT,]
                 return ROOT, dirstack
 
-    if path == CWD:
+    if path == CWD.fullpath:
         dirstack = DIRSTACK[:]  # copy
         return CWD, dirstack
 
@@ -505,10 +553,10 @@ def resolv_path(archive, path):
             partial_path = d.fullpath
             continue
 
-        try:
-            parent = dirstack[-2]
-        except IndexError:
-            parent = None
+#        try:
+#            parent = dirstack[-2]
+#        except IndexError:
+#            parent = None
 
         partial_path = os.path.join(partial_path, elem)
         if partial_path in DCACHE:
@@ -516,15 +564,8 @@ def resolv_path(archive, path):
             d = DCACHE[partial_path]
         else:
             debug('cache miss: %s' % partial_path)
-            dirlist = listdir_archive(archive, parent, d)
-            if not dirlist:
-                error('%s: no such file or directory' % path)
-                debug('returning None (2)')
-                return None, None
-
-            try:
-                d = next(x for x in dirlist if x.name == elem)
-            except StopIteration:
+            d = find_dentry(archive, d, elem)
+            if d is None:
                 error('%s: no such file or directory' % path)
                 debug('returning None (3)')
                 return None, None
@@ -808,7 +849,11 @@ def listdir_files(files, options):
 def listdir_files_long(files, _options):
     '''Show long listing for individual files'''
 
-    w_size = max([len(x.size) for x in files]) + 2
+    # max width of owner/group
+    w_owner = max([(len(x.owner) + len(x.group)) for x in files]) + 2
+
+    # max width of size
+    w_size = max([len('%d' % x.size) for x in files]) + 2
     if w_size < 7:
         w_size = 7
 
@@ -818,8 +863,18 @@ def listdir_files_long(files, _options):
         # display owner and group together
         owner = '%s/%s' % (entry.owner, entry.group)
 
-        out('%s %s %*s %s %s %s' % (entry.mode, owner, w_size, entry.size,
-                                    entry.date, entry.mtime, name))
+        s_date = time.strftime('%Y-%m-%d', entry.mtime)
+        s_time = time.strftime('%H:%M', entry.mtime)
+
+        if entry.linkdest is not None:
+            out('%s %*s %*s %s %s %s -> %s' % (entry.mode, -w_owner, owner,
+                                               w_size, '%d' % entry.size,
+                                               s_date, s_time, name,
+                                               entry.linkdest))
+        else:
+            out('%s %*s %*s %s %s %s' % (entry.mode, -w_owner, owner,
+                                         w_size, '%d' % entry.size,
+                                         s_date, s_time, name))
 
 def display_name(entry):
     '''Returns name as displayed by 'ls'
