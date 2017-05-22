@@ -47,4 +47,14 @@ class LRUCache(object):
         while len(self.contents) >= self.maxsize:
             _key, _value = self.contents.popitem(0)
 
+    def __delitem__(self, key):
+        '''delete item from cache by key'''
+
+        del self.contents[key]
+
+    def __contains__(self, key):
+        '''Returns True if key is present'''
+
+        return key in self.contents
+
 # EOB
