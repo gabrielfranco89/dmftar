@@ -472,6 +472,10 @@ def find_dentry(archive, parent, name):
     assert name[0] != '/'
     search_fname = os.path.join(parent.fullpath, name)
 
+    if search_fname in DCACHE:
+        debug('cache hit: %s' % search_fname)
+        return DCACHE[search_fname]
+
     if parent.dcache is not None:
         # search the cache
         try:
@@ -482,6 +486,7 @@ def find_dentry(archive, parent, name):
         else:
             # found it in cache
             debug('cache hit: %s' % d.fullpath)
+            DCACHE[d.fullpath] = d
             return d
 
     # dir is not cached; go find the entry in the index file(s)
@@ -545,6 +550,7 @@ def find_dentry(archive, parent, name):
                             parent.dcache.append(d)
 
                         debug('found dentry: %s' % d)
+                        DCACHE[d.fullpath] = d
                         return d
 
         except IOError as err:
@@ -618,7 +624,6 @@ def resolv_path(archive, path):
             error('%s: no such file or directory' % path)
             return None
 
-    DCACHE[d.fullpath] = d
     return d
 
 
