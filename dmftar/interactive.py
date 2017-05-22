@@ -504,12 +504,6 @@ def find_dentry(archive, parent, name):
 
                         d.parent = parent
 
-                        # cache the found entry
-                        if parent.dcache is None:
-                            parent.dcache = [d,]
-                        else:
-                            parent.dcache.append(d)
-
                         debug('found dentry: %s' % d)
                         # add DirEntry to cache
                         if d.isdir():
