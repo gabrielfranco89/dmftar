@@ -71,11 +71,6 @@ class DirEntry(IndexEntry):
 
         # reference to .. DirEntry
         self.parent = None
-        # FIXME remove .dcache and .complete
-        # list of cached directory contents
-        self.dcache = None
-        # fully cached or only partially
-        self.complete = False
 
         # directory contents; list of fnames
         self.dirlist = None
@@ -111,8 +106,6 @@ class DirEntry(IndexEntry):
         d.path = self.path
         d.name = self.name
         d.parent = self.parent
-        d.dcache = self.dcache
-        d.complete = self.complete
         d.dirlist = self.dirlist
         d.fullpath = d.path
         d.linkdest = self.linkdest
@@ -131,64 +124,6 @@ class DirEntry(IndexEntry):
 
         return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset,
                                             isdir)
-
-
-# FIXME remove class DirEntryCache
-class DirEntryCache(LRUCache):
-    '''LRU cache of DirEntry objects'''
-
-    def __init__(self, maxsize=1000):
-        '''initialize instance'''
-
-        super(DirEntryCache, self).__init__(maxsize)
-
-        self.size = 0
-
-    def __setitem__(self, key, item):
-        '''add item to the cache'''
-
-        assert isinstance(item, DirEntry)
-
-        try:
-            old_item = self.contents[key]
-        except KeyError:
-            pass
-        else:
-            if old_item.dcache is not None:
-                self.size -= len(old_item.dcache)
-                if self.size < 0:
-                    self.size = 0
-
-        if item.dcache is not None:
-            self.size += len(item.dcache)
-            if self.size >= self.maxsize:
-                self.expire()
-
-        self.contents[key] = item
-
-    def expire(self):
-        '''expire cached entries'''
-
-        while self.size > self.maxsize:
-            key, item = self.contents.popitem(0)
-            debug('expire: %s' % key)
-            if item.dcache is not None:
-                self.size -= len(item.dcache)
-                if self.size < 0:
-                    self.size = 0
-                    break
-
-    def __delitem__(self, key):
-        '''delete item from the cache'''
-
-        # this may raise KeyError (which is fine)
-        item = self.contents[key]
-        if item.dcache is not None:
-            self.size -= len(item.dcache)
-            if self.size < 0:
-                self.size = 0
-        del self.contents[key]
-
 
 
 class Completer(object):
@@ -403,22 +338,8 @@ def listdir_archive(archive, entry):
             debug('cache hit: contents of %s' % entry.fullpath)
             return dirlist
 
-# FIXME remove this
-#    if entry.dcache is not None and entry.complete:
-#        # contents are already in cache
-#        debug('cache hit: contents of %s' % entry.fullpath)
-#        return entry.dcache
-#
-#    if entry.fullpath in DCACHE:
-#        # incomplete entry must be removed
-#        # otherwise we get a wrong count in DCACHE
-#        del DCACHE[entry.fullpath]
-#
-#    dirlist = [make_dot(entry), make_dotdot(entry),]
-
     # cache miss; go load directory from disk
     fnames = []
-
     # keep only the dot and dotdot dirs
     dirlist = dirlist[:2]
 
@@ -463,10 +384,6 @@ def listdir_archive(archive, entry):
                     if dirlevel < level:
                         # d is not under directory;
                         # finished scanning
-# FIXME delete this code
-#                        entry.dcache = dirlist
-#                        entry.complete = True
-#                        DCACHE[entry.fullpath] = entry
                         entry.dirlist = fnames
                         # return list of DirEntry objects
                         return dirlist
@@ -499,10 +416,6 @@ def listdir_archive(archive, entry):
         volume_number += 1
 
     # reached end of index
-# FIXME delete this code
-#    entry.dcache = dirlist
-#    entry.complete = True
-#    DCACHE[entry.fullpath] = entry
     entry.dirlist = fnames
     # return list of DirEntry objects
     return dirlist
@@ -536,20 +449,6 @@ def find_dentry(archive, parent, name):
     if parent.dirlist is not None and name not in parent.dirlist:
         # quick exit: no such file or directory
         return None
-
-# FIXME delete this code
-#    if parent.dcache is not None:
-#        # search the cache
-#        try:
-#            d = next(x for x in parent.dcache if x.name == name)
-#        except StopIteration:
-#            # no such file or directory
-#            return None
-#        else:
-#            # found it in cache
-#            debug('cache hit: %s' % d.fullpath)
-#            DCACHE[d.fullpath] = d
-#            return d
 
     # entry is not cached; go find it in the index file(s)
     # strip leading slash because index paths don't have those
