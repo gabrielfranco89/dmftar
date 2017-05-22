@@ -24,11 +24,20 @@ import time
 
 from dmftar.stdio import warning, error, debug
 from dmftar.index import IndexEntry
+from dmftar.lrucache import LRUCache
 from dmftar.volbatch import VolBatch
 
 # DirEntry objects
 ROOT = None
 CWD = None
+
+# cached directory DirEntry entries
+MAX_DCACHE = 10000
+DCACHE = None
+
+# cached file DirEntry entries
+MAX_FCACHE = 100000
+FCACHE = None
 
 # use to format columns for 'ls'
 # term width is detected
@@ -62,10 +71,9 @@ class DirEntry(IndexEntry):
 
         # reference to .. DirEntry
         self.parent = None
-        # list of cached directory contents
-        self.dcache = None
-        # fully cached or only partially
-        self.complete = False
+
+        # directory contents; list of fnames
+        self.dirlist = None
 
         # fullpath is just an alias for path
         # because all the interactive code uses "fullpath"
@@ -98,8 +106,7 @@ class DirEntry(IndexEntry):
         d.path = self.path
         d.name = self.name
         d.parent = self.parent
-        d.dcache = self.dcache
-        d.complete = self.complete
+        d.dirlist = self.dirlist
         d.fullpath = d.path
         d.linkdest = self.linkdest
         return d
@@ -117,7 +124,6 @@ class DirEntry(IndexEntry):
 
         return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset,
                                             isdir)
-
 
 
 class Completer(object):
@@ -218,7 +224,7 @@ def open_archive(archive):
     Initializes ROOT and CWD
     '''
 
-    global ROOT, CWD
+    global ROOT, CWD, DCACHE, FCACHE
 
     # issue dmget for all index files
     idx_volbatch = VolBatch(archive)
@@ -259,6 +265,9 @@ def open_archive(archive):
         ROOT = CWD = make_root(entry)
 
     debug('ROOT == [%s]' % ROOT.fullpath)
+
+    DCACHE = LRUCache(MAX_DCACHE)
+    FCACHE = LRUCache(MAX_FCACHE)
     return True
 
 
@@ -307,12 +316,32 @@ def listdir_archive(archive, entry):
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
 
-    if entry.dcache is not None and entry.complete:
-        # contents are already in cache
-        debug('cache hit: contents of %s' % entry.fullpath)
-        return entry.dcache
-
     dirlist = [make_dot(entry), make_dotdot(entry),]
+
+    if entry.dirlist is not None:
+        # we already have the list of names
+        complete = True
+        for fname in entry.dirlist:
+            fullpath = os.path.join(entry.fullpath, fname)
+            try:
+                d = FCACHE[fullpath]
+                dirlist.append(d)
+            except KeyError:
+                try:
+                    d = DCACHE[fullpath]
+                    dirlist.append(d)
+                except KeyError:
+                    complete = False
+                    break
+
+        if complete:
+            debug('cache hit: contents of %s' % entry.fullpath)
+            return dirlist
+
+    # cache miss; go load directory from disk
+    fnames = []
+    # keep only the dot and dotdot dirs
+    dirlist = dirlist[:2]
 
     path = entry.fullpath + '/'
     level = path.count('/')
@@ -355,8 +384,8 @@ def listdir_archive(archive, entry):
                     if dirlevel < level:
                         # d is not under directory;
                         # finished scanning
-                        entry.dcache = dirlist
-                        entry.complete = True
+                        entry.dirlist = fnames
+                        # return list of DirEntry objects
                         return dirlist
 
                     d = DirEntry(volume_number, f.tell())
@@ -368,8 +397,16 @@ def listdir_archive(archive, entry):
 
                     d.parent = entry
 
+                    fnames.append(os.path.basename(d.fullpath))
+
 #                    debug('append %s' % str(d))
                     dirlist.append(d)
+
+                    # add DirEntry to cache
+                    if d.isdir():
+                        DCACHE[d.fullpath] = d
+                    else:
+                        FCACHE[d.fullpath] = d
 
         except IOError as err:
             error('%s: %s' % (index_filename, err.strerror))
@@ -379,8 +416,8 @@ def listdir_archive(archive, entry):
         volume_number += 1
 
     # reached end of index
-    entry.dcache = dirlist
-    entry.complete = True
+    entry.dirlist = fnames
+    # return list of DirEntry objects
     return dirlist
 
 
@@ -401,19 +438,19 @@ def find_dentry(archive, parent, name):
     assert name[0] != '/'
     search_fname = os.path.join(parent.fullpath, name)
 
-    if parent.dcache is not None:
-        # search the cache
-        try:
-            d = next(x for x in parent.dcache if x.name == name)
-        except StopIteration:
-            # no such file or directory
-            return None
-        else:
-            # found it in cache
-            debug('cache hit: %s' % d.fullpath)
-            return d
+    if search_fname in DCACHE:
+        debug('cache hit: %s' % search_fname)
+        return DCACHE[search_fname]
 
-    # dir is not cached; go find the entry in the index file(s)
+    if search_fname in FCACHE:
+        debug('cache hit: %s' % search_fname)
+        return FCACHE[search_fname]
+
+    if parent.dirlist is not None and name not in parent.dirlist:
+        # quick exit: no such file or directory
+        return None
+
+    # entry is not cached; go find it in the index file(s)
     # strip leading slash because index paths don't have those
     if search_fname[0] == '/':
         search_fname = search_fname[1:]
@@ -467,13 +504,12 @@ def find_dentry(archive, parent, name):
 
                         d.parent = parent
 
-                        # cache the found entry
-                        if parent.dcache is None:
-                            parent.dcache = [d,]
-                        else:
-                            parent.dcache.append(d)
-
                         debug('found dentry: %s' % d)
+                        # add DirEntry to cache
+                        if d.isdir():
+                            DCACHE[d.fullpath] = d
+                        else:
+                            FCACHE[d.fullpath] = d
                         return d
 
         except IOError as err:
@@ -513,6 +549,14 @@ def resolv_path(archive, path):
 
     if not path:
         return ROOT
+
+    if path in DCACHE:
+        debug('cache hit: %s' % path)
+        return DCACHE[path]
+
+    if path in FCACHE:
+        debug('cache hit: %s' % path)
+        return FCACHE[path]
 
     elems = path.split('/')
     if not elems[0]:
