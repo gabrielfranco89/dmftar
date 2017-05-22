@@ -618,7 +618,7 @@ def resolv_path(archive, path):
             error('%s: no such file or directory' % path)
             return None
 
-    DCACHE[path] = d
+    DCACHE[d.fullpath] = d
     return d
 
 
