@@ -24,11 +24,16 @@ import time
 
 from dmftar.stdio import warning, error, debug
 from dmftar.index import IndexEntry
+from dmftar.lrucache import LRUCache
 from dmftar.volbatch import VolBatch
 
 # DirEntry objects
 ROOT = None
 CWD = None
+
+# number of cached DirEntry.dcache entries
+MAX_DCACHE = 500000
+DCACHE = None
 
 # use to format columns for 'ls'
 # term width is detected
@@ -117,6 +122,63 @@ class DirEntry(IndexEntry):
 
         return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset,
                                             isdir)
+
+
+
+class DirEntryCache(LRUCache):
+    '''LRU cache of DirEntry objects'''
+
+    def __init__(self, maxsize=1000):
+        '''initialize instance'''
+
+        super(DirEntryCache, self).__init__(maxsize)
+
+        self.size = 0
+
+    def __setitem__(self, key, item):
+        '''add item to the cache'''
+
+        assert isinstance(item, DirEntry)
+
+        try:
+            old_item = self.contents[key]
+        except KeyError:
+            pass
+        else:
+            if old_item.dcache is not None:
+                self.size -= len(old_item.dcache)
+                if self.size < 0:
+                    self.size = 0
+
+        if item.dcache is not None:
+            self.size += len(item.dcache)
+            if self.size >= self.maxsize:
+                self.expire()
+
+        self.contents[key] = item
+
+    def expire(self):
+        '''expire cached entries'''
+
+        while self.size > self.maxsize:
+            key, item = self.contents.popitem(0)
+            debug('expire: %s' % key)
+            if item.dcache is not None:
+                self.size -= len(item.dcache)
+                if self.size < 0:
+                    self.size = 0
+                    break
+
+    def __delitem__(self, key):
+        '''delete item from the cache'''
+
+        # this may raise KeyError (which is fine)
+        item = self.contents[key]
+        if item.dcache is not None:
+            self.size -= len(item.dcache)
+            if self.size < 0:
+                self.size = 0
+        del self.contents[key]
 
 
 
@@ -218,7 +280,7 @@ def open_archive(archive):
     Initializes ROOT and CWD
     '''
 
-    global ROOT, CWD
+    global ROOT, CWD, DCACHE
 
     # issue dmget for all index files
     idx_volbatch = VolBatch(archive)
@@ -259,6 +321,8 @@ def open_archive(archive):
         ROOT = CWD = make_root(entry)
 
     debug('ROOT == [%s]' % ROOT.fullpath)
+
+    DCACHE = DirEntryCache(MAX_DCACHE)
     return True
 
 
@@ -312,6 +376,11 @@ def listdir_archive(archive, entry):
         debug('cache hit: contents of %s' % entry.fullpath)
         return entry.dcache
 
+    if entry.fullpath in DCACHE:
+        # incomplete entry must be removed
+        # otherwise we get a wrong count in DCACHE
+        del DCACHE[entry.fullpath]
+
     dirlist = [make_dot(entry), make_dotdot(entry),]
 
     path = entry.fullpath + '/'
@@ -357,6 +426,7 @@ def listdir_archive(archive, entry):
                         # finished scanning
                         entry.dcache = dirlist
                         entry.complete = True
+                        DCACHE[entry.fullpath] = entry
                         return dirlist
 
                     d = DirEntry(volume_number, f.tell())
@@ -381,6 +451,7 @@ def listdir_archive(archive, entry):
     # reached end of index
     entry.dcache = dirlist
     entry.complete = True
+    DCACHE[entry.fullpath] = entry
     return dirlist
 
 
@@ -514,6 +585,10 @@ def resolv_path(archive, path):
     if not path:
         return ROOT
 
+    if path in DCACHE:
+        debug('cache hit: %s' % path)
+        return DCACHE[path]
+
     elems = path.split('/')
     if not elems[0]:
         # absolute path; start at root
@@ -543,6 +618,7 @@ def resolv_path(archive, path):
             error('%s: no such file or directory' % path)
             return None
 
+    DCACHE[path] = d
     return d
 
 
