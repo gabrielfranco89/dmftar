@@ -14,7 +14,7 @@ import subprocess
 import stat
 import time
 
-from dmftar.stdio import stdout, error, fatal, debug
+from dmftar.stdio import stdout, warning, error, fatal, debug
 from dmftar import lib, remote
 
 # constant lookup maps for parsing permission bit strings
@@ -158,12 +158,20 @@ class IndexEntry(object):
             except ValueError:
                 raise ValueError('parse error for symbolic link: %s' % path)
 
+            if ' -> ' in linkdest:
+                warning('unable to reliably parse symbolic link: %s -> %s' %
+                        (path, linkdest))
+
         elif mode[0] == 'h':
             # it's a hard link
             try:
                 path, linkdest = path.split(' link to ', 1)
             except ValueError:
                 raise ValueError('parse error for hard link: %s' % path)
+
+            if ' link to ' in linkdest:
+                warning('unable to reliably parse hard link: %s link to %s' %
+                        (path, linkdest))
 
         # Note: self.linkdest may (or may not) have a trailing slash
 
