@@ -46,6 +46,7 @@ def verify_content(arch):
 
     volnum = 1
     while volnum <= arch.num_volumes:
+        stdout('verifying volume #%d' % volnum)
         vol = arch.volume_bynumber(volnum)
         index_filename = '%s.idx' % vol
         debug('index_filename == ' + index_filename)
