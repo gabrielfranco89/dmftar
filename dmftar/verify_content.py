@@ -46,7 +46,7 @@ def verify_content(arch):
 
     volnum = 1
     while volnum <= arch.num_volumes:
-        stdout('verifying index #%d' % volnum)
+        stdout('verifying content for index #%d' % volnum)
         vol = arch.volume_bynumber(volnum)
         index_filename = '%s.idx' % vol
         debug('index_filename == ' + index_filename)
@@ -118,7 +118,7 @@ def verify_content(arch):
         errs += compare_directory(curr_set, verbose)
 
     if not errs:
-        stdout('Ok')
+        stdout('OK')
 
     # return True on success
     return errs == 0
