@@ -9,7 +9,6 @@ a subset of files
 '''
 
 import os
-import sys
 import getopt
 import shlex
 import struct
@@ -22,8 +21,8 @@ import subprocess
 import errno
 import time
 
-from dmftar.stdio import warning, error, debug
-from dmftar.index import IndexEntry
+from dmftar.stdio import error, debug
+from dmftar.index import IndexEntry, unescape
 from dmftar.lrucache import LRUCache
 from dmftar.volbatch import VolBatch
 
@@ -1200,32 +1199,39 @@ def cmd_extract(arch, argv):
                 if fullpath[0] == '/':
                     # strip leading slash
                     fullpath = fullpath[1:]
+
+                    # these filenames are escaped
+                    # so unescape them for tar --extract
+                    fullpath = unescape(fullpath)
+
                 debug('extract fullpath [%s]' % fullpath)
                 f.write(fullpath + '\0')
         f.flush()
 
         # execute dmftar itself to extract the filelist
 
-        # Note: I suppose we could also call dmftar.extract.extract()
-        # at this point, but do mind that in the environment the
-        # tar_subcommand must then be set to '-x' for the volume-changer
-        # Currently it is set to '--interactive' because of interactive
-        # mode, and this setting is meaningless to GNU tar
+        # manipulate archive object config for extraction
+        arch.tar_subcommand = '-x'
+        arch.config.from_file = f.name
+        arch.config.opt_null = True
 
-        cmd_arr = [sys.argv[0], '-x', '--files-from0=%s' % f.name, '-v',
-                   '-f', arch.path]
-        debug('running %s' % ' '.join(cmd_arr))
-        try:
-            ret = subprocess.call(cmd_arr, shell=False)
-        except OSError as err:
-            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-            return False
+        # clear out any TAR_xxx vars that may be there already
+        # they are not supposed to be set at this moment
+        arch.cleanup_environment()
 
-        if ret == 0:
+        # extract the file list
+        success = arch.extract()
+
+        # reset config back to interactive mode
+        arch.tar_subcommand = '--interactive'
+        arch.config.from_file = None
+        arch.config.opt_null = False
+
+        if success:
             # reset extraction list
             EXTRACT = {}
         else:
-            warning('extract: return code %d' % ret)
+            # any warnings/errors already given
             return False
 
         debug('auto-removing tempfile %s' % f.name)
