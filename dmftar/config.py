@@ -41,7 +41,7 @@ class Config(object):
                        '-o BatchMode=yes -p $QUIET --')
     DEFAULT_CMD_DMGET = '${dmget} -n -q'
     DEFAULT_CMD_DMPUT = '${dmput} -n'
-    DEFAULT_PIPE_CMD_DMGET_BATCH = '${xargs} -0 ${dmget} -n -q'
+    DEFAULT_PIPE_CMD_DMGET_BATCH = '${dmget} -0 -n -q'
     DEFAULT_CMD_FIND_BATCH = '${find} $SRCDIR -print0'
 
     @staticmethod
