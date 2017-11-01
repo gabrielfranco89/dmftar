@@ -85,12 +85,11 @@ def command(remote_addr, cmd):
         # filter out debug messages from server
         arr = [x for x in arr if x[:2] != '% ']
 
+    greeting = arr[0]
     if len(arr) == 1:
-        greeting = arr[0]
         output = ''
     else:
-        greeting = arr[0]
-        output = arr[1]
+        output = '\n'.join(arr[1:])
 
     # greeting must be "dmftar-server <version>"
     arr = greeting.split(' ', 1)
