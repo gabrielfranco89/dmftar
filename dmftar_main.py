@@ -35,7 +35,7 @@ dmftar.stdio.PROG = 'dmftar'
 # set program name
 PROG = dmftar.stdio.PROG
 
-VERSION = '1.3.1'
+VERSION = '1.3.2'
 
 
 class Args(object):
@@ -353,6 +353,14 @@ Supported checksum algorithms are:''' %
         # 'propagate' variables
         conf.remote = self.remote
         conf.archive_dir = self.archive_dir
+
+        if self.tar_subcommand == '-c':
+            # option: create archive
+            # do not overwrite existing archives
+            if not self.check_archive_already_exists():
+                debug('archive already exists')
+                return False
+
         return True
 
     def check_args(self, args):
@@ -413,13 +421,6 @@ Supported checksum algorithms are:''' %
         if self.archive_dir[0] == '-':
             error("path can not start with a hyphen '-' character")
             return False
-
-        if self.tar_subcommand == '-c':
-            # option: create archive
-            # do not overwrite existing archives
-            if not self.check_archive_already_exists():
-                debug('archive already exists')
-                return False
 
         return True
 
