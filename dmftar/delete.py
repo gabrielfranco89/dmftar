@@ -37,15 +37,38 @@ def delete_local(arch):
     if not arch.count_volumes():
         return False
 
+    unlock_dir = True
+
     # delete 'back to front'
     volnum = arch.num_volumes
     while volnum >= 1:
         vol = arch.volume_bynumber(volnum)
 
+        if unlock_dir:
+            # set directory writeable
+            vol.unlock_directory()
+            unlock_dir = False
+
         filename = str(vol)
+
+        # delete checksum file
         try:
-            debug('chmod 0600 %s' % filename)
-            os.chmod(filename, 0600)
+            debug('unlink %s.chksum' % filename)
+            os.unlink('%s.chksum' % filename)
+        except OSError:
+            # silently ignore any error
+            pass
+
+        # delete index
+        try:
+            debug('unlink %s.idx' % filename)
+            os.unlink('%s.idx' % filename)
+        except OSError:
+            # silently ignore any error
+            pass
+
+        # delete volume file
+        try:
             debug('unlink %s' % filename)
             os.unlink(filename)
         except OSError as err:
@@ -58,8 +81,6 @@ def delete_local(arch):
             dirname = os.path.dirname(filename)
             stdout('deleting %s' % dirname)
             try:
-                debug('chmod 0700 %s' % dirname)
-                os.chmod(dirname, 0700)
                 debug('rmdir %s' % dirname)
                 os.rmdir(dirname)
             except OSError as err:
@@ -67,12 +88,12 @@ def delete_local(arch):
                                                              err.strerror))
                 return False
 
+            unlock_dir = True
+
     # delete the toplevel archive directory
     dirname = str(arch)
     stdout('deleting %s' % dirname)
     try:
-        debug('chmod 0700 %s' % dirname)
-        os.chmod(dirname, 0700)
         debug('rmdir %s' % dirname)
         os.rmdir(dirname)
     except OSError as err:
