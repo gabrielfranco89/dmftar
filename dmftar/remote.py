@@ -92,9 +92,6 @@ def command(remote_addr, cmd):
     if len(arr) == 1:
         output = ''
     else:
-        if not arr[-1]:
-            # prevent ending with an extra newline
-            arr.pop()
         output = '\n'.join(arr[1:])
 
     # greeting must be "dmftar-server <version>"
