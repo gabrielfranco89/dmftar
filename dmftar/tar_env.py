@@ -16,6 +16,7 @@ class TarEnv(object):
     VARS = ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD')
 
     def __init__(self, subcommand=None, archive=None, volume=1, fd=-1):
+        # type: (str, str, int, int) -> None
         '''initialise instance'''
 
         self.tar_subcommand = subcommand
@@ -24,8 +25,9 @@ class TarEnv(object):
         self.tar_fd = fd
 
     def check(self):
+        # type: () -> bool
         '''only checks if the environment vars are present at all
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         errs = 0
@@ -40,6 +42,7 @@ class TarEnv(object):
         return errs == 0
 
     def getenv(self):
+        # type: () -> None
         '''get variables from environment
         Exits on error, the environment _must_ have been set up
         '''
@@ -81,6 +84,7 @@ class TarEnv(object):
             debug('TAR_FD = %d' % self.tar_fd)
 
     def putenv(self):
+        # type: () -> None
         '''put variables into environment'''
 
         os.environ['TAR_SUBCOMMAND'] = self.tar_subcommand

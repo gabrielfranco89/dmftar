@@ -61,6 +61,7 @@ class DirEntry(IndexEntry):
     '''represents a single entry in a dmftar index'''
 
     def __init__(self, index_number, offset):
+        # type: (int, int) -> None
         '''initialize'''
 
         super(DirEntry, self).__init__()
@@ -79,6 +80,7 @@ class DirEntry(IndexEntry):
         self.fullpath = self.path
 
     def parse(self, line, init_unescape=False, init_mode=False):
+        # type: (str, bool, bool) -> None
         '''fill in stat info from dmftar index line
         Raises ValueError on error
         '''
@@ -94,6 +96,7 @@ class DirEntry(IndexEntry):
         self.fullpath = self.path
 
     def copy(self):
+        # type: () -> DirEntry
         '''Returns copy of self'''
 
         d = DirEntry(self.index, self.offset)
@@ -111,6 +114,7 @@ class DirEntry(IndexEntry):
         return d
 
     def __repr__(self):
+        # type: () -> str
         '''returns string representation'''
 
         name = self.name
@@ -129,6 +133,7 @@ class Completer(object):
     '''GNU readline tab-completion'''
 
     def __init__(self, archive):
+        # type: (dmftar.Archive) -> None
         '''initialize instance'''
 
         self.archive = archive
@@ -136,6 +141,7 @@ class Completer(object):
         self.matches = []
 
     def complete(self, text, state):
+        # type: (str, int) -> List[str]
         '''complete given text'''
 
         debug('text: [%s]  state:%d' % (text, state))
@@ -190,6 +196,7 @@ class Completer(object):
 
 
 def terminal_size():
+    # type: () -> Tuple[int, int]
     '''Returns pair: width, height of terminal window'''
 
     if not os.isatty(0):
@@ -203,12 +210,14 @@ def terminal_size():
 
 
 def out(line):
+    # type: (str) -> None
     '''output a line of text'''
 
     OUTPUT.append(line)
 
 
 def flush():
+    # type: () -> None
     '''flush pending output'''
 
     global OUTPUT
@@ -219,6 +228,7 @@ def flush():
 
 
 def open_archive(archive):
+    # type: (dmftar.Archive) -> bool
     '''Returns True on success
     Initializes ROOT and CWD
     '''
@@ -271,6 +281,7 @@ def open_archive(archive):
 
 
 def make_root(entry):
+    # type: (DirEntry) -> DirEntry
     '''make directory DirEntry object from entry
     Returns new DirEntry object
     '''
@@ -286,6 +297,7 @@ def make_root(entry):
 
 
 def make_dot(entry):
+    # type: (DirEntry) -> DirEntry
     '''make . directory DirEntry object from entry
     Returns new DirEntry object
     '''
@@ -297,6 +309,7 @@ def make_dot(entry):
 
 
 def make_dotdot(entry):
+    # type: (DirEntry) -> DirEntry
     '''make .. directory DirEntry object for entry
     Returns new DirEntry object
     '''
@@ -308,6 +321,7 @@ def make_dotdot(entry):
 
 
 def listdir_archive(archive, entry):
+    # type: (dmftar.Archive, DirEntry) -> List[DirEntry]
     '''list directory at entry
     Returns list of DirEntry objects
     '''
@@ -421,6 +435,7 @@ def listdir_archive(archive, entry):
 
 
 def find_dentry(archive, parent, name):
+    # type: (dmftar.Archive, DirEntry, str) -> DirEntry
     '''Returns DirEntry instance of name under parent dir
     or None if not found
     '''
@@ -523,6 +538,7 @@ def find_dentry(archive, parent, name):
 
 
 def resolv_path(archive, path):
+    # type: (dmftar.Archive, str) -> DirEntry
     '''Returns DirEntry to path
     or None on error
     path may be an absolute or a relative path
@@ -590,6 +606,7 @@ def resolv_path(archive, path):
 
 
 def get_dirlist(archive, path, no_contents=False):
+    # type: (dmftar.Archive, str, bool) -> List[DirEntry]
     '''returns dirlist for path'''
 
     if not path:
@@ -606,6 +623,7 @@ def get_dirlist(archive, path, no_contents=False):
 
 
 def get_cwd():
+    # type: () -> str
     '''returns current fullpath'''
 
     assert CWD is not None
@@ -614,6 +632,7 @@ def get_cwd():
 
 
 def cmd_help():
+    # type: () -> bool
     '''show help information'''
 
     out('''
@@ -636,9 +655,11 @@ dmftar shell can pipe command output, for example:
 
   ls -l |more
 ''')
+    return True
 
 
 def usage_cd():
+    # type: () -> None
     '''show usage for the 'cd' command'''
 
     out('''usage: cd [DIRECTORY]
@@ -648,6 +669,7 @@ Changes the current directory.
 
 
 def cmd_cd(archive, argv):
+    # type: (dmftar.Archive, List[str]) -> bool
     '''change directory command
     Returns True on success
     '''
@@ -693,6 +715,7 @@ def cmd_cd(archive, argv):
 
 
 def cmd_pwd():
+    # type: () -> bool
     '''print current working directory'''
 
     out(get_cwd())
@@ -700,6 +723,7 @@ def cmd_pwd():
 
 
 def usage_ls():
+    # type: () -> None
     '''show usage for the 'ls' command'''
 
     out('''usage: ls [options] [pattern ...]
@@ -715,6 +739,7 @@ Files shown with an asterisk ('*') are marked for extraction.
 
 
 def cmd_ls(archive, argv):
+    # type: (dmftar.Archive, List[str]) -> bool
     '''show the listing'''
 
     options = 0
@@ -726,12 +751,12 @@ def cmd_ls(archive, argv):
                                         'directory'])
         except getopt.GetoptError as err:
             error('ls: %s' % err)
-            return
+            return True
 
         for opt, _optarg in opts:
             if opt in ('-h', '--help'):
                 usage_ls()
-                return
+                return True
 
             elif opt in ('-1', '--single'):
                 options |= OPT_LS_SINGLE
@@ -799,6 +824,7 @@ def cmd_ls(archive, argv):
 
 
 def listdir_content(archive, entry, options):
+    # type: (dmftar.Archive, DirEntry, int)
     '''Show directory listing'''
 
     debug('entry == %s' % str(entry))
@@ -816,6 +842,7 @@ def listdir_content(archive, entry, options):
 
 
 def listdir_files(files, options):
+    # type: (List[DirEntry], int) -> None
     '''Show listing for individual files'''
 
     if not files:
@@ -831,6 +858,7 @@ def listdir_files(files, options):
 
 
 def listdir_files_long(files, _options):
+    # type: (List[DirEntry], int) -> None
     '''Show long listing for individual files'''
 
     # max width of owner/group
@@ -862,6 +890,7 @@ def listdir_files_long(files, _options):
 
 
 def display_name(entry):
+    # type: (DirEntry) -> str
     '''Returns name as displayed by 'ls'
     Names in the extraction list are marked with an asterisk
     Directories get a trailing slash
@@ -885,6 +914,7 @@ def display_name(entry):
 
 
 def listdir_files_short(files, options):
+    # type: (List[DirEntry], int) -> None
     '''Show short listing for individual files'''
 
     if (options & OPT_LS_SINGLE) or REDIRECTED:
@@ -923,6 +953,7 @@ def listdir_files_short(files, options):
 
 
 def calculate_columns(files):
+    # type: (List[DirEntry]) -> Tuple[int, List[int]]
     '''calculate optimal number of columns
     Returns number of columns, list of column widths
     '''
@@ -978,6 +1009,7 @@ def calculate_columns(files):
 
 
 def usage_add():
+    # type: () -> None
     '''show usage for the 'add' command'''
 
     out('''usage: add [pattern ...]
@@ -996,6 +1028,7 @@ Related commands:
 
 
 def cmd_add(archive, argv):
+    # type: (dmftar.Archive, List[str]) -> None
     '''add file(s) or dir(s) to list of files to extract'''
 
     args = []
@@ -1035,6 +1068,7 @@ def cmd_add(archive, argv):
 
 
 def usage_remove():
+    # type: () -> None
     '''show usage for the 'remove' command'''
 
     out('''usage: remove [pattern ...]
@@ -1049,6 +1083,7 @@ Related commands:
 
 
 def cmd_remove(archive, argv):
+    # type: (dmftar.Archive, List[str]) -> None
     '''remove entries from extraction list'''
 
     args = []
@@ -1088,6 +1123,7 @@ def cmd_remove(archive, argv):
 
 
 def usage_show():
+    # type: () -> None
     '''show usage for the 'show' command'''
 
     out('''usage: show
@@ -1102,6 +1138,7 @@ Related commands:
 
 
 def cmd_show(argv):
+    # type: (List[str]) -> None
     '''show extraction list'''
 
     args = []
@@ -1148,6 +1185,7 @@ def cmd_show(argv):
 
 
 def usage_extract():
+    # type: () -> None
     '''show usage for the 'show' command'''
 
     out('''usage: extract
@@ -1162,6 +1200,7 @@ Related commands:
 
 
 def cmd_extract(arch, argv):
+    # type: (dmftar.Archive, List[str]) -> None
     '''extract extraction list
     Returns True on success
     '''
@@ -1240,6 +1279,7 @@ def cmd_extract(arch, argv):
 
 
 def split_pipe(line):
+    # type: (str) -> Tuple[str, str]
     '''splits line into command, pipe command
     May raise ValueError on invalid syntax
     '''
@@ -1293,6 +1333,7 @@ def split_pipe(line):
 
 
 def glob_path_exists(archive, path):
+    # type: (dmftar.Archive, str) -> bool
     '''returns True if path exists'''
 
     root_path = ROOT.fullpath + '/'
@@ -1306,6 +1347,7 @@ def glob_path_exists(archive, path):
 
 
 def glob_path_isdir(archive, path):
+    # type: (dmftar.Archive, str) -> bool
     '''return True if path is a directory'''
 
     root_path = ROOT.fullpath + '/'
@@ -1321,6 +1363,7 @@ def glob_path_isdir(archive, path):
 
 
 def glob_path_listdir(archive, path):
+    # type: (dmftar.Archive, str) -> List[str]
     '''returns list of names in path'''
 
     root_path = ROOT.fullpath + '/'
@@ -1348,6 +1391,7 @@ def glob_path_listdir(archive, path):
 # but made to work for dmftar index
 
 def glob(archive, pattern):
+    # type: (dmftar.Archive, str) -> List[str]
     '''return list of paths matching pattern
     Pattern may contain shell-style wildcards
     '''
@@ -1357,6 +1401,7 @@ def glob(archive, pattern):
 
 
 def _iglob(archive, pathname):
+    # type: (dmftar.Archive, str) -> Iterator[str]
     '''return iterator which yields matching paths'''
 
     dirname, filename = os.path.split(pathname)
@@ -1390,6 +1435,7 @@ def _iglob(archive, pathname):
 
 
 def _glob1(archive, dirname, pattern):
+    # type: (dmftar.Archive, str, str) -> List[str]
     '''returns list of matching filenames in directory'''
 
     if not dirname:
@@ -1405,6 +1451,7 @@ def _glob1(archive, dirname, pattern):
 
 
 def _glob0(archive, dirname, filename):
+    # type: (dmftar.Archive, str, str) -> List[str]
     '''return filename as list if it exists'''
 
     if not filename:
@@ -1417,6 +1464,7 @@ def _glob0(archive, dirname, filename):
 
 
 def is_pattern(pattern):
+    # type: (str) -> bool
     '''returns True if argument looks like a file matching pattern'''
 
     if '*' in pattern or '?' in pattern:
@@ -1431,6 +1479,7 @@ def is_pattern(pattern):
 
 
 def do_globbing(archive, args):
+    # type: (dmftar.Archive, List[str]) -> List[str]
     '''expand wildcards in args list'''
 
     expanded = []
@@ -1446,6 +1495,7 @@ def do_globbing(archive, args):
 
 
 def do_pipe(pipe_cmd):
+    # type: (str) -> None
     '''execute pipe command with our output as input'''
 
     global OUTPUT
@@ -1471,6 +1521,7 @@ def do_pipe(pipe_cmd):
 
 
 def prompt_path():
+    # type: () -> str
     '''Returns cwd as displayed in the prompt'''
 
     # strip off the root path
@@ -1483,6 +1534,7 @@ def prompt_path():
 
 
 def shell(archive):
+    # type: (dmftar.Archive) -> bool
     '''do interactive shell
     Returns True on success
     '''

@@ -16,6 +16,7 @@ REGEX_EXPAND_CMD = re.compile(r'\$\{([a-zA-Z0-9_+-]+)\}')
 
 
 def read_nul_strings(f):
+    # type: (file) -> Iterator[str]
     '''yields nul terminated strings, read from input file f'''
 
     buf = ''
@@ -37,6 +38,7 @@ def read_nul_strings(f):
 
 
 def make_cmd_arr(cmd, symbols):
+    # type: (str, Dict[str, str]) -> List[str]
     '''make array with command + arguments for subprocess calls
     Symbols is a dict like: symbols[var] => value
     Substitutes value in place of variable
@@ -61,6 +63,7 @@ def make_cmd_arr(cmd, symbols):
 
 
 def mkdir_p(dirname, mode=0750):
+    # type: (str, int) -> bool
     '''make directory, like mkdir -p
     Returns True on success, False on error
     '''
@@ -86,6 +89,7 @@ def mkdir_p(dirname, mode=0750):
 
 
 def search_path(cmd):
+    # type: (str) -> str
     '''search the PATH for the location of cmd
     Returns fullpath, or None when not found
     '''
@@ -113,6 +117,7 @@ def search_path(cmd):
 
 
 def expand_cmd(cmd_str):
+    # type: (str) -> str
     '''expand command variable(s) in command string to fullpath
     by searching the PATH for the command
     Returns substituted string
@@ -136,6 +141,7 @@ def expand_cmd(cmd_str):
 
 
 def cat_file(filename):
+    # type: (str) -> bool
     '''display file contents
     Returns True on success, False on error
     '''

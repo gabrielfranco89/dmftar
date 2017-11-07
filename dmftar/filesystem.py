@@ -16,6 +16,7 @@ DMF_CAPABLE = None
 
 
 def _init():
+    # type: () -> None
     '''gather mount info'''
 
     global DMF_CAPABLE
@@ -75,6 +76,7 @@ def _init():
 
 
 def dmf_capable(path):
+    # type: (str) -> bool
     '''Returns True if filesystem for path is (r)DMF capable'''
 
     if DMF_CAPABLE is None:

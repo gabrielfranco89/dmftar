@@ -20,6 +20,7 @@ DEBUG_COLORS = True
 
 
 def stdout(msg):
+    # type: (str) -> None
     '''print message, if not quiet'''
 
     if not QUIET:
@@ -27,6 +28,7 @@ def stdout(msg):
 
 
 def stderr(msg):
+    # type: (str) -> None
     '''print message to stderr'''
 
     sys.stdout.flush()
@@ -35,6 +37,7 @@ def stderr(msg):
 
 
 def warning(msg):
+    # type: (str) -> None
     '''print warning message'''
 
     if not QUIET:
@@ -42,12 +45,14 @@ def warning(msg):
 
 
 def error(msg):
+    # type: (str) -> None
     '''print error message'''
 
     stderr(PROG + ': error: ' + msg)
 
 
 def fatal(msg):
+    # type: (str) -> None
     '''print fatal error message and exit'''
 
     stderr('\n\n' + PROG + ': fatal: ' + msg + '\n')
@@ -55,6 +60,7 @@ def fatal(msg):
 
 
 def debug(msg):
+    # type: (str) -> None
     '''print debug message'''
 
     if DEBUG:
@@ -83,6 +89,7 @@ def debug(msg):
 
 
 def getch():
+    # type: () -> str
     '''Returns character read from stdin
     This implementation leaves ECHO enabled
     '''
