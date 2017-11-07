@@ -76,6 +76,7 @@ or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
   -i, --interactive        Interactively browse and extract local archive
       --regen-index        Re-create the index files
       --regen-checksum     Re-create volume checksums
+      --delete-archive     Delete archive
   -f, --archive=DIR        Set local or remote archive directory
 
 options:
@@ -119,6 +120,7 @@ Supported checksum algorithms are:''' %
                                         'download', 'verify',
                                         'verify-content', 'interactive',
                                         'regen-index', 'regen-checksum',
+                                        'delete-archive',
                                         'archive=', 'force-local',
                                         'tape-length=', 'options=', 'tar=',
                                         'checksum=', 'no-checksum',
@@ -253,6 +255,14 @@ Supported checksum algorithms are:''' %
                            (PROG, opt, self.tar_subcommand))
                     return False
 
+            elif opt == '--delete-archive':
+                if self.tar_subcommand is None:
+                    self.tar_subcommand = '--delete-archive'
+                elif self.tar_subcommand != '--delete-archive':
+                    print ("%s: options '%s' and '%s' can not be combined" %
+                           (PROG, opt, self.tar_subcommand))
+                    return False
+
             elif opt in ('-f', '--archive'):
                 self.archive_dir = optarg
 
@@ -307,9 +317,8 @@ Supported checksum algorithms are:''' %
 
         # check that an action was given
         if self.tar_subcommand is None:
-            print ('%s: you must select --create, --list, --extract, '
-                   '--download, ' % PROG)
-            print '--verify, --verify-content, or --interactive'
+            print ('%s: you must select an action, such as '
+                   '--create, --list, --extract' % PROG)
             return False
 
         if self.archive_dir is None:
@@ -373,7 +382,8 @@ Supported checksum algorithms are:''' %
                                                      '--verify',
                                                      '--verify-content',
                                                      '--interactive',
-                                                     '--regen'):
+                                                     '--regen',
+                                                     '--delete-archive'):
             error('too many command-line arguments given')
             return False
 
@@ -506,6 +516,8 @@ def main():
             success = interactive.shell(arch)
         elif args.tar_subcommand == '--regen':
             success = arch.regenerate()
+        elif args.tar_subcommand == '--delete-archive':
+            success = arch.delete()
 
     except KeyboardInterrupt:   # user hit Ctrl-C
         print

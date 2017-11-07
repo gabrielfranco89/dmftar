@@ -18,6 +18,7 @@ import dmftar.extract
 import dmftar.download
 import dmftar.verify
 import dmftar.regen
+import dmftar.delete
 
 
 class Archive(object):
@@ -27,6 +28,7 @@ class Archive(object):
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
     def __init__(self, conf, archive_dir=None):
+        # type: (dmftar.Config, str) -> None
         '''initialise instance'''
 
         self.config = conf
@@ -47,12 +49,14 @@ class Archive(object):
         self.num_volumes = 0
 
     def __str__(self):
+        # type: () -> str
         '''Returns string object: archive directory'''
 
         # the 'archive' equals the path to the archive
         return self.path
 
     def init_from_env(self, env):
+        # type: (dmftar.TarEnv) -> None
         '''initialize from a TarEnv object'''
 
         # Note: does not set self.config;
@@ -91,12 +95,16 @@ class Archive(object):
         debug('archive.num_volumes = %d' % self.num_volumes)
 
     def mkdir(self):
-        '''make archive directory'''
+        # type: () -> bool
+        '''make archive directory
+        Returns True on success
+        '''
 
         dstdir = '%s' % self
         return lib.mkdir_p(dstdir)
 
     def volume_bynumber(self, num, local=False):
+        # type: (int, bool) -> Union[dmftar.Volume, dmftar.RemoteVolume]
         '''Returns Volume object, with given seq number
         or Returns RemoteVolume object when REMOTE is set
         '''
@@ -124,6 +132,7 @@ class Archive(object):
         return v
 
     def count_volumes(self, count_local=False):
+        # type: (bool) -> bool
         '''get number of volumes
         This initialises self.num_volumes
         Returns True on success
@@ -143,7 +152,10 @@ class Archive(object):
         return True
 
     def _remote_count(self):
-        '''get the number of remote volumes stored on the server'''
+        # type: () -> bool
+        '''get the number of remote volumes stored on the server
+        Returns True on success
+        '''
 
         # find out how many volumes there are
         output, ret = remote.command(self.remote, 'count %s' % self)
@@ -164,7 +176,10 @@ class Archive(object):
         return True
 
     def _local_count(self):
-        '''get the number of local volumes'''
+        # type: () -> bool
+        '''get the number of local volumes
+        Returns True on success
+        '''
 
         if not os.path.isdir('%s' % self):
             error('%s: no such directory' % self)
@@ -231,8 +246,9 @@ class Archive(object):
         return True
 
     def create(self, patterns):
+        # type: (List[str]) -> bool
         '''create the archive
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         self.tar_subcommand = '-c'
@@ -241,16 +257,20 @@ class Archive(object):
         return ret
 
     def do_list(self):
-        '''list archive contents'''
+        # type: () -> bool
+        '''list archive contents
+        Returns True on success
+        '''
 
         self.tar_subcommand = '-t'
         # no cleanup needed; only displaying index files
         return dmftar.index.do_list(self)
 
     def extract(self, patterns=None):
+        # type: (List[str]) -> bool
         '''extract the archive
         patterns can be a list of globbing patterns to extract
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         self.tar_subcommand = '-x'
@@ -259,7 +279,10 @@ class Archive(object):
         return ret
 
     def download(self):
-        '''download the archive'''
+        # type: () -> bool
+        '''download the archive
+        Returns True on success
+        '''
 
         self.tar_subcommand = '--download'
         ret = dmftar.download.download(self)
@@ -267,7 +290,10 @@ class Archive(object):
         return ret
 
     def verify(self):
-        '''verify all volume checksums'''
+        # type: () -> bool
+        '''verify all volume checksums
+        Returns True on success
+        '''
 
         self.tar_subcommand = '--verify'
         ret = dmftar.verify.verify(self)
@@ -275,14 +301,28 @@ class Archive(object):
         return ret
 
     def regenerate(self):
-        '''re-create index and/or checksum files'''
+        # type: () -> bool
+        '''re-create index and/or checksum files
+        Returns True on success
+        '''
 
         self.tar_subcommand = '--regen'
         ret = dmftar.regen.regenerate(self)
         self.cleanup_environment()
         return ret
 
+    def delete(self):
+        # type: () -> bool
+        '''delete archive
+        Returns True on success
+        '''
+
+        self.tar_subcommand = '--delete-archive'
+        ret = dmftar.delete.delete(self)
+        return ret
+
     def cleanup_environment(self):
+        # type: () -> None
         '''unset TAR_xxx environment variables'''
 
         for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
