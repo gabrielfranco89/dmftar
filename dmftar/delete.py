@@ -116,6 +116,9 @@ def delete_remote(arch):
     if not ok:
         return False
 
+    # workaround; stdout() will add an extra newline
+    if output and output[-1] == '\n':
+        output = output[:-1]
     if output:
         stdout(output)
     return True
