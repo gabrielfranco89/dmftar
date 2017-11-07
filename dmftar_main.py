@@ -76,7 +76,7 @@ or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
   -i, --interactive        Interactively browse and extract local archive
       --regen-index        Re-create the index files
       --regen-checksum     Re-create volume checksums
-      --delete-archive     Delete archive
+      --delete-archive     Delete archive (no questions asked)
   -f, --archive=DIR        Set local or remote archive directory
 
 options:
