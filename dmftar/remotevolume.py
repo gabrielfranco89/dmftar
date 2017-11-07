@@ -20,11 +20,13 @@ class RemoteVolume(Volume):
     '''
 
     def __init__(self, archive):
+        # type: (dmftar.Archive) -> None
         '''initialise instance'''
 
         super(RemoteVolume, self).__init__(archive)
 
     def getsize(self):
+        # type: () -> int
         '''Return size of this volume
         or -1 on error
         '''
@@ -39,8 +41,9 @@ class RemoteVolume(Volume):
             return -1
 
     def stage(self, missing_checksum_is_error=False):
+        # type: (bool) -> bool
         '''get files here
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         # prefetch: dmget next bunch of volumes
@@ -59,8 +62,9 @@ class RemoteVolume(Volume):
         return True
 
     def store(self):
+        # type: () -> bool
         '''put files on server
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         self.make_readonly()
@@ -82,9 +86,10 @@ class RemoteVolume(Volume):
         return True
 
     def dmget(self):
+        # type: () -> bool
         '''issue remote dmget command and
         copy the file over to local cache
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         # issue remote dmget
@@ -95,9 +100,10 @@ class RemoteVolume(Volume):
         return True
 
     def dmput(self):
+        # type: () -> bool
         '''copy the file over to remote server and
         issue remote dmput command
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         # issue remote dmput
@@ -105,6 +111,7 @@ class RemoteVolume(Volume):
         return ret
 
     def dmget_idx(self):
+        # type: () -> bool
         '''dmget only the volume index'''
 
         # this is a no-op for remote volumes
@@ -114,8 +121,9 @@ class RemoteVolume(Volume):
         return True
 
     def remote_copy_stage(self):
+        # type: () -> bool
         '''run remote-copy-cmd to copy remote files to here
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         filename = '%s' % self
@@ -135,8 +143,9 @@ class RemoteVolume(Volume):
         return True
 
     def remote_copy_store(self):
+        # type: () -> bool
         '''copy volume, index, and checksum files to remote server
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         filename = '%s' % self
@@ -174,6 +183,7 @@ class RemoteVolume(Volume):
         return True
 
     def cleanup_cache(self):
+        # type: () -> None
         '''delete local cache'''
 
         filename = '%s' % self
@@ -218,6 +228,7 @@ class RemoteVolume(Volume):
             debug('cleanup cache: rmdir %s' % os.path.dirname(filename))
 
     def cleanup_cachedir(self):
+        # type: () -> None
         '''remove top-level local cache dir'''
 
         volume_dir = os.path.dirname(str(self))
@@ -240,6 +251,7 @@ class RemoteVolume(Volume):
             debug('cleanup cache dir: rmdir %s' % toplevel)
 
     def lock_directory(self):
+        # type: () -> None
         '''locks remote directory'''
 
         path = os.path.dirname(str(self))
@@ -248,6 +260,7 @@ class RemoteVolume(Volume):
             warning('failed to set remote directory %s read-only' % path)
 
     def lock_previous_directory(self):
+        # type: () -> None
         '''locks remote directory of previous volume'''
 
         if self.number % 1000 != 0:
@@ -260,6 +273,7 @@ class RemoteVolume(Volume):
             warning('failed to set remote directory %s read-only' % path)
 
     def unlock_directory(self):
+        # type: () -> None
         '''unlocks remote directory'''
 
         path = os.path.dirname(str(self))
@@ -268,6 +282,7 @@ class RemoteVolume(Volume):
             warning('failed to set write access on directory %s' % path)
 
     def lock_previous_cache(self):
+        # type: () -> None
         '''lock the previous volume cache dir'''
 
         # locking a cache dir is the same as
@@ -279,6 +294,7 @@ class RemoteVolume(Volume):
         local_vol.lock_previous_directory()
 
     def lock_cache(self):
+        # type: () -> None
         '''lock the volume cache dir'''
 
         # locking a cache dir is the same as

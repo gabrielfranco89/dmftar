@@ -19,6 +19,7 @@ class VolBatch(object):
     '''represents a batch of volumes'''
 
     def __init__(self, arch):
+        # type: (dmftar.Archive) -> None
         '''initialize instance'''
 
         self.archive = arch
@@ -26,6 +27,7 @@ class VolBatch(object):
         self.volume_list = []
 
     def make_list(self, start_number):
+        # type: (int) -> None
         '''make list of volumes to get'''
 
         self.volume_list = []
@@ -63,6 +65,7 @@ class VolBatch(object):
             self.config.putenv()
 
     def dmget(self, index_only=False):
+        # type: (bool) -> None
         '''issue dmget to bring list of volumes online'''
 
         # Note: we only do dmget here

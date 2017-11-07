@@ -1,0 +1,126 @@
+#
+#   dmftar delete.py  WJ117
+#   Copyright 2017 SURFsara
+#
+
+'''delete archive'''
+
+# this code is really an extension of class Archive,
+# rewritten as simple function
+
+import os
+
+from dmftar.stdio import stdout, error, debug
+from dmftar import remote
+
+
+def delete(arch):
+    # type: (dmftar.Archive) -> bool
+    '''delete the archive
+    Returns True on success
+    '''
+
+    if arch.remote is not None:
+        debug('delete remote archive')
+        return delete_remote(arch)
+    else:
+        debug('delete local archive')
+        return delete_local(arch)
+
+
+def delete_local(arch):
+    # type: (dmftar.Archive) -> bool
+    '''delete local archive from disk
+    Returns True on success
+    '''
+
+    # first find out how many volumes there are
+    if not arch.count_volumes():
+        return False
+
+    unlock_dir = True
+
+    # delete 'back to front'
+    volnum = arch.num_volumes
+    while volnum >= 1:
+        vol = arch.volume_bynumber(volnum)
+
+        if unlock_dir:
+            # set directory writeable
+            vol.unlock_directory()
+            unlock_dir = False
+
+        filename = str(vol)
+
+        # delete checksum file
+        try:
+            debug('unlink %s.chksum' % filename)
+            os.unlink('%s.chksum' % filename)
+        except OSError:
+            # silently ignore any error
+            pass
+
+        # delete index
+        try:
+            debug('unlink %s.idx' % filename)
+            os.unlink('%s.idx' % filename)
+        except OSError:
+            # silently ignore any error
+            pass
+
+        # delete volume file
+        try:
+            debug('unlink %s' % filename)
+            os.unlink(filename)
+        except OSError as err:
+            error('failed to delete %s: %s' % (filename, err.strerror))
+            return False
+
+        volnum -= 1
+        if volnum % 1000 == 0:
+            # delete the volume directory
+            dirname = os.path.dirname(filename)
+            stdout('deleting %s' % dirname)
+            try:
+                debug('rmdir %s' % dirname)
+                os.rmdir(dirname)
+            except OSError as err:
+                error('failed to remove directory %s: %s' % (dirname,
+                                                             err.strerror))
+                return False
+
+            unlock_dir = True
+
+    # delete the toplevel archive directory
+    dirname = str(arch)
+    stdout('deleting %s' % dirname)
+    try:
+        debug('rmdir %s' % dirname)
+        os.rmdir(dirname)
+    except OSError as err:
+        error('failed to remove directory %s: %s' % (dirname, err.strerror))
+        return False
+
+    return True
+
+
+def delete_remote(arch):
+    # type: (dmftar.Archive) -> bool
+    '''let server delete remote archive
+    Returns True on success
+    '''
+
+    archive_dir = str(arch)
+    output, ok = remote.command(arch.remote, ('delete-archive %s' %
+                                              archive_dir))
+    if not ok:
+        return False
+
+    # workaround; stdout() will add an extra newline
+    if output and output[-1] == '\n':
+        output = output[:-1]
+    if output:
+        stdout(output)
+    return True
+
+# EOB

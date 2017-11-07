@@ -21,12 +21,14 @@ class Volume(object):
     '''represents a single volume in an archive'''
 
     def __init__(self, archive):
+        # type: (dmftar.Archive) -> None
         '''initialise instance'''
 
         self.archive = archive
         self.number = 1
 
     def __str__(self):
+        # type: () -> str
         '''Returns string object: volume filename'''
 
         if self.number <= 1:
@@ -38,6 +40,7 @@ class Volume(object):
                             self.archive.name + '.tar-%d' % self.number)
 
     def mkdir(self):
+        # type: () -> bool
         '''make directory where to put this volume'''
 
         dstdir = os.path.dirname(str(self))
@@ -51,6 +54,7 @@ class Volume(object):
         return True
 
     def getsize(self):
+        # type: () -> int
         '''Return size of this volume
         or -1 on error (probably no such volume or permission denied)
         '''
@@ -62,8 +66,9 @@ class Volume(object):
             return -1
 
     def stage(self, missing_checksum_is_error=False):
+        # type: (bool) -> bool
         '''get files here
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         # prefetch: dmget next bunch of volumes
@@ -78,8 +83,9 @@ class Volume(object):
         return True
 
     def store(self):
+        # type: () -> bool
         '''put files on server
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         self.make_readonly()
@@ -96,22 +102,25 @@ class Volume(object):
         return True
 
     def dmget(self):
+        # type: () -> bool
         '''get files from tape
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         return self._dmputget(self.archive.config.cmd_dmget)
 
     def dmput(self):
+        # type: () -> bool
         '''put files to tape
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         return self._dmputget(self.archive.config.cmd_dmput)
 
     def _dmputget(self, cmd_putget):
+        # type: (str) -> bool
         '''dmput or dmget a volume + index file
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         filename = str(self)
@@ -155,6 +164,7 @@ class Volume(object):
         return True
 
     def dmget_idx(self):
+        # type: () -> bool
         '''dmget only the volume index
         This is used by do_list() to prefetch next index file
         '''
@@ -193,20 +203,23 @@ class Volume(object):
         return True
 
     def cleanup_cache(self):
+        # type: () -> None
         '''delete caches'''
 
         # this is a no-op for local volumes
         pass
 
     def cleanup_cachedir(self):
+        # type: () -> None
         '''delete top-level directory'''
 
         # this is a no-op for local volumes
         pass
 
     def create_index(self):
+        # type: () -> bool
         '''create an index file for volume
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         ret = dmftar.index.create(self.archive, self.number)
@@ -215,8 +228,9 @@ class Volume(object):
         return ret
 
     def create_chksum(self):
+        # type: () -> bool
         '''create a checksum file for volume
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         if (not self.archive.config.checksumming and
@@ -239,6 +253,7 @@ class Volume(object):
         return True
 
     def verify_chksum(self, missing_is_error=False):
+        # type: (bool) -> bool
         '''verify volume data against .chksum file
         Returns True if OK, or False on error
         '''
@@ -270,6 +285,7 @@ class Volume(object):
         return True
 
     def make_readonly(self):
+        # type: () -> None
         '''remove write access bit'''
 
         filename = str(self)
@@ -285,6 +301,7 @@ class Volume(object):
                     (self.number, err.strerror))
 
     def make_index_readonly(self):
+        # type: () -> None
         '''remove write access bit from index file'''
 
         filename = '%s.idx' % self
@@ -300,6 +317,7 @@ class Volume(object):
                     (self.number, err.strerror))
 
     def make_checksum_readonly(self):
+        # type: () -> None
         '''remove write access bit from checksum file'''
 
         filename = '%s.chksum' % self
@@ -315,12 +333,14 @@ class Volume(object):
                     (self.number, err.strerror))
 
     def recreate_index(self):
+        # type: () -> bool
         '''re-create the volume index file'''
 
         self.make_index_writeable()
         return self.create_index()
 
     def make_index_writeable(self):
+        # type: () -> None
         '''set write access bit on index file
         (so that it can be rewritten, regenerated)
         '''
@@ -339,12 +359,14 @@ class Volume(object):
                   '#%d : %s' % (self.number, err.strerror))
 
     def recreate_chksum(self):
+        # type: () -> bool
         '''re-create the volume checksum file'''
 
         self.make_checksum_writeable()
         return self.create_chksum()
 
     def make_checksum_writeable(self):
+        # type: () -> None
         '''set write access bit on checksum file
         (so that it can be rewritten, regenerated)
         '''
@@ -363,6 +385,7 @@ class Volume(object):
                   '#%d : %s' % err.strerror)
 
     def lock_directory(self):
+        # type: () -> None
         '''sets the directory as read-only'''
 
         path = os.path.dirname(str(self))
@@ -387,6 +410,7 @@ class Volume(object):
                         (path, err.strerror))
 
     def lock_previous_directory(self):
+        # type: () -> None
         '''sets the directory of the previous volume as read-only'''
 
         if self.number % 1000 != 0:
@@ -407,6 +431,7 @@ class Volume(object):
                     (path, err.strerror))
 
     def unlock_directory(self):
+        # type: () -> None
         '''sets the directory as writeable (by user)'''
 
         path = os.path.dirname(str(self))
@@ -432,6 +457,7 @@ class Volume(object):
                         '%s' % (path, err.strerror))
 
     def lock_previous_cache(self):
+        # type: () -> None
         '''lock previous local cache dir'''
 
         # This is a no-op for local volumes;
@@ -439,6 +465,7 @@ class Volume(object):
         pass
 
     def lock_cache(self):
+        # type: () -> None
         '''lock local cache dir'''
 
         # This is a no-op for local volumes;

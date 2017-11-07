@@ -24,6 +24,7 @@ CMD_RSH_TEST = 'echo ' + RSH_TEST_MSG
 
 
 def init_cmd_rsh(cmd_rsh):
+    # type: (str) -> None
     '''initialize module global'''
 
     global CMD_RSH
@@ -32,6 +33,7 @@ def init_cmd_rsh(cmd_rsh):
 
 
 def init_cmd_rcp(cmd_rcp):
+    # type: (str) -> None
     '''initialize module global'''
 
     global CMD_RCP
@@ -40,6 +42,7 @@ def init_cmd_rcp(cmd_rcp):
 
 
 def command(remote_addr, cmd):
+    # type: (str, str) -> (str, bool)
     '''issue a remote command
     The command is handled by dmftar-server
 
@@ -55,8 +58,8 @@ def command(remote_addr, cmd):
     cmd_arr = CMD_RSH.split()
     cmd_arr.append(remote_addr)
     cmd_arr.append(CMD_REMOTE_SERVER)
-    if stdio.DEBUG:
-        cmd_arr.append('--debug')
+#    if stdio.DEBUG:
+#        cmd_arr.append('--debug')
 
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
@@ -81,9 +84,9 @@ def command(remote_addr, cmd):
     # server greeted us with a line; strip it
     arr = output.split('\n')
 
-    if stdio.DEBUG:
-        # filter out debug messages from server
-        arr = [x for x in arr if x[:2] != '% ']
+#    if stdio.DEBUG:
+#        # filter out debug messages from server
+#        arr = [x for x in arr if x[:2] != '% ']
 
     greeting = arr[0]
     if len(arr) == 1:
@@ -106,7 +109,10 @@ def command(remote_addr, cmd):
 
 
 def test_rsh(remote_addr):
-    '''test if the remote shell is clean'''
+    # type: (str) -> bool
+    '''test if the remote shell is clean
+    Returns True on success
+    '''
 
     if remote_addr is None:
         # we are not going remote
@@ -148,8 +154,9 @@ def test_rsh(remote_addr):
 
 
 def copy_stage(remote_addr, filelist, dstdir):
+    # type: (str, List[str], str) -> None
     '''remote-copy filelist from server to local destination directory
-    Returns True on success, False on error
+    Returns True on success
     '''
 
     assert CMD_RCP is not None
@@ -181,7 +188,10 @@ def copy_stage(remote_addr, filelist, dstdir):
 
 
 def copy_store(filelist, remote_addr, dstdir):
-    '''remote-copy filelist to remote destination directory'''
+    # type: (List[str], str, str) -> bool
+    '''remote-copy filelist to remote destination directory
+    Returns True on success
+    '''
 
     assert CMD_RCP is not None
 

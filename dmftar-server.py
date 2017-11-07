@@ -33,11 +33,12 @@ from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
 from dmftar.config import Config
 from dmftar.volume import Volume
+from dmftar import delete
 
 stdio.PROG = 'dmftar-server'
 
 PROG = 'dmftar-server'
-VERSION = '1.1'
+VERSION = '1.3.3'
 SERVER_HELLO = '%s %s' % (PROG, VERSION)
 MAX_LINE = 32 * 1024
 
@@ -52,6 +53,7 @@ class ServerCommand(object):
     '''defines server command'''
 
     def __init__(self, cmd, func, help_text):
+        # type: (str, Callable[[*str], bool], str) -> None
         '''initialize instance'''
 
         self.cmd = cmd      # .cmd is unused, actually
@@ -59,17 +61,22 @@ class ServerCommand(object):
         self.help_text = help_text
 
     def __str__(self):
+        # type: () -> str
         '''return string object'''
 
         return self.help_text
 
     def invoke(self, *args):
-        '''execute command'''
+        # type: (*str) -> bool
+        '''execute command
+        The command function should return True on success
+        '''
 
         return self.func(*args)
 
 
 def init_cmd_table():
+    # type: () -> None
     '''initialize CMD_TABLE'''
 
     global CMD_TABLE, CMD_LIST
@@ -117,6 +124,10 @@ def init_cmd_table():
          ServerCommand('unlock', cmd_unlock,
                        ('unlock directory   Set volume directory '
                         'write permission')),
+         'delete-archive':
+         ServerCommand('delete-archive', cmd_delete_archive,
+                       ('delete archive     Delete archive '
+                        '(no questions asked)')),
          'version':
          ServerCommand('version', cmd_version,
                        'version            Display version number'),
@@ -128,20 +139,24 @@ def init_cmd_table():
     # only used to pretty-print help text
     CMD_LIST = ('help', 'list', 'list0', 'exists', 'count', 'index',
                 'chksum', 'size', 'mkdir', 'dmget', 'dmput',
-                'lock', 'unlock', 'version', 'quit')
+                'lock', 'unlock', 'delete-archive', 'version', 'quit')
 
     # if this assert fails, there probably is a command missing
     assert len(CMD_TABLE) == len(CMD_LIST)
 
 
 def _sigalarm_handler(_signum, _frame):
+    # type: (int, Any) -> None
     '''raises IOError on timeout'''
 
     raise IOError('timed out')
 
 
 def server():
-    '''read command and execute it'''
+    # type: () -> bool
+    '''read command and execute it
+    Returns True on success
+    '''
 
     stdout(SERVER_HELLO)
 
@@ -455,7 +470,8 @@ def cmd_dmput(volume):
 
 
 def do_dmget_idx(volume):
-    '''run dmget for volume index
+    # type: (str) -> bool
+    '''run dmget index for a given volume filename
     This is used by the 'index' command to prefetch next index file
     '''
 
@@ -570,9 +586,33 @@ def cmd_mkdir(archive):
     return True
 
 
+def cmd_delete_archive(archive):
+    '''delete archive (no questions asked)
+    Returns True on success
+    '''
+
+    if not sane_path(archive):
+        return False
+
+    if not os.path.isdir(archive):
+        error('%s: no such directory' % archive)
+        return False
+
+    if not os.path.isdir(os.path.join(archive, '0000')):
+        error('%s: not an archive directory' % archive)
+        return False
+
+    # make archive object
+    conf = Config()
+    arch = Archive(conf, archive)
+    # delete local archive
+    return delete.delete_local(arch)
+
+
 def sane_path(path):
+    # type: (str) -> bool
     '''check path for illegal constructs
-    Returns True is OK, False on error
+    Returns True if path is OK
     '''
 
     if not path:
@@ -596,6 +636,7 @@ def sane_path(path):
 
 
 def archive_path_for_volume(volume):
+    # type: (str) -> str
     '''Returns archive path for a full volume filename
     or None on error
     '''
@@ -623,6 +664,7 @@ def archive_path_for_volume(volume):
 
 
 def archive_path_for_volume_dir(volume_dir):
+    # type: (str) -> str
     '''Returns archive path for a volume directory
     or None on error
     '''
@@ -649,6 +691,7 @@ def archive_path_for_volume_dir(volume_dir):
 
 
 def volume_bynumber(volume, volnum):
+    # type: (str, int) -> str
     '''Return volume name with seq number #volnum
     Note that the file may not actually exist
     '''
@@ -685,6 +728,7 @@ def volume_bynumber(volume, volnum):
 
 
 def volume_number(volume):
+    # type: (str) -> int
     '''Return seq number of volume'''
 
     m = re.search(REGEX_VOLUME, volume)

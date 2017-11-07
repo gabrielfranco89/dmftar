@@ -41,6 +41,7 @@ class IndexEntry(object):
     '''represents a single index entry'''
 
     def __init__(self):
+        # type: () -> None
         '''initialize instance'''
 
         # fields with defaults just for clarity
@@ -64,21 +65,25 @@ class IndexEntry(object):
         self.imode = self.ifmt = None
 
     def isdir(self):
+        # type: () -> bool
         '''Returns True if this entry is a directory'''
 
         return self.mode[0] == 'd'
 
     def islink(self):
+        # type: () -> bool
         '''Returns True if this entry is a symbolic link'''
 
         return self.mode[0] == 'l'
 
     def ishardlink(self):
+        # type: () -> bool
         '''Returns True if this entry is a hard link'''
 
         return self.mode[0] == 'h'
 
     def __repr__(self):
+        # type: () -> str
         '''returns string representation
         (used only for debugging)
         '''
@@ -91,6 +96,7 @@ class IndexEntry(object):
         return '<IndexEntry>(%s,%s)' % (self.name, isdir)
 
     def parse(self, line, init_unescape=False, init_mode=False):
+        # type: (str, bool, bool) -> None
         '''fill in stat info from dmftar index line
         Raises ValueError on error
         '''
@@ -129,6 +135,7 @@ class IndexEntry(object):
 
     @staticmethod
     def split_line(line):
+        # type: (str) -> Tuple[str, str, str, str, str, str, str]
         '''splits an index line into fields (all string values)
         Returns tuple: mode, owner, group, size, mtime, path, linkdest
         Raises ValueError on error
@@ -183,6 +190,7 @@ class IndexEntry(object):
 
     @staticmethod
     def parse_mode(mode_bits):
+        # type: (str) -> int
         '''Parse the mode_bits string
         Returns the numeric mode
         May raise IndexError on invalid mode bits string
@@ -233,6 +241,7 @@ class IndexEntry(object):
 
 
 def create(arch, volnum):
+    # type: (dmftar.Archive, int) -> bool
     '''create index for volume
     Returns True on success, False on error
     '''
@@ -282,6 +291,7 @@ def create(arch, volnum):
 
 
 def do_list(arch):
+    # type: (dmftar.Archive) -> bool
     '''display archive contents
     This displays all index files
     '''
@@ -331,6 +341,7 @@ def do_list(arch):
 
 
 def escape(filename):
+    # type: (str) -> str
     '''escape means using backslash notation to represent weird
     characters in filenames
     Returns the escaped filename
@@ -340,6 +351,7 @@ def escape(filename):
 
 
 def unescape(filename):
+    # type: (str) -> str
     '''Filenames in the index are escaped with backslash notation.
     Returns the unescaped filename
     '''
