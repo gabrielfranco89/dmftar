@@ -10,7 +10,7 @@
 
 import os
 
-from dmftar.stdio import stdout, error
+from dmftar.stdio import stdout, error, debug
 
 
 def delete(arch):
@@ -20,8 +20,10 @@ def delete(arch):
     '''
 
     if arch.remote is not None:
+        debug('delete remote archive')
         return delete_remote(arch)
     else:
+        debug('delete local archive')
         return delete_local(arch)
 
 
@@ -42,7 +44,9 @@ def delete_local(arch):
 
         filename = str(vol)
         try:
+            debug('chmod 0600 %s' % filename)
             os.chmod(filename, 0600)
+            debug('unlink %s' % filename)
             os.unlink(filename)
         except OSError as err:
             error('failed to delete %s: %s' % (filename, err.strerror))
@@ -54,7 +58,9 @@ def delete_local(arch):
             dirname = os.path.dirname(filename)
             stdout('deleting %s' % dirname)
             try:
+                debug('chmod 0700 %s' % dirname)
                 os.chmod(dirname, 0700)
+                debug('rmdir %s' % dirname)
                 os.rmdir(dirname)
             except OSError as err:
                 error('failed to remove directory %s: %s' % (dirname,
@@ -65,7 +71,9 @@ def delete_local(arch):
     dirname = str(arch)
     stdout('deleting %s' % dirname)
     try:
+        debug('chmod 0700 %s' % dirname)
         os.chmod(dirname, 0700)
+        debug('rmdir %s' % dirname)
         os.rmdir(dirname)
     except OSError as err:
         error('failed to remove directory %s: %s' % (dirname, err.strerror))
