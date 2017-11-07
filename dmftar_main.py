@@ -256,6 +256,11 @@ Supported checksum algorithms are:''' %
                     return False
 
             elif opt == '--delete-archive':
+                if '--delete-archive' not in sys.argv:
+                    print ("%s: You must type '--delete-archive' out full "
+                           "if you wish to delete an archive" % PROG)
+                    return False
+
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--delete-archive'
                 elif self.tar_subcommand != '--delete-archive':
