@@ -11,6 +11,7 @@
 import os
 
 from dmftar.stdio import stdout, error, debug
+from dmftar import remote
 
 
 def delete(arch):
@@ -109,6 +110,14 @@ def delete_remote(arch):
     Returns True on success
     '''
 
+    archive_dir = str(arch)
+    output, ok = remote.command(arch.remote, ('delete-archive %s' %
+                                              archive_dir))
+    if not ok:
+        return False
+
+    if output:
+        stdout(output)
     return True
 
 # EOB

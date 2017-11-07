@@ -33,6 +33,7 @@ from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
 from dmftar.config import Config
 from dmftar.volume import Volume
+from dmftar import delete
 
 stdio.PROG = 'dmftar-server'
 
@@ -117,6 +118,10 @@ def init_cmd_table():
          ServerCommand('unlock', cmd_unlock,
                        ('unlock directory   Set volume directory '
                         'write permission')),
+         'delete-archive':
+         ServerCommand('delete-archive', cmd_delete_archive,
+                       ('delete archive     Delete archive '
+                        '(no questions asked)')),
          'version':
          ServerCommand('version', cmd_version,
                        'version            Display version number'),
@@ -570,9 +575,32 @@ def cmd_mkdir(archive):
     return True
 
 
+def cmd_delete_archive(archive):
+    '''delete archive (no questions asked)
+    Returns True on success
+    '''
+
+    if not sane_path(archive):
+        return False
+
+    if not os.path.isdir(archive):
+        error('%s: no such directory' % archive)
+        return False
+
+    if not os.path.isdir(os.path.join(archive, '0000')):
+        error('%s: not an archive directory' % archive)
+        return False
+
+    # make archive object
+    conf = Config()
+    arch = Archive(conf, archive)
+    # delete local archive
+    return delete.delete_local(arch)
+
+
 def sane_path(path):
     '''check path for illegal constructs
-    Returns True is OK, False on error
+    Returns True if path is OK
     '''
 
     if not path:
