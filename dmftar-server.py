@@ -38,7 +38,7 @@ from dmftar import delete
 stdio.PROG = 'dmftar-server'
 
 PROG = 'dmftar-server'
-VERSION = '1.1'
+VERSION = '1.3.3'
 SERVER_HELLO = '%s %s' % (PROG, VERSION)
 MAX_LINE = 32 * 1024
 
