@@ -30,8 +30,9 @@ dmftar.stdio.PROG = 'dmftar-volume-changer'
 
 
 def tell_tar(tar_fd, vol):
+    # type: (int, dmftar.Volume) -> bool
     '''tell tar name of next volume
-    Returns True on success, False on error
+    Returns True on success
     '''
 
     if vol is None:
@@ -64,9 +65,10 @@ def tell_tar(tar_fd, vol):
 # main program
 # Note: putting it in a separate function scopes the local vars
 def change_volume():
+    # type: () -> bool
     '''main program for volume-changer
     Tell tar the name of the next volume
-    Returns True on success, False on error
+    Returns True on success
     '''
 
     conf = Config()

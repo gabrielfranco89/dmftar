@@ -42,6 +42,7 @@ class Args(object):
     '''represents program arguments'''
 
     def __init__(self):
+        # type: () -> None
         '''initialise instance'''
 
         self.tar_subcommand = None
@@ -54,6 +55,7 @@ class Args(object):
         self.regen_checksum = False
 
     def short_usage(self):
+        # type: () -> None
         '''display short usage information'''
 
         print ('''usage: %s -c       [options] -f [[USER@]REMOTE:]DEST/ '''
@@ -63,6 +65,7 @@ or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
 or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
 
     def usage(self, conf):
+        # type: (dmftar.Config) -> None
         '''display usage information'''
 
         self.short_usage()
@@ -106,6 +109,7 @@ Supported checksum algorithms are:''' %
         print
 
     def get_options(self, conf):
+        # type: (dmftar.Config) -> None
         '''parse command-line arguments
         Returns True on success, False on error
         '''
@@ -378,8 +382,9 @@ Supported checksum algorithms are:''' %
         return True
 
     def check_args(self, args):
+        # type: (List[str]) -> bool
         '''check command-line arguments
-        Returns True on success, False on error
+        Returns True on success
         '''
 
         # args is only meaningful for --create and --extract (for now)
@@ -440,6 +445,7 @@ Supported checksum algorithms are:''' %
         return True
 
     def check_archive_already_exists(self):
+        # type: () -> bool
         '''check whether archive dir already exists
         We want it to not exist, because we don't want to overwrite
         existing archives on create
@@ -482,6 +488,7 @@ Supported checksum algorithms are:''' %
 
 
 def main():
+    # type: () -> None
     '''main program'''
 
     conf = Config()

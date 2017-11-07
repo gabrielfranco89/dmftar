@@ -53,6 +53,7 @@ class ServerCommand(object):
     '''defines server command'''
 
     def __init__(self, cmd, func, help_text):
+        # type: (str, Callable[[*str], bool], str) -> None
         '''initialize instance'''
 
         self.cmd = cmd      # .cmd is unused, actually
@@ -60,17 +61,22 @@ class ServerCommand(object):
         self.help_text = help_text
 
     def __str__(self):
+        # type: () -> str
         '''return string object'''
 
         return self.help_text
 
     def invoke(self, *args):
-        '''execute command'''
+        # type: (*str) -> bool
+        '''execute command
+        The command function should return True on success
+        '''
 
         return self.func(*args)
 
 
 def init_cmd_table():
+    # type: () -> None
     '''initialize CMD_TABLE'''
 
     global CMD_TABLE, CMD_LIST
@@ -140,13 +146,17 @@ def init_cmd_table():
 
 
 def _sigalarm_handler(_signum, _frame):
+    # type: (int, Any) -> None
     '''raises IOError on timeout'''
 
     raise IOError('timed out')
 
 
 def server():
-    '''read command and execute it'''
+    # type: () -> bool
+    '''read command and execute it
+    Returns True on success
+    '''
 
     stdout(SERVER_HELLO)
 
@@ -460,7 +470,8 @@ def cmd_dmput(volume):
 
 
 def do_dmget_idx(volume):
-    '''run dmget for volume index
+    # type: (str) -> bool
+    '''run dmget index for a given volume filename
     This is used by the 'index' command to prefetch next index file
     '''
 
@@ -599,6 +610,7 @@ def cmd_delete_archive(archive):
 
 
 def sane_path(path):
+    # type: (str) -> bool
     '''check path for illegal constructs
     Returns True if path is OK
     '''
@@ -624,6 +636,7 @@ def sane_path(path):
 
 
 def archive_path_for_volume(volume):
+    # type: (str) -> str
     '''Returns archive path for a full volume filename
     or None on error
     '''
@@ -651,6 +664,7 @@ def archive_path_for_volume(volume):
 
 
 def archive_path_for_volume_dir(volume_dir):
+    # type: (str) -> str
     '''Returns archive path for a volume directory
     or None on error
     '''
@@ -677,6 +691,7 @@ def archive_path_for_volume_dir(volume_dir):
 
 
 def volume_bynumber(volume, volnum):
+    # type: (str, int) -> str
     '''Return volume name with seq number #volnum
     Note that the file may not actually exist
     '''
@@ -713,6 +728,7 @@ def volume_bynumber(volume, volnum):
 
 
 def volume_number(volume):
+    # type: (str) -> int
     '''Return seq number of volume'''
 
     m = re.search(REGEX_VOLUME, volume)
