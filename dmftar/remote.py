@@ -58,8 +58,8 @@ def command(remote_addr, cmd):
     cmd_arr = CMD_RSH.split()
     cmd_arr.append(remote_addr)
     cmd_arr.append(CMD_REMOTE_SERVER)
-    if stdio.DEBUG:
-        cmd_arr.append('--debug')
+#    if stdio.DEBUG:
+#        cmd_arr.append('--debug')
 
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
@@ -84,9 +84,9 @@ def command(remote_addr, cmd):
     # server greeted us with a line; strip it
     arr = output.split('\n')
 
-    if stdio.DEBUG:
-        # filter out debug messages from server
-        arr = [x for x in arr if x[:2] != '% ']
+#    if stdio.DEBUG:
+#        # filter out debug messages from server
+#        arr = [x for x in arr if x[:2] != '% ']
 
     greeting = arr[0]
     if len(arr) == 1:
