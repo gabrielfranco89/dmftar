@@ -9,6 +9,7 @@
 # rewritten as simple function
 
 import os
+import errno
 
 from dmftar.stdio import stdout, error, debug
 from dmftar import remote
@@ -56,25 +57,29 @@ def delete_local(arch):
         try:
             debug('unlink %s.chksum' % filename)
             os.unlink('%s.chksum' % filename)
-        except OSError:
-            # silently ignore any error
-            pass
+        except OSError as err:
+            # silently ignore any error (unless debug mode)
+            debug('unlink %s.chksum: error: %s' % (filename, err.strerror))
 
         # delete index
         try:
             debug('unlink %s.idx' % filename)
             os.unlink('%s.idx' % filename)
-        except OSError:
-            # silently ignore any error
-            pass
+        except OSError as err:
+            # silently ignore any error (unless debug mode)
+            debug('unlink %s.idx: error: %s' % (filename, err.strerror))
 
         # delete volume file
         try:
             debug('unlink %s' % filename)
             os.unlink(filename)
         except OSError as err:
-            error('failed to delete %s: %s' % (filename, err.strerror))
-            return False
+            if err.errno == errno.ENOENT:
+                # silently ignore (unless debug mode)
+                debug('unlink %s: error: %s' % (filename, err.strerror))
+            else:
+                error('failed to delete %s: %s' % (filename, err.strerror))
+                return False
 
         volnum -= 1
         if volnum % 1000 == 0:
@@ -85,9 +90,13 @@ def delete_local(arch):
                 debug('rmdir %s' % dirname)
                 os.rmdir(dirname)
             except OSError as err:
-                error('failed to remove directory %s: %s' % (dirname,
-                                                             err.strerror))
-                return False
+                if err.errno == errno.ENOENT:
+                    # silently ignore (unless debug mode)
+                    debug('rmdir %s: error: %s' % (dirname, err.strerror))
+                else:
+                    error('failed to remove directory %s: %s' % (dirname,
+                                                                 err.strerror))
+                    return False
 
             unlock_dir = True
 
