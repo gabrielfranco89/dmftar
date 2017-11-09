@@ -35,6 +35,26 @@ def delete_local(arch):
     Returns True on success
     '''
 
+    def _remove_dir(dirname):
+        # type: (str) -> bool
+        '''local func: delete directory
+        Returns True on success
+        '''
+
+        stdout('deleting %s' % dirname)
+        try:
+            debug('rmdir %s' % dirname)
+            os.rmdir(dirname)
+        except OSError as err:
+            if err.errno == errno.ENOENT:
+                # silently ignore (unless debug mode)
+                debug('rmdir %s: error: %s' % (dirname, err.strerror))
+            else:
+                error('failed to remove directory %s: %s' % (dirname,
+                                                             err.strerror))
+                return False
+        return True
+
     # first find out how many volumes there are
     if not arch.count_volumes():
         return False
@@ -81,33 +101,25 @@ def delete_local(arch):
                 error('failed to delete %s: %s' % (filename, err.strerror))
                 return False
 
-        volnum -= 1
         if volnum % 1000 == 0:
             # delete the volume directory
             dirname = os.path.dirname(filename)
-            stdout('deleting %s' % dirname)
-            try:
-                debug('rmdir %s' % dirname)
-                os.rmdir(dirname)
-            except OSError as err:
-                if err.errno == errno.ENOENT:
-                    # silently ignore (unless debug mode)
-                    debug('rmdir %s: error: %s' % (dirname, err.strerror))
-                else:
-                    error('failed to remove directory %s: %s' % (dirname,
-                                                                 err.strerror))
-                    return False
+            if not _remove_dir(dirname):
+                return False
 
             unlock_dir = True
 
+        volnum -= 1
+
     # delete the toplevel archive directory
     dirname = str(arch)
-    stdout('deleting %s' % dirname)
-    try:
-        debug('rmdir %s' % dirname)
-        os.rmdir(dirname)
-    except OSError as err:
-        error('failed to remove directory %s: %s' % (dirname, err.strerror))
+
+    # because the first volume is 1 (and not zero) the last subdir
+    # is not removed by the loop above. So remove it now
+    if not _remove_dir('%s/0000' % dirname):
+        return False
+
+    if not _remove_dir(dirname):
         return False
 
     return True
