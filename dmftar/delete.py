@@ -116,7 +116,7 @@ def delete_local(arch):
 
     # because the first volume is 1 (and not zero) the last subdir
     # is not removed by the loop above. So remove it now
-    if not _remove_dir('%s/0000' % dirname):
+    if not _remove_dir(os.path.join(dirname, '0000')):
         return False
 
     if not _remove_dir(dirname):
