@@ -198,15 +198,20 @@ class Archive(object):
             error('failed to list %s: %s' % (self, err.strerror))
             return False
 
-        sub = 0
+        # get the highest numbered subdir
+        subdirs = sorted(subdirs, reverse=True)
+        sub = -1
         for dirname in subdirs:
             try:
-                num = int(dirname)
+                sub = int(dirname)
             except ValueError:
                 continue
+            else:
+                break
 
-            if num > sub:
-                sub = num
+        if sub < 0:
+            error('%s: not an archive directory' % self)
+            return False
 
         # sub is highest numbered subdir under archive/
         archive_subdir = os.path.join('%s' % self, '%04d' % sub)
