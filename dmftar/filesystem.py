@@ -54,10 +54,10 @@ def _init():
                     # DMF utils can be used
                     dmf_cap = True
 
-                if fstype == 'nfs' and ':/cxfs/archive' in device:
+                if fstype.startswith('nfs') and ':/cxfs/archive' in device:
                     debug('%s is an NFS mounted /cxfs/archive filesystem' %
                           mountpoint)
-                    # rdmf can be used
+                    # dmf-utils can be used
                     dmf_cap = True
 
                 if dmf_cap:
