@@ -1501,7 +1501,7 @@ def do_pipe(pipe_cmd):
     global OUTPUT
 
     try:
-        proc = subprocess.Popen(pipe_cmd, shell=True, stdin=subprocess.PIPE)
+        proc = subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE)
     except OSError as err:
         error('%s' % err)
         return

@@ -687,8 +687,9 @@ archive_dir = %s
         debug('running %s --version' % self.tar_binary)
         sys.stdout.flush()
         try:
-            f = subprocess.Popen([self.tar_binary, '--version'], shell=False,
-                                 bufsize=4096, stdout=subprocess.PIPE,
+            f = subprocess.Popen([self.tar_binary, '--version'],
+                                 bufsize=-1, shell=False,
+                                 stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT).stdout
         except OSError as err:
             error('%s: %s' % (self.tar_binary, err.strerror))
