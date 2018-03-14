@@ -64,7 +64,7 @@ def command(remote_addr, cmd):
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     try:
-        proc = subprocess.Popen(cmd_arr, shell=False,
+        proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
                                 stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE)
     except OSError as err:
@@ -125,7 +125,7 @@ def test_rsh(remote_addr):
     debug('running %s' % ' '.join(cmd_arr))
     sys.stdout.flush()
     try:
-        proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
+        proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
     except OSError as err:

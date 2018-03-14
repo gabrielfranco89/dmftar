@@ -98,7 +98,7 @@ class VolBatch(object):
         debug('volbatch: running ' + ' '.join(cmd_xargs))
         sys.stdout.flush()
         try:
-            proc = subprocess.Popen(cmd_xargs, shell=False,
+            proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
                                     stdin=subprocess.PIPE)
         except OSError as err:
             error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))

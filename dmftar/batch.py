@@ -52,7 +52,7 @@ class Batch(object):
             debug('running ' + ' '.join(cmd_arr))
             sys.stdout.flush()
             try:
-                proc = subprocess.Popen(cmd_arr, shell=False, bufsize=4096,
+                proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
                                         stdout=subprocess.PIPE)
             except OSError as err:
                 error('failed to run command: %s: %s' % (cmd_arr[0],
@@ -266,7 +266,7 @@ class Batch(object):
                 debug('running ' + ' '.join(cmd_xargs))
                 sys.stdout.flush()
                 try:
-                    proc = subprocess.Popen(cmd_xargs, shell=False,
+                    proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
                                             stdin=subprocess.PIPE)
                 except OSError as err:
                     error('failed to start %s: %s' % (cmd_xargs[0],
