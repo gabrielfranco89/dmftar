@@ -35,9 +35,9 @@ class Config(object):
     DEFAULT_TAR_BINARY = '${tar}'
     DEFAULT_VOLUME_CHANGER = '${dmftar-volume-changer}'
     DEFAULT_ALGORITHM = 'md5'
-    DEFAULT_CMD_RSH = ('${ssh} -c arcfour -o ConnectTimeout=10 '
+    DEFAULT_CMD_RSH = ('${ssh} -o ConnectTimeout=10 '
                        '-o BatchMode=yes -q --')
-    DEFAULT_CMD_RCP = ('${scp} -c arcfour -o ConnectTimeout=10 '
+    DEFAULT_CMD_RCP = ('${scp} -o ConnectTimeout=10 '
                        '-o BatchMode=yes -p $QUIET --')
     DEFAULT_CMD_DMGET = '${dmget} -n -q'
     DEFAULT_CMD_DMPUT = '${dmput} -n'
