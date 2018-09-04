@@ -1,0 +1,126 @@
+dmftar(1) -- DMF-aware archival utility
+======
+
+## SYNOPSIS
+
+`dmftar` -c       [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
+
+`dmftar` -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
+
+`dmftar` -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
+
+`dmftar` -i                 -f DIR/
+
+## DESCRIPTION
+
+`dmftar` is a tool for archiving large datasets in SURFsara's archive.
+It works a lot like `tar`, and in fact it uses GNU `tar` under the hood.
+`dmftar` splits the data set into multiple volumes, allowing for easier
+transfers. Moreover, it is aware of DMF, which is SURFsara's automatic
+tape system. This allows `dmftar` to work more efficiently than regular
+`tar`.
+
+`dmftar` has builtin checksumming to verify the integrity of the archive.
+Separate index files allow for quick searches of specific files.
+
+## ACTIONS
+
+* `-c, --create`:
+  Create a new archive
+
+* `-l, --list`:
+  List archive contents
+
+* `-x, --extract`:
+  Extract archive
+
+* `-d, --download`:
+  Download remote archive
+
+* `-V, --verify`:
+  Verify volume checksums
+
+* `--verify-content`:
+  Compare archive index with directory entries
+
+* `-i, --interactive`:
+  Interactively browse and extract local archive
+
+* `--regen-index`:
+  Re-create the index files
+
+* `--regen-checksum`:
+  Re-create volume checksums
+
+* `--delete-archive`:
+  Delete archive (no questions asked)
+
+* `-f, --archive=DIR`:
+  Set local or remote archive directory
+
+## OPTIONS
+
+* `--force-local`:
+  Archive dir is local even if it has a colon
+
+* `-L, --tape-length=SIZE`:
+  Set volume size (default is `10 GB`)
+
+* `-o, --options=OPTIONS`:
+  Pass extra options to `tar`
+
+* `--tar=BINARY`:
+  Set path to GNU tar binary (default is `/usr/bin/tar`)
+
+* `--checksum=CHECKSUM`:
+  Set checksum algorithm (default is `md5`). Supported checksum algorithms
+  are: `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512`
+
+* `--no-checksum`:
+  Skip all checksumming
+
+* `--keep-cache`:
+  Do not delete any downloaded volumes
+
+* `--conf=CONFIGFILE`:
+  Change config file (default is `/Users/walter/src/python/etc/dmftar.conf`)
+
+* `--files-from=FILE`:
+  Extract members listed in file
+
+* `--files-from0=FILE`:
+  Extract null-terminated members listed in file
+
+* `-v, --verbose`:
+  Show verbose output
+
+* `-q, --quiet`:
+  Suppress informational messages
+
+* `--debug`:
+  Show debug output
+
+* `--version`:
+  Display version number and exit
+
+## EXAMPLES
+
+* Create archive from project directory
+
+    $ dmftar -c -f project.dmftar project/
+
+* Extract archive
+
+    $ dmftar -x -f project.dmftar
+
+* Delete dmftar archive
+
+    $ dmftar --delete-archive -f project.dmftar
+
+## COPYRIGHT
+
+Copyright 2014 by SURFsara B.V.
+
+## SEE ALSO
+
+tar(1)

@@ -1,0 +1,157 @@
+.\" generated with Ronn/v0.7.3
+.\" http://github.com/rtomayko/ronn/tree/0.7.3
+.
+.TH "DMFTAR" "1" "September 2018" "SURFsara" ""
+.
+.SH "NAME"
+\fBdmftar\fR \- DMF\-aware archival utility
+.
+.SH "SYNOPSIS"
+\fBdmftar\fR \-c \fIoptions\fR \-f [[USER@]REMOTE:]DEST/ [FILE|DIR \.\.]
+.
+.P
+\fBdmftar\fR \-x \fIoptions\fR \-f [[USER@]REMOTE:]DIR/ [PATTERN \.\.]
+.
+.P
+\fBdmftar\fR \-t|\-d|\-V \fIoptions\fR \-f [[USER@]REMOTE:]DIR/
+.
+.P
+\fBdmftar\fR \-i \-f DIR/
+.
+.SH "DESCRIPTION"
+\fBdmftar\fR is a tool for archiving large datasets in SURFsara\'s archive\. It works a lot like \fBtar\fR, and in fact it uses GNU \fBtar\fR under the hood\. \fBdmftar\fR splits the data set into multiple volumes, allowing for easier transfers\. Moreover, it is aware of DMF, which is SURFsara\'s automatic tape system\. This allows \fBdmftar\fR to work more efficiently than regular \fBtar\fR\.
+.
+.P
+\fBdmftar\fR has builtin checksumming to verify the integrity of the archive\. Separate index files allow for quick searches of specific files\.
+.
+.SH "ACTIONS"
+.
+.TP
+\fB\-c, \-\-create\fR
+Create a new archive
+.
+.TP
+\fB\-l, \-\-list\fR
+List archive contents
+.
+.TP
+\fB\-x, \-\-extract\fR
+Extract archive
+.
+.TP
+\fB\-d, \-\-download\fR
+Download remote archive
+.
+.TP
+\fB\-V, \-\-verify\fR
+Verify volume checksums
+.
+.TP
+\fB\-\-verify\-content\fR
+Compare archive index with directory entries
+.
+.TP
+\fB\-i, \-\-interactive\fR
+Interactively browse and extract local archive
+.
+.TP
+\fB\-\-regen\-index\fR
+Re\-create the index files
+.
+.TP
+\fB\-\-regen\-checksum\fR
+Re\-create volume checksums
+.
+.TP
+\fB\-\-delete\-archive\fR
+Delete archive (no questions asked)
+.
+.TP
+\fB\-f, \-\-archive=DIR\fR
+Set local or remote archive directory
+.
+.SH "OPTIONS"
+.
+.TP
+\fB\-\-force\-local\fR
+Archive dir is local even if it has a colon
+.
+.TP
+\fB\-L, \-\-tape\-length=SIZE\fR
+Set volume size (default is \fB10 GB\fR)
+.
+.TP
+\fB\-o, \-\-options=OPTIONS\fR
+Pass extra options to \fBtar\fR
+.
+.TP
+\fB\-\-tar=BINARY\fR
+Set path to GNU tar binary (default is \fB/usr/bin/tar\fR)
+.
+.TP
+\fB\-\-checksum=CHECKSUM\fR
+Set checksum algorithm (default is \fBmd5\fR)\. Supported checksum algorithms are: \fBmd5\fR, \fBsha1\fR, \fBsha224\fR, \fBsha256\fR, \fBsha384\fR, \fBsha512\fR
+.
+.TP
+\fB\-\-no\-checksum\fR
+Skip all checksumming
+.
+.TP
+\fB\-\-keep\-cache\fR
+Do not delete any downloaded volumes
+.
+.TP
+\fB\-\-conf=CONFIGFILE\fR
+Change config file (default is \fB/Users/walter/src/python/etc/dmftar\.conf\fR)
+.
+.TP
+\fB\-\-files\-from=FILE\fR
+Extract members listed in file
+.
+.TP
+\fB\-\-files\-from0=FILE\fR
+Extract null\-terminated members listed in file
+.
+.TP
+\fB\-v, \-\-verbose\fR
+Show verbose output
+.
+.TP
+\fB\-q, \-\-quiet\fR
+Suppress informational messages
+.
+.TP
+\fB\-\-debug\fR
+Show debug output
+.
+.TP
+\fB\-\-version\fR
+Display version number and exit
+.
+.SH "EXAMPLES"
+.
+.IP "\(bu" 4
+Create archive from project directory
+.
+.IP
+$ dmftar \-c \-f project\.dmftar project/
+.
+.IP "\(bu" 4
+Extract archive
+.
+.IP
+$ dmftar \-x \-f project\.dmftar
+.
+.IP "\(bu" 4
+Delete dmftar archive
+.
+.IP
+$ dmftar \-\-delete\-archive \-f project\.dmftar
+.
+.IP "" 0
+.
+.SH "COPYRIGHT"
+Copyright 2014 by SURFsara B\.V\.
+.
+.SH "SEE ALSO"
+tar(1)
