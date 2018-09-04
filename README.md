@@ -10,7 +10,9 @@ Installation
 
 * recreating the man page `dmftar.1`:
 
+```
     $ ronn --organization SURFsara -r dmftar.1.ronn
+```
 
 * use `setup.py` to install or make an RPM package
 
