@@ -83,7 +83,7 @@ Separate index files allow for quick searches of specific files.
   Do not delete any downloaded volumes
 
 * `--conf=CONFIGFILE`:
-  Change config file (default is `/Users/walter/src/python/etc/dmftar.conf`)
+  Change config file
 
 * `--files-from=FILE`:
   Extract members listed in file
