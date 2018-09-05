@@ -9,12 +9,13 @@
 
 import os
 import sys
+import subprocess
+import platform
 
 from distutils.core import setup
 from distutils.command.install_scripts import install_scripts
 from distutils.command.install import install as Install
 from distutils.util import change_root, convert_path
-from distutils.dist import Distribution
 
 
 def get_version_number(filename='dmftar_main.py'):
@@ -148,6 +149,19 @@ class MyInstall(Install):
             dest_filename = os.path.join(self.man_dir, filename)
             self.copy_file(filename, dest_filename)
 
+            # really bad hack here ... Linux uses compressed man pages
+            # which creates issues with commands like
+            # './setup.py bdist_rpm' because it can't find the file, etc.
+            # so again, we do things by ourselves as ugly workaround
+            if platform.system() == 'Linux':
+                try:
+                    MyInstall.compress_man_page(dest_filename)
+                except OSError as err:
+                    print 'error: failed to gzip compress %s: %s' % (filename, err.strerror)
+                else:
+                    dest_filename += '.gz'
+                    filename += '.gz'
+
             installed_filename = os.path.join(system_man_dir, filename)
             self.append_record(installed_filename)
 
@@ -163,6 +177,14 @@ class MyInstall(Install):
         f = open(self.record, 'a+')
         with f:
             f.write(filename + '\n')
+
+    @staticmethod
+    def compress_man_page(filename):
+        '''compress man page
+        May raise OSError
+        '''
+
+        subprocess.call(['gzip', filename], shell=True)
 
 
 
