@@ -228,6 +228,25 @@ class MyInstallScripts(install_scripts):
 
 
 
+if not os.path.exists('dmftar_main.py'):
+    print 'error: dmftar source not found'
+    print 'Maybe chdir to source directory?'
+    sys.exit(-1)
+
+if not os.path.exists('dmftar.1'):
+    print 'error: dmftar.1 not found'
+    sys.exit(-1)
+
+if not os.path.exists('MANIFEST.in'):
+    print 'error: MANIFEST.in not found'
+    sys.exit(-1)
+
+try:
+    # don't let an outdated MANIFEST file ruin your day
+    os.unlink('MANIFEST')
+except OSError:
+    pass
+
 setup(name='dmftar',
       cmdclass={'install': MyInstall, 'install_scripts': MyInstallScripts},
       version=VERSION,
