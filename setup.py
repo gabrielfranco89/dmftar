@@ -14,6 +14,7 @@ from distutils.core import setup
 from distutils.command.install_scripts import install_scripts
 from distutils.command.install import install as Install
 from distutils.util import change_root, convert_path
+from distutils.dist import Distribution
 
 
 def get_version_number(filename='dmftar_main.py'):
@@ -50,6 +51,8 @@ INSTALL_LIB = None
 
 class MyInstall(Install):
     '''install class'''
+
+    # distutils has old-style classes; no super()
 
     def finalize_options(self):
         '''set all options'''
@@ -174,6 +177,14 @@ class MyInstallScripts(install_scripts):
 
 
 
+dist = Distribution()
+dist.parse_config_files()
+dist.parse_command_line()
+prefix = dist.get_option_dict('install')['prefix'][1]
+if prefix == '/usr':
+    mandir = '/usr/share/man/man1'
+else:
+    mandir = os.path.join(prefix, 'man/man1')
 
 setup(name='dmftar',
       cmdclass={'install': MyInstall, 'install_scripts': MyInstallScripts},
@@ -204,7 +215,8 @@ dmftar relies on GNU tar for its multi-volume feature.
       scripts=['scripts/dmftar', 'scripts/dmftar-server',
                'scripts/dmftar-volume-changer'],
       data_files=[('sbin', ['dmftar_main.py', 'dmftar-server.py',
-                            'dmftar-volume-changer.py']),])
+                            'dmftar-volume-changer.py']),
+                  (mandir, ['dmftar.1',])])
 
     # 'dmftar.conf' is copied by class MyInstall
 
