@@ -70,7 +70,7 @@ Separate index files allow for quick searches of specific files.
   Pass extra options to `tar`
 
 * `--tar=BINARY`:
-  Set path to GNU tar binary (default is `/usr/bin/tar`)
+  Set path to GNU tar binary
 
 * `--checksum=CHECKSUM`:
   Set checksum algorithm (default is `md5`). Supported checksum algorithms
