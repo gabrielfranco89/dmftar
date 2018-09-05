@@ -92,15 +92,23 @@ class MyInstall(Install):
 
         if self.prefix == '/usr':
             self.config_dir = '/etc'
+            self.man_dir = '/usr/share/man/man1'
         else:
             self.config_dir = os.path.join(self.prefix, 'etc')
+            self.man_dir = os.path.join(self.prefix, 'man/man1')
         self.config_dir = convert_path(self.config_dir)
+        self.man_dir = convert_path(self.man_dir)
         if self.root is not None:
             self.config_dir = change_root(self.root, self.config_dir)
+            self.man_dir = change_root(self.root, self.man_dir)
 
         # distutils has no normal way of installing config files
         # so we do it like this
         self.install_config(['dmftar.conf',])
+
+        # distutils has no normal way of installing man pages
+        # so we do it ourselves
+        self.install_man(['dmftar.1',])
 
     def install_config(self, config_files):
         '''install config files'''
@@ -121,6 +129,28 @@ class MyInstall(Install):
             installed_filename = os.path.join(config_dir, filename)
             self.append_record(installed_filename)
 
+    def install_man(self, man_files):
+        '''install man files'''
+
+        # distutils is not good when it comes to config files
+        # So we install those like this
+        # This method is basically the same as .install_config()
+
+        # self.man_dir may be under a buildroot
+        self.mkpath(self.man_dir)
+
+        if self.prefix == '/usr':
+            system_man_dir = '/usr/share/man/man1'
+        else:
+            system_man_dir = os.path.join(self.prefix, 'man/man1')
+
+        for filename in man_files:
+            dest_filename = os.path.join(self.man_dir, filename)
+            self.copy_file(filename, dest_filename)
+
+            installed_filename = os.path.join(system_man_dir, filename)
+            self.append_record(installed_filename)
+
     def append_record(self, filename):
         '''register installed file
         This is needed for packaging: eg. the %files section for rpmbuild
@@ -129,8 +159,7 @@ class MyInstall(Install):
         if self.record is None or not self.record:
             return
 
-        #print 'TD appending record to %s: %s' % (self.record, filename)
-
+        # print 'TD appending record to %s: %s' % (self.record, filename)
         f = open(self.record, 'a+')
         with f:
             f.write(filename + '\n')
@@ -177,15 +206,6 @@ class MyInstallScripts(install_scripts):
 
 
 
-dist = Distribution()
-dist.parse_config_files()
-dist.parse_command_line()
-prefix = dist.get_option_dict('install')['prefix'][1]
-if prefix == '/usr':
-    mandir = '/usr/share/man/man1'
-else:
-    mandir = os.path.join(prefix, 'man/man1')
-
 setup(name='dmftar',
       cmdclass={'install': MyInstall, 'install_scripts': MyInstallScripts},
       version=VERSION,
@@ -215,9 +235,9 @@ dmftar relies on GNU tar for its multi-volume feature.
       scripts=['scripts/dmftar', 'scripts/dmftar-server',
                'scripts/dmftar-volume-changer'],
       data_files=[('sbin', ['dmftar_main.py', 'dmftar-server.py',
-                            'dmftar-volume-changer.py']),
-                  (mandir, ['dmftar.1',])])
+                            'dmftar-volume-changer.py']),])
 
     # 'dmftar.conf' is copied by class MyInstall
+    # 'dmftar.1'    is copied by class MyInstall
 
 # EOB
