@@ -38,10 +38,13 @@ Separate index files allow for quick searches of specific files.
   Download remote archive
 
 * `-V, --verify`:
-  Verify volume checksums
+  Verify volume checksums. This action checks that the volumes have not been
+  corrupted or changed since the archive was created
 
 * `--verify-content`:
-  Compare archive index with directory entries
+  Compare archive index with existing directory entries. This action allows
+  you to explicitly verify that after creating a new archive, indeed all
+  files have been added to the archive
 
 * `-i, --interactive`:
   Interactively browse and extract local archive
@@ -56,7 +59,9 @@ Separate index files allow for quick searches of specific files.
   Delete archive (no questions asked)
 
 * `-f, --archive=DIR`:
-  Set local or remote archive directory
+  Set local or remote archive directory. Note that to use the remote archive
+  functionalities of dmftar, you should setup SSH keys to the remote system.
+  See `man ssh` for more information on setting up SSH keys
 
 ## OPTIONS
 
@@ -64,32 +69,36 @@ Separate index files allow for quick searches of specific files.
   Archive dir is local even if it has a colon
 
 * `-L, --tape-length=SIZE`:
-  Set volume size (default is `10 GB`)
+  Set volume size (default is `10 GB`). Recommended size is between `10 GB`
+  and `1 TB`
 
 * `-o, --options=OPTIONS`:
-  Pass extra options to `tar`
+  Pass extra options to `tar`. See `man tar` what options are available
 
 * `--tar=BINARY`:
-  Set path to GNU tar binary
+  Set path to GNU tar binary. Note that other tar implementations like
+  for instance BSD tar will not work; dmftar requires GNU tar
 
 * `--checksum=CHECKSUM`:
-  Set checksum algorithm (default is `md5`). Supported checksum algorithms
-  are: `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512`
+  Set checksumming algorithm. Supported checksum algorithms are: `md5`,
+  `sha1`, `sha224`, `sha256`, `sha384`, `sha512`. The default is `md5`,
+  which works well and is faster to compute than the SHA variants
 
 * `--no-checksum`:
   Skip all checksumming
 
 * `--keep-cache`:
-  Do not delete any downloaded volumes
+  Do not delete any downloaded volumes. This option only has effect when
+  working with a remote archive
 
 * `--conf=CONFIGFILE`:
-  Change config file
+  Specify an alternate config file
 
 * `--files-from=FILE`:
-  Extract members listed in file
+  Extract members listed in FILE
 
 * `--files-from0=FILE`:
-  Extract null-terminated members listed in file
+  Extract null-terminated members listed in FILE
 
 * `-v, --verbose`:
   Show verbose output

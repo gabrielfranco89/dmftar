@@ -44,11 +44,11 @@ Download remote archive
 .
 .TP
 \fB\-V, \-\-verify\fR
-Verify volume checksums
+Verify volume checksums\. This action checks that the volumes have not been corrupted or changed since the archive was created
 .
 .TP
 \fB\-\-verify\-content\fR
-Compare archive index with directory entries
+Compare archive index with existing directory entries\. This action allows you to explicitly verify that after creating a new archive, indeed all files have been added to the archive
 .
 .TP
 \fB\-i, \-\-interactive\fR
@@ -68,7 +68,7 @@ Delete archive (no questions asked)
 .
 .TP
 \fB\-f, \-\-archive=DIR\fR
-Set local or remote archive directory
+Set local or remote archive directory\. Note that to use the remote archive functionalities of dmftar, you should setup SSH keys to the remote system\. See \fBman ssh\fR for more information on setting up SSH keys
 .
 .SH "OPTIONS"
 .
@@ -78,19 +78,19 @@ Archive dir is local even if it has a colon
 .
 .TP
 \fB\-L, \-\-tape\-length=SIZE\fR
-Set volume size (default is \fB10 GB\fR)
+Set volume size (default is \fB10 GB\fR)\. Recommended size is between \fB10 GB\fR and \fB1 TB\fR
 .
 .TP
 \fB\-o, \-\-options=OPTIONS\fR
-Pass extra options to \fBtar\fR
+Pass extra options to \fBtar\fR\. See \fBman tar\fR what options are available
 .
 .TP
 \fB\-\-tar=BINARY\fR
-Set path to GNU tar binary
+Set path to GNU tar binary\. Note that other tar implementations like for instance BSD tar will not work; dmftar requires GNU tar
 .
 .TP
 \fB\-\-checksum=CHECKSUM\fR
-Set checksum algorithm (default is \fBmd5\fR)\. Supported checksum algorithms are: \fBmd5\fR, \fBsha1\fR, \fBsha224\fR, \fBsha256\fR, \fBsha384\fR, \fBsha512\fR
+Set checksumming algorithm\. Supported checksum algorithms are: \fBmd5\fR, \fBsha1\fR, \fBsha224\fR, \fBsha256\fR, \fBsha384\fR, \fBsha512\fR\. The default is \fBmd5\fR, which works well and is faster to compute than the SHA variants
 .
 .TP
 \fB\-\-no\-checksum\fR
@@ -98,19 +98,19 @@ Skip all checksumming
 .
 .TP
 \fB\-\-keep\-cache\fR
-Do not delete any downloaded volumes
+Do not delete any downloaded volumes\. This option only has effect when working with a remote archive
 .
 .TP
 \fB\-\-conf=CONFIGFILE\fR
-Change config file
+Specify an alternate config file
 .
 .TP
 \fB\-\-files\-from=FILE\fR
-Extract members listed in file
+Extract members listed in FILE
 .
 .TP
 \fB\-\-files\-from0=FILE\fR
-Extract null\-terminated members listed in file
+Extract null\-terminated members listed in FILE
 .
 .TP
 \fB\-v, \-\-verbose\fR
