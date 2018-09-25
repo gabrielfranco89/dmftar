@@ -97,8 +97,10 @@ class MyInstall(Install):
         else:
             self.config_dir = os.path.join(self.prefix, 'etc')
             self.man_dir = os.path.join(self.prefix, 'man/man1')
+
         self.config_dir = convert_path(self.config_dir)
         self.man_dir = convert_path(self.man_dir)
+
         if self.root is not None:
             self.config_dir = change_root(self.root, self.config_dir)
             self.man_dir = change_root(self.root, self.man_dir)
@@ -121,7 +123,10 @@ class MyInstall(Install):
         self.mkpath(self.config_dir)
 
         # config_dir is the system installation path config dir
-        config_dir = os.path.join(self.prefix, 'etc')
+        if self.prefix == '/usr':
+            config_dir = '/etc'
+        else:
+            config_dir = os.path.join(self.prefix, 'etc')
 
         for filename in config_files:
             dest_filename = os.path.join(self.config_dir, filename)
