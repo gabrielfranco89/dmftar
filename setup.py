@@ -189,8 +189,25 @@ class MyInstall(Install):
         May raise OSError
         '''
 
-        # FIXME what if gzip is somewhere else
-        subprocess.call(['/usr/bin/gzip', filename], shell=False)
+        cmd_gzip = MyInstall.locate('gzip')
+        subprocess.call([cmd_gzip, filename], shell=False)
+
+    @staticmethod
+    def locate(command):
+        '''Returns fullpath to binary'''
+
+        try:
+            env_path = os.environ['PATH']
+        except KeyError:
+            # PATH is not set
+            return command
+
+        for path in env_path.split(os.pathsep):
+            fullpath = os.path.join(path, command)
+            if os.access(fullpath, os.X_OK):
+                return fullpath
+        # not found
+        return command
 
 
 
