@@ -189,7 +189,8 @@ class MyInstall(Install):
         May raise OSError
         '''
 
-        subprocess.call(['gzip', filename], shell=True)
+        # FIXME what if gzip is somewhere else
+        subprocess.call(['/usr/bin/gzip', filename], shell=False)
 
 
 
