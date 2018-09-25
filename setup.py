@@ -48,6 +48,7 @@ VERSION = get_version_number()
 
 INSTALL_PREFIX = None
 INSTALL_LIB = None
+INSTALL_PYTHONPATH = None
 
 
 class MyInstall(Install):
@@ -58,13 +59,14 @@ class MyInstall(Install):
     def finalize_options(self):
         '''set all options'''
 
-        global INSTALL_PREFIX, INSTALL_LIB
+        global INSTALL_PREFIX, INSTALL_LIB, INSTALL_PYTHONPATH
 
         # distutils has old-style classes; no super()
         Install.finalize_options(self)
 
         INSTALL_PREFIX = self.prefix
         INSTALL_LIB = self.install_libbase
+        INSTALL_PYTHONPATH = self.install_libbase[len(self.root):]
 
         # debug stuff
         '''
@@ -78,6 +80,7 @@ class MyInstall(Install):
         print 'TD install_libbase ==', self.install_libbase
         print 'TD install_lib ==', self.install_lib
         print 'TD INSTALL_LIB ==', INSTALL_LIB
+        print 'TD INSTALL_PYTHONPATH ==', INSTALL_PYTHONPATH
         print 'TD build_base ==', self.build_base
         print 'TD build_lib ==', self.build_lib
         print 'TD self.record ==', self.record
@@ -240,7 +243,7 @@ class MyInstallScripts(install_scripts):
 
         if INSTALL_LIB is not None:
             data = data.replace('PYTHONPATH=$PREFIX/lib/python',
-                                'PYTHONPATH=' + INSTALL_LIB)
+                                'PYTHONPATH=' + INSTALL_PYTHONPATH)
         try:
             f = open(filename, 'w+')
             with f:
