@@ -48,6 +48,8 @@ fi
 
 test_volume() {
 	# $1 is volume number
+	# Returns 1 on error
+
 	if [ $1 -le 1 ]
 	then
 		VOL_EXT=""
@@ -61,20 +63,17 @@ test_volume() {
 	if [ ! -f "$VOLUME" ]
 	then
 		echo "fail: missing volume: $VOLUME"
-		# simply abort here
-		exit 1
+		return 1
 	fi
 	if [ ! -f "${VOLUME}.idx" ]
 	then
 		echo "fail: missing volume index: ${VOLUME}.idx"
-		# simply abort here
-		exit 1
+		return 1
 	fi
 	if [ ! -f "${VOLUME}.chksum" ]
 	then
 		echo "fail: missing volume checksum: ${VOLUME}.chksum"
-		# simply abort here
-		exit 1
+		return 1
 	fi
 }
 
@@ -82,12 +81,18 @@ i=1
 while [ $i -le $LAST_VOLUME ]
 do
 	test_volume $i
+	if [ $? -ne 0 ]
+	then
+		exit 1
+	fi
 	i=$((i + 1))
 done
 
 
 test_volume_size() {
 	# $1 is volume number
+	# Returns 1 on error
+
 	if [ $1 -le 1 ]
 	then
 		VOL_EXT=""
@@ -104,8 +109,7 @@ test_volume_size() {
 	if [ $VOLUME_SIZE -le 200000000 -o $VOLUME_SIZE -ge 201000000 ]
 	then
 		echo "fail: invalid volume file size"
-		# simply abort here
-		exit 1
+		return 1
 	fi
 }
 
@@ -115,6 +119,10 @@ i=1
 while [ $i -lt $LAST_VOLUME ]
 do
 	test_volume_size $i
+	if [ $? -ne 0 ]
+	then
+		exit 1
+	fi
 	i=$((i + 1))
 done
 
