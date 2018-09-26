@@ -34,18 +34,6 @@ echo "---------------------------------------------------------------"
 echo " dmftar-testing"
 echo "---------------------------------------------------------------"
 
-# cleanup old output
-if [ -d "${DATASET}.dmftar" ]
-then
-	echo "cleanup ${DATASET}.dmftar"
-	rm -rf "${DATASET}.dmftar"
-fi
-if [ -d "${DATASET}.out" ]
-then
-	echo "cleanup ${DATASET}.out"
-	rm -rf "${DATASET}.out"
-fi
-
 # run all the tests
 passed=0
 failed=0
