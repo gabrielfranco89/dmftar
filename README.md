@@ -15,9 +15,8 @@ Initial focus is on functionality testing.
 Setting it up
 -------------
 
-*FIXME* adapt this text
-
-To create the dataset, run the designated scripts.
+To create a dataset, run `generate_dataset.sh`.
+The dataset is randomized, but will be around 200 MB in size.
 Note that the dataset will be created in the _current working_ directory.
 
 ```
