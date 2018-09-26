@@ -45,21 +45,44 @@ then
 	exit 1
 fi
 
-VOLUME="${DATASET}.dmftar/0000/${DATASET}.dmftar.tar-$LAST_VOLUME"
-if [ ! -f "$VOLUME" ]
-then
-	echo "fail: volume file does not exist"
-	exit 1
-fi
-if [ ! -f "${VOLUME}.idx" ]
-then
-	echo "fail: index file does not exist"
-	exit 1
-fi
-if [ ! -f "${VOLUME}.chksum" ]
-then
-	echo "fail: checksum file does not exist"
-	exit 1
-fi
+
+test_volume() {
+	# $1 is volume number
+	if [ $1 -le 1 ]
+	then
+		VOL_EXT=""
+	else
+		# append volume number
+		VOL_EXT="-$1"
+	fi
+
+	VOLUME="${DATASET}.dmftar/0000/${DATASET}.dmftar.tar$VOL_EXT"
+
+	if [ ! -f "$VOLUME" ]
+	then
+		echo "fail: missing volume: $VOLUME"
+		# simply abort here
+		exit 1
+	fi
+	if [ ! -f "${VOLUME}.idx" ]
+	then
+		echo "fail: missing volume index: ${VOLUME}.idx"
+		# simply abort here
+		exit 1
+	fi
+	if [ ! -f "${VOLUME}.chksum" ]
+	then
+		echo "fail: missing volume checksum: ${VOLUME}.chksum"
+		# simply abort here
+		exit 1
+	fi
+}
+
+i=1
+while [ $i -le $LAST_VOLUME ]
+do
+	test_volume $i
+	i=$((i + 1))
+done
 
 # EOB
