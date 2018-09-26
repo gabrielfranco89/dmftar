@@ -1,6 +1,6 @@
 #! /bin/bash
 #
-#	generate_small_dataset.sh	WJ118
+#	generate_dataset.sh	WJ118
 #
 
 PATH=/bin:/usr/bin:/sbin:/usr/sbin
