@@ -30,8 +30,8 @@ DIR_DEPTH=4
 
 # number of generated files per type per dir
 NUM_LARGE=0
-NUM_MEDIUM=1
-NUM_SMALL=2
+NUM_MEDIUM=6
+NUM_SMALL=10
 
 # sizes * GB, MB, KB
 LARGE_SIZE=1
