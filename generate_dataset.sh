@@ -1,4 +1,4 @@
-#! /bin/sh
+#! /bin/bash
 #
 #	generate_small_dataset.sh	WJ118
 #
