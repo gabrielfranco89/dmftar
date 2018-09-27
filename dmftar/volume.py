@@ -382,7 +382,7 @@ class Volume(object):
         except OSError as err:
             # silently ignored (unless debug mode)
             debug('failed to set write access bit on volume checksum '
-                  '#%d : %s' % err.strerror)
+                  '#%d : %s' % (self.number, err.strerror))
 
     def lock_directory(self):
         # type: () -> None
