@@ -3,7 +3,7 @@
 #	test_pre_cleanup.sh
 #
 
-if [ -d "$DATASET" ]
+if [ -d "${DATASET}.dmftar" ]
 then
 	echo "cleanup old ${DATASET}.dmftar"
 	$DMFTAR --delete-archive -f "${DATASET}.dmftar" >$OUTPUT 2>&1
