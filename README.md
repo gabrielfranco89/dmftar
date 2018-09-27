@@ -6,46 +6,31 @@ See also ds-tg ticket #4515
 
 Note: This is put into a seperate repository _on purpose_.
 
-* functionality tests
-* code unit tests
-
-Initial focus is on functionality testing.
-
 
 Setting it up
 -------------
 
 To create a dataset, run `generate_dataset.sh`.
-The dataset is randomized, but will be around 200 MB in size.
-Note that the dataset will be created in the _current working_ directory.
+The dataset is randomized, but will be around 900 MB in size.
+Note that the dataset will be created in a directory named `dataset1`
+under the _current working_ directory.
 
 ```
-$ mkdir /some/path/testdir
-$ cd /some/path/testdir
-
-$ $SRCDIR/generate_dataset.sh
-...
+$ ./generate_dataset.sh
 ```
+
+Multiple datasets may be generated, they will be numbered in sequence.
+
 
 Running the test suite
 ----------------------
 
-*FIXME* adapt this text
-
-You should run test suite from within the basedir where the dataset dir is.
+You should run test suite from within the dir where the dataset dir is.
 
 ```
-$ cd /some/path/testdir
-
-$ $SRCDIR/runtests.sh
+$ ./runtests.sh
 ```
 
-You can also run a single test, for example:
+* set env var `DMFTAR` to pass an alternate dmftar command
+* set env var `DATASET` to pass an alternate dataset
 
-```
-$ cd /some/path/testdir
-
-$ $SRCDIR/run_single.sh test_53_encrypt_dir_key_delete.sh
-```
-
-EOB
