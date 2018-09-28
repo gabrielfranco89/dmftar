@@ -230,7 +230,7 @@ class Config(object):
         return self.load(filename, hard_fail=True, pure=False)
 
     def set_value(self, var, val, filename=None, lineno=-1, pure=True):
-        # type: (str, str, str, int, bool) -> bool
+        # type: (str, Union[str, bool], str, int, bool) -> bool
         '''set value
         Returns True on success, or False on error
         '''
@@ -240,7 +240,7 @@ class Config(object):
         return self.set(var, val, filename, lineno, pure)
 
     def set(self, var, val, filename=None, lineno=-1, pure=False):
-        # type: (str, str, str, int, bool) -> bool
+        # type: (str, Union[str, bool], str, int, bool) -> bool
         '''set config setting or parameter
         Returns True on success, or False on error
         '''
@@ -273,6 +273,7 @@ class Config(object):
             debug('config.debug = %s' % self.debug)
 
         elif var == 'tar_binary':
+            assert isinstance(val, str)
             if not val:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
@@ -290,6 +291,7 @@ class Config(object):
             debug('config.tar_binary = %s' % self.tar_binary)
 
         elif var == 'tar_options':
+            assert isinstance(val, str)
             if not val:
                 self.tar_options = ''
             else:
@@ -298,6 +300,7 @@ class Config(object):
             debug('config.tar_options = %s' % self.tar_options)
 
         elif var == 'volume_size':
+            assert isinstance(val, str)
             size = 0
             if not val:
                 size = Config.DEFAULT_VOLUME_SIZE
@@ -329,6 +332,7 @@ class Config(object):
             debug('config.volume_size = %d' % self.volume_size)
 
         elif var == 'volbatch_size':
+            assert isinstance(val, str)
             size = 0
             if not val:
                 size = Config.DEFAULT_VOLBATCH_SIZE
@@ -360,6 +364,7 @@ class Config(object):
             debug('config.volbatch_size = %d' % self.volbatch_size)
 
         elif var == 'volume_changer':
+            assert isinstance(val, str)
             if not val:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
@@ -386,6 +391,7 @@ class Config(object):
             debug('config.checksumming = %s' % self.checksumming)
 
         elif var == 'algorithm':
+            assert isinstance(val, str)
             if not val:
                 val = Config.DEFAULT_ALGORITHM
 
@@ -400,6 +406,7 @@ class Config(object):
                 debug('config.algorithm = %s' % self.algorithm)
 
         elif var == 'cmd_rsh':
+            assert isinstance(val, str)
             if not val:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_RSH)
@@ -413,6 +420,7 @@ class Config(object):
             remote.init_cmd_rsh(self.cmd_rsh)
 
         elif var == 'cmd_rcp':
+            assert isinstance(val, str)
             if not val:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_RCP)
@@ -426,6 +434,7 @@ class Config(object):
             remote.init_cmd_rcp(self.cmd_rcp)
 
         elif var == 'cmd_dmget':
+            assert isinstance(val, str)
             if not val:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)
@@ -438,6 +447,7 @@ class Config(object):
             debug('config.cmd_dmget = %s' % self.cmd_dmget)
 
         elif var == 'cmd_dmput':
+            assert isinstance(val, str)
             if not val:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
@@ -450,6 +460,7 @@ class Config(object):
             debug('config.cmd_dmput = %s' % self.cmd_dmput)
 
         elif var == 'pipe_cmd_dmget_batch':
+            assert isinstance(val, str)
             if not val:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
@@ -463,6 +474,7 @@ class Config(object):
                   self.pipe_cmd_dmget_batch)
 
         elif var == 'cmd_find_batch':
+            assert isinstance(val, str)
             if not val:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
@@ -511,6 +523,7 @@ class Config(object):
             debug('config.regen_checksum = %s' % self.regen_checksum)
 
         elif var == 'volbatch_start' and not pure:
+            assert isinstance(val, str)
             try:
                 self.volbatch_start = int(val)
             except ValueError:
@@ -521,6 +534,7 @@ class Config(object):
             debug('config.volbatch_start = %d' % self.volbatch_start)
 
         elif var == 'remote' and not pure:
+            assert isinstance(val, str)
             if not val:
                 self.remote = None
             else:
@@ -528,6 +542,7 @@ class Config(object):
             debug('config.remote = %s' % self.remote)
 
         elif var == 'archive_dir' and not pure:
+            assert isinstance(val, str)
             if not val:
                 self.archive_dir = None
             else:

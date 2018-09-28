@@ -23,6 +23,11 @@ import os
 import sys
 import getopt
 
+try:
+    from typing import List, Optional   # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar import bytesize, remote, verify_content, interactive
 from dmftar.stdio import warning, error, debug, fatal
 from dmftar.archive import Archive
@@ -45,10 +50,10 @@ class Args(object):
         # type: () -> None
         '''initialise instance'''
 
-        self.tar_subcommand = None
-        self.remote = None
-        self.archive_dir = None
-        self.patterns = None
+        self.tar_subcommand = None  # type: Optional[str]
+        self.remote = None          # type: Optional[str]
+        self.archive_dir = None     # type: Optional[str]
+        self.patterns = []          # type: List[str]
         self.force_local = False
         self.opt_null = False
         self.regen_index = False
@@ -65,7 +70,7 @@ or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
 or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
 
     def usage(self, conf):
-        # type: (dmftar.Config) -> None
+        # type: (Config) -> None
         '''display usage information'''
 
         self.short_usage()
@@ -109,7 +114,7 @@ Supported checksum algorithms are:''' %
         print
 
     def get_options(self, conf):
-        # type: (dmftar.Config) -> None
+        # type: (Config) -> bool
         '''parse command-line arguments
         Returns True on success, False on error
         '''
@@ -411,14 +416,14 @@ Supported checksum algorithms are:''' %
             debug('args.patterns = %s' % ' '.join(self.patterns))
 
         # check given patterns
-        if self.patterns is not None:
-            for pattern in self.patterns:
-                if pattern[0] == '-':
-                    error("pattern can not start with a hyphen '-' character")
-                    return False
+        for pattern in self.patterns:
+            if pattern[0] == '-':
+                error("pattern can not start with a hyphen '-' character")
+                return False
 
         # get remote address from self.archive_dir
         # if force-local, then do not assume that ':' is a remote archive
+        assert self.archive_dir is not None # this helps mypy
         if not self.force_local and ':' in self.archive_dir:
             remote_addr, remote_path = self.archive_dir.split(':', 1)
             if not remote_addr:
@@ -453,6 +458,8 @@ Supported checksum algorithms are:''' %
         returns False when it already exists, and True if it doesn't
         '''
 
+        assert self.archive_dir is not None # this helps mypy
+
         if self.remote is None:
             try:
                 if os.path.exists(self.archive_dir):
@@ -471,6 +478,7 @@ Supported checksum algorithms are:''' %
                 debug('remote error encountered')
                 return False
 
+            assert output is not None # this helps mypy
             output = output.strip()
             if output == 'OK':
                 # do not overwrite remote archive
