@@ -8,6 +8,11 @@
 import os
 import hashlib
 
+try:
+    from typing import Tuple, Optional  # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import error, warning, debug
 
 
@@ -20,43 +25,50 @@ class Checksum(object):
     IOSIZE = 32 * 1024 * 1024
 
     def __init__(self, filename, algorithm=None):
+        # type: (str, Optional[str]) -> None
         '''initialise object'''
 
         # Note that algorithm can be None
         self.algorithm = algorithm
 
         # 'sum' is the hex digest string
-        self.sum = None
+        self.sum = None # type: Optional[str]
         self.filename = filename
 
     def __str__(self):
+        # type: () -> str
         '''Returns string object'''
 
         return '%s %s %s' % (self.algorithm, self.sum,
                              os.path.basename(self.filename))
 
-    def __eq__(self, other):
+    def __eq__(self, other):    # type: ignore # incompatible with supertype "object"
+        # type: (Checksum) -> bool
         '''Returns True if checksums match'''
+
+        assert isinstance(other, Checksum)
 
         if self.algorithm is None or other.algorithm is None:
             debug('checksums do not match (algorithm is None)')
             return False
 
-        if type(self) is type(other):
-            if self.sum == other.sum and self.algorithm == other.algorithm:
-                debug('checksums match')
-                return True
+        if self.sum == other.sum and self.algorithm == other.algorithm:
+            debug('checksums match')
+            return True
 
         debug('checksums do not match')
         return False
 
-    def __ne__(self, other):
+    def __ne__(self, other):    # type: ignore # incompatible with supertype "object"
+        # type: (Checksum) -> bool
         '''Returns True if checksums do not match'''
 
+        assert isinstance(other, Checksum)
         return not self.__eq__(other)
 
     @staticmethod
     def algorithms():
+        # type: () -> Tuple[str, ...]
         '''Returns tuple of supported algorithms'''
 
         # Note: this function isn't even used here ...
@@ -77,6 +89,7 @@ class Checksum(object):
         return tuple(arr)
 
     def calc(self):
+        # type: () -> bool
         '''Calculate checksum of file data
         Returns True on success, or False on error
         '''
@@ -84,13 +97,14 @@ class Checksum(object):
         debug('checksumming %s' % self.filename)
 
         # make hashlib checksum object
+        assert self.algorithm is not None
         try:
             chksum = hashlib.new(self.algorithm)
         except ValueError:
             error('unsupported checksum algorithm: %s' % self.algorithm)
             return False
 
-        self.sum = None
+        self.sum = None # type: Optional[str]
 
         # open file
         try:
@@ -120,6 +134,7 @@ class Checksum(object):
         return True
 
     def load(self):
+        # type: () -> bool
         '''load checksum file
         Returns True on success, or False on error
         '''
@@ -178,6 +193,7 @@ class Checksum(object):
         return True
 
     def save(self):
+        # type: () -> bool
         '''save checksum file
         Returns True on success, or False on error
         '''

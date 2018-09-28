@@ -11,9 +11,16 @@ import os
 import sys
 import subprocess
 
+try:
+    from typing import List # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.filesystem import dmf_capable
 from dmftar import lib
+# only used for typing:
+from dmftar import config   # pylint: disable=I0011,W0611
 
 
 class Batch(object):
@@ -23,21 +30,24 @@ class Batch(object):
     TAR_HEADER_SIZE = 512
 
     def __init__(self, path, conf):
+        # type: (str, config.Config) -> None
         '''initialise instance'''
 
         self.path = path
         self.config = conf
         self.volnum = 1
         self.size = Batch.TAR_HEADER_SIZE
-        self.filelist = []
+        self.filelist = []  # type: List[str]
 
     def __str__(self):
+        # type: () -> str
         '''Returns string object; the filename'''
 
         return os.path.join(self.path, '%04d' % (self.volnum / 1000),
                             'tmp', 'batch-%d.tmp' % self.volnum)
 
     def make(self, patterns):
+        # type: (List[str]) -> bool
         '''make set of 'batch' files
         These are file lists, needed for dmget to get to work
         Returns True on success, False on error
@@ -61,13 +71,16 @@ class Batch(object):
 
             access_errors = 0
 
+            # type of f is really 'file'
+            # but type of proc.stdout is Optional[IO[Any]]
+            # so we have a bunch of type:ignore annotations here
             f = proc.stdout
-            with f:
+            with f:     # type: ignore
                 # read nul-terminated filenames
                 # add them to this batch
                 # sync the batch to disk (temp file)
 
-                for filename in lib.read_nul_strings(f):
+                for filename in lib.read_nul_strings(f):    # type: ignore
                     if not filename:
                         continue
 
@@ -94,6 +107,7 @@ class Batch(object):
         return True
 
     def access(self, filename):
+        # type: (str) -> bool
         '''check access to file or directory
         Returns True if OK, or False on error
         '''
@@ -117,6 +131,7 @@ class Batch(object):
         return True
 
     def add(self, filename):
+        # type: (str) -> bool
         '''add filename to filelist, splitting the volume as appropriate
         Returns True on success, False on error
         '''
@@ -166,6 +181,7 @@ class Batch(object):
         return True
 
     def sync(self):
+        # type: () -> bool
         '''write filelist to (temp) file
         Returns True on success, False on error
         '''
@@ -200,6 +216,7 @@ class Batch(object):
         return True
 
     def dmget(self, volnum):
+        # type: (int) -> bool
         '''invoke dmget for volume number to get a batch of files online
         Returns True on success, False on error
         '''
@@ -297,6 +314,7 @@ class Batch(object):
         return ret
 
     def cleanup(self):
+        # type: () -> None
         '''delete batch file'''
 
         filename = '%s' % self
@@ -317,6 +335,7 @@ class Batch(object):
 
 
 def tarred_size(filename):
+    # type: (str) -> int
     '''Returns the size of file + tar header
     It is a rough estimate
     '''
