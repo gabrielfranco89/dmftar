@@ -13,12 +13,20 @@ import sys
 import shutil
 import subprocess
 
+try:
+    from typing import List # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import stdout, error, debug, fatal, warning
 from dmftar.batch import Batch
 from dmftar.lib import make_cmd_arr
 from dmftar.tar_env import TarEnv
 from dmftar.volume import Volume
 from dmftar import remote
+# only used for typing:
+from dmftar.archive import Archive  # pylint: disable=I0011,W0611
+
 
 CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -p -f $FIRST_VOLUME '
                   '-M -L $TAPELEN -F $VOLUME_CHANGER '
@@ -26,12 +34,14 @@ CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -p -f $FIRST_VOLUME '
 
 
 def create(arch, patterns):
+    # type: (Archive, List[str]) -> bool
     '''create an archive from files or directory
     Returns True on success, False on error
     '''
 
     # first, define a local cleanup function
     def _delete_broken_archive(arch):
+        # type: (Archive) -> bool
         '''delete (broken) archive
         This will delete the entire archive directory,
         even if the archive is not actually broken
@@ -86,8 +96,8 @@ def create(arch, patterns):
         # remote mkdir -p
         # because the destination dir has to exist
         first_dir = os.path.dirname('%s' % vol)
-        _, ret = remote.command(arch.remote, 'mkdir ' + first_dir)
-        if not ret:
+        _, ret_rc = remote.command(arch.remote, 'mkdir ' + first_dir)
+        if not ret_rc:
             # error message already printed
             _delete_broken_archive(arch)
             return False
@@ -115,6 +125,7 @@ def create(arch, patterns):
 
 
 def run_tar_create(arch, patterns, vol):
+    # type: (Archive, List[str], Volume) -> int
     '''execute tar command to create volume
     Returns exit code
     '''
@@ -149,6 +160,7 @@ def run_tar_create(arch, patterns, vol):
 
 
 def create_final_volume(arch):
+    # type: (Archive) -> bool
     '''run volume-changer for the final volume
     because tar does not run it by itself
     Returns True on success, False on error
@@ -161,6 +173,7 @@ def create_final_volume(arch):
     vol = arch.volume_bynumber(arch.num_volumes)
     if vol is None:
         fatal('unexpected error: volume is None')
+    assert vol is not None  # this helps mypy
 
     # put params in environment variables
     env = TarEnv()

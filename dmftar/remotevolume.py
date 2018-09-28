@@ -138,6 +138,8 @@ class RemoteVolume(Volume):
         if not self.mkdir():
             return False
 
+        assert self.archive.remote is not None  # this helps mypy
+
         dstdir = os.path.dirname('%s' % self)
         if not remote.copy_stage(self.archive.remote, filelist, dstdir):
             # error message already printed
@@ -166,6 +168,8 @@ class RemoteVolume(Volume):
             debug('Volume.remote_copy_store(): filelist is empty')
             error('%s: no such file' % filename)
             return False
+
+        assert self.archive.remote is not None  # this helps mypy
 
         dstdir = os.path.dirname(filename)
         # remote mkdir -p

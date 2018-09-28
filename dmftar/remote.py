@@ -47,7 +47,7 @@ def init_cmd_rcp(cmd_rcp):
 
 
 def command(remote_addr, cmd):
-    # type: (str, str) -> Tuple[Optional[str], bool]
+    # type: (Optional[str], str) -> Tuple[Optional[str], bool]
     '''issue a remote command
     The command is handled by dmftar-server
 
@@ -57,6 +57,7 @@ def command(remote_addr, cmd):
     debug('issue remote cmd: ' + cmd)
     if remote_addr is None:
         fatal('remote_addr is None')
+    assert remote_addr is not None  # this helps mypy
 
     assert CMD_RSH is not None
 

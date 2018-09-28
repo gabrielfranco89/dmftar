@@ -50,10 +50,10 @@ def make_cmd_arr(cmd, symbols):
     Returns the array
     '''
 
-    # subst symbol in command line
-    # it's done this way to prevent probs with spaces in filenames
+    # subst symbols in command line
     cmd_arr = []
     for part in cmd.split():
+        # FIXME I think this should be recoded: if part in symbols and symbols[part] ?
         for symbol in symbols:
             if symbol in part:
                 assert symbols[symbol] is not None

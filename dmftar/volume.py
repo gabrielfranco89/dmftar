@@ -9,6 +9,11 @@ import os
 import stat
 import subprocess
 
+try:
+    from typing import Optional # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import stdout, warning, error, debug
 from dmftar.checksum import Checksum
 from dmftar.filesystem import dmf_capable
@@ -120,7 +125,7 @@ class Volume(object):
         return self._dmputget(self.archive.config.cmd_dmput)
 
     def _dmputget(self, cmd_putget):
-        # type: (str) -> bool
+        # type: (Optional[str]) -> bool
         '''dmput or dmget a volume + index file
         Returns True on success
         '''

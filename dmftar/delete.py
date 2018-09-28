@@ -14,11 +14,11 @@ import errno
 from dmftar.stdio import stdout, error, debug
 from dmftar import remote
 # only used for typing:
-from dmftar import archive  # pylint: disable=I0011,W0611
+from dmftar.archive import Archive  # pylint: disable=I0011,W0611
 
 
 def delete(arch):
-    # type: (archive.Archive) -> bool
+    # type: (Archive) -> bool
     '''delete the archive
     Returns True on success
     '''
@@ -32,7 +32,7 @@ def delete(arch):
 
 
 def delete_local(arch):
-    # type: (archive.Archive) -> bool
+    # type: (Archive) -> bool
     '''delete local archive from disk
     Returns True on success
     '''
@@ -129,10 +129,12 @@ def delete_local(arch):
 
 
 def delete_remote(arch):
-    # type: (archive.Archive) -> bool
+    # type: (Archive) -> bool
     '''let server delete remote archive
     Returns True on success
     '''
+
+    assert arch.remote is not None
 
     archive_dir = str(arch)
     output, ok = remote.command(arch.remote, ('delete-archive %s' %
