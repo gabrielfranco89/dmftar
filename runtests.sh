@@ -41,7 +41,8 @@ n=1
 
 for test in $LIBDIR/test*.sh
 do
-	printf "\x1b[33;1m[$n]\x1b[0m running $test\n"
+	testname=$(basename $test)
+	printf "\x1b[33;1m[$n]\x1b[0m running $testname\n"
 
 	fname=`basename $test`
 	fname=`echo $fname |sed 's/\.sh$//'`
@@ -52,11 +53,11 @@ do
 	if [ $? -eq 0 ]
 	then
 		# green
-		printf "\x1b[32;1m[$n] OK\x1b[0m      $test\n"
+		printf "\x1b[32;1m[$n] OK\x1b[0m      $testname\n"
 		passed=`expr $passed + 1`
 	else
 		# red
-		printf "\x1b[31;1m[$n] FAIL\x1b[0m    $test\n"
+		printf "\x1b[31;1m[$n] FAIL\x1b[0m    $testname\n"
 		failed=`expr $failed + 1`
 	fi
 	n=$((n + 1))
