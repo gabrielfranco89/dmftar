@@ -8,10 +8,18 @@
 import os
 import re
 
+try:
+    from typing import List, Union, Optional    # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import error, fatal, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
 from dmftar import lib, remote
+# only used for typing:
+from dmftar import config, tar_env  # pylint: disable=I0011,W0611
+
 import dmftar.create
 import dmftar.index
 import dmftar.extract
@@ -28,7 +36,7 @@ class Archive(object):
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
     def __init__(self, conf, archive_dir=None):
-        # type: (dmftar.Config, str) -> None
+        # type: (config.Config, str) -> None
         '''initialise instance'''
 
         self.config = conf
@@ -45,29 +53,31 @@ class Archive(object):
         self.remote = conf.remote
 
         # tar_subcommand is set later
-        self.tar_subcommand = None
+        self.tar_subcommand = None  # type: Optional[str]
         self.num_volumes = 0
 
     def __str__(self):
         # type: () -> str
         '''Returns string object: archive directory'''
 
+        assert self.path is not None
         # the 'archive' equals the path to the archive
         return self.path
 
     def init_from_env(self, env):
-        # type: (dmftar.TarEnv) -> None
+        # type: (tar_env.TarEnv) -> None
         '''initialize from a TarEnv object'''
 
         # Note: does not set self.config;
         # must have been set by __init__(conf)
 
+        assert env.tar_archive is not None
         arr = env.tar_archive.split(os.sep)
         if len(arr) < 3:
             fatal('invalid path in TAR_ARCHIVE environment variable')
 
         filename = arr.pop()
-        self.name, _ = os.path.splitext(filename)
+        self.name, _ = os.path.splitext(filename)   # type: ignore # 'AnyStr'
 
         # we don't need the numbered dir path component,
         # but check that it's there
@@ -81,7 +91,7 @@ class Archive(object):
         debug('archive.path = %s' % self.path)
         debug('archive.name = %s' % self.name)
 
-        self.tar_subcommand = env.tar_subcommand
+        self.tar_subcommand = env.tar_subcommand    # type: ignore
 
         # set number of volumes (if available)
         if 'DMFTAR_NUMVOLS' in os.environ:
@@ -104,7 +114,7 @@ class Archive(object):
         return lib.mkdir_p(dstdir)
 
     def volume_bynumber(self, num, local=False):
-        # type: (int, bool) -> Union[dmftar.Volume, dmftar.RemoteVolume]
+        # type: (int, bool) -> Optional[Union[Volume, RemoteVolume]]
         '''Returns Volume object, with given seq number
         or Returns RemoteVolume object when REMOTE is set
         '''
@@ -162,7 +172,7 @@ class Archive(object):
         if not ret:
             # error message should already have been printed
             return False
-
+        assert output is not None
         try:
             self.num_volumes = int(output)
         except ValueError:
@@ -229,12 +239,12 @@ class Archive(object):
             if m is None:
                 continue
 
-            _, num = m.groups()
-            if num is None:
+            _, s_num = m.groups()
+            if s_num is None:
                 num = 1
             else:
                 try:
-                    num = int(num)
+                    num = int(s_num)
                 except ValueError:
                     # shouldn't happen because regex has pattern \d+
                     continue

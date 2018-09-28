@@ -12,7 +12,7 @@ from dmftar.stdio import error, debug
 
 # set([]) of device numbers of filesystems that are (r)DMF capable
 # use 'dmf_capable(filename)' to determine whether (r)DMF can be used
-DMF_CAPABLE = None
+DMF_CAPABLE = None  # type: ignore  # type: Optional[Set[int]]
 
 
 def _init():

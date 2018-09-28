@@ -824,7 +824,7 @@ def cmd_ls(archive, argv):
 
 
 def listdir_content(archive, entry, options):
-    # type: (dmftar.Archive, DirEntry, int)
+    # type: (dmftar.Archive, DirEntry, int) -> None
     '''Show directory listing'''
 
     debug('entry == %s' % str(entry))

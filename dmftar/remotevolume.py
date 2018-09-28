@@ -11,6 +11,8 @@ from dmftar.stdio import error, warning, debug
 from dmftar.volume import Volume
 from dmftar import remote
 from dmftar.volbatch import VolBatch
+# only used for typing:
+from dmftar import archive  # pylint: disable=I0011,W0611
 
 
 class RemoteVolume(Volume):
@@ -19,11 +21,11 @@ class RemoteVolume(Volume):
     so that it copies volume files from and to the remote server
     '''
 
-    def __init__(self, archive):
-        # type: (dmftar.Archive) -> None
+    def __init__(self, arch):
+        # type: (archive.Archive) -> None
         '''initialise instance'''
 
-        super(RemoteVolume, self).__init__(archive)
+        super(RemoteVolume, self).__init__(arch)
 
     def getsize(self):
         # type: () -> int
@@ -35,6 +37,7 @@ class RemoteVolume(Volume):
         if not ok:
             return -1
 
+        assert output is not None
         try:
             return int(output)
         except ValueError:

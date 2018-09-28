@@ -87,6 +87,8 @@ class TarEnv(object):
         # type: () -> None
         '''put variables into environment'''
 
+        assert self.tar_subcommand is not None
+        assert self.tar_archive is not None
         os.environ['TAR_SUBCOMMAND'] = self.tar_subcommand
         os.environ['TAR_ARCHIVE'] = self.tar_archive
         os.environ['TAR_VOLUME'] = '%d' % self.tar_volume

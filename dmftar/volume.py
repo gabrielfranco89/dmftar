@@ -13,6 +13,8 @@ from dmftar.stdio import stdout, warning, error, debug
 from dmftar.checksum import Checksum
 from dmftar.filesystem import dmf_capable
 from dmftar.volbatch import VolBatch
+# only used for typing:
+from dmftar import archive  # pylint: disable=I0011,W0611
 
 import dmftar.index
 
@@ -20,11 +22,11 @@ import dmftar.index
 class Volume(object):
     '''represents a single volume in an archive'''
 
-    def __init__(self, archive):
-        # type: (dmftar.Archive) -> None
+    def __init__(self, arch):
+        # type: (archive.Archive) -> None
         '''initialise instance'''
 
-        self.archive = archive
+        self.archive = arch
         self.number = 1
 
     def __str__(self):

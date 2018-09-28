@@ -9,6 +9,11 @@ import sys
 import subprocess
 import urllib
 
+try:
+    from typing import List, Tuple, Optional    # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar import stdio
 from dmftar.stdio import error, fatal, debug
 
@@ -42,7 +47,7 @@ def init_cmd_rcp(cmd_rcp):
 
 
 def command(remote_addr, cmd):
-    # type: (str, str) -> (str, bool)
+    # type: (str, str) -> Tuple[Optional[str], bool]
     '''issue a remote command
     The command is handled by dmftar-server
 
@@ -154,7 +159,7 @@ def test_rsh(remote_addr):
 
 
 def copy_stage(remote_addr, filelist, dstdir):
-    # type: (str, List[str], str) -> None
+    # type: (str, List[str], str) -> bool
     '''remote-copy filelist from server to local destination directory
     Returns True on success
     '''
