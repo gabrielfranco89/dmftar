@@ -11,6 +11,11 @@ import subprocess
 import tempfile
 import hashlib
 
+try:
+    from typing import Tuple, Union, Optional   # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar import bytesize, lib, remote, stdio
 from dmftar.stdio import error, fatal, debug
 
@@ -46,6 +51,7 @@ class Config(object):
 
     @staticmethod
     def find_config():
+        # type: () -> None
         '''set the default config file'''
 
         # load system-wide config
@@ -69,60 +75,61 @@ class Config(object):
         Config.DEFAULT_CONFIG = filename.replace('$PREFIX', prefix)
 
     def __init__(self):
+        # type: () -> None
         '''initialise instance'''
 
         self.verbose = False
         self.quiet = False
         self.debug = False
 
-        self.tar_options = ''
+        self.tar_options = ''   # type: Optional[str]
         self.volume_size = Config.DEFAULT_VOLUME_SIZE
         self.volbatch_size = Config.DEFAULT_VOLBATCH_SIZE
         self.checksumming = True
         self.algorithm = Config.DEFAULT_ALGORITHM
 
         try:
-            self.tar_binary = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
-            self.volume_changer = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
-            self.cmd_find_batch = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
+            self.tar_binary = lib.expand_cmd(Config.DEFAULT_TAR_BINARY) # type: Optional[str]
+            self.volume_changer = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER) # type: Optional[str]
+            self.cmd_find_batch = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH) # type: Optional[str]
         except ValueError as err:
             fatal(str(err))
 
         # these are not fatal
         try:
             # cmd_rsh may be missing if not using remote functionality
-            self.cmd_rsh = lib.expand_cmd(Config.DEFAULT_CMD_RSH)
+            self.cmd_rsh = lib.expand_cmd(Config.DEFAULT_CMD_RSH)   # type: Optional[str]
         except ValueError:
-            self.cmd_rsh = None
+            self.cmd_rsh = None # type: Optional[str]
 
         try:
             # cmd_rcp may be missing if not using remote functionality
-            self.cmd_rcp = lib.expand_cmd(Config.DEFAULT_CMD_RCP)
+            self.cmd_rcp = lib.expand_cmd(Config.DEFAULT_CMD_RCP)   # type: Optional[str]
         except ValueError:
-            self.cmd_rcp = None
+            self.cmd_rcp = None # type: Optional[str]
 
         try:
             # cmd_dmget may be missing (eg, local workstation)
-            self.cmd_dmget = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)
+            self.cmd_dmget = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)   # type: Optional[str]
         except ValueError:
-            self.cmd_dmget = None
+            self.cmd_dmget = None   # type: Optional[str]
 
         try:
             # cmd_dmput may be missing (eg, local workstation)
-            self.cmd_dmput = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
+            self.cmd_dmput = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)   # type: Optional[str]
         except ValueError:
-            self.cmd_dmput = None
+            self.cmd_dmput = None   # type: Optional[str]
 
         try:
             # may be missing if we don't have dmget
             self.pipe_cmd_dmget_batch = lib.expand_cmd( \
-                Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
+                Config.DEFAULT_PIPE_CMD_DMGET_BATCH)    # type: Optional[str]
         except ValueError as err:
             # only fatal if we do have dmget
             if self.cmd_dmget is not None:
                 fatal(str(err))
             else:
-                self.pipe_cmd_dmget_batch = None
+                self.pipe_cmd_dmget_batch = None    # type: Optional[str]
 
         # well ... these are not a truly config variables;
         # just command-line options passed via Config object
@@ -132,19 +139,20 @@ class Config(object):
         # main program to the volume-changer
         self.force_local = False
         self.keep_cache = False
-        self.from_file = None
+        self.from_file = None   # type: Optional[str]
         self.opt_null = False
         self.regen_index = False
         self.regen_checksum = False
         self.volbatch_start = 1
-        self.remote = None
-        self.archive_dir = None
-        self.tmpfile = None
+        self.remote = None  # type: Optional[str]
+        self.archive_dir = None # type: Optional[str]
+        self.tmpfile = None # type: Optional[str]
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
             Config.find_config()
 
     def load(self, filename=None, hard_fail=False, pure=True):
+        # type: (Optional[str], bool, bool) -> bool
         '''load config file
         if hard_fail returns False on error
         if pure then only 'true' configurables are loaded,
@@ -216,11 +224,13 @@ class Config(object):
         return errors == 0
 
     def load_params(self, filename):
+        # type: (str) -> bool
         '''load parameters'''
 
         return self.load(filename, hard_fail=True, pure=False)
 
     def set_value(self, var, val, filename=None, lineno=-1, pure=True):
+        # type: (str, str, Optional[str], int, bool) -> bool
         '''set value
         Returns True on success, or False on error
         '''
@@ -230,6 +240,7 @@ class Config(object):
         return self.set(var, val, filename, lineno, pure)
 
     def set(self, var, val, filename=None, lineno=-1, pure=False):
+        # type: (str, str, Optional[str], int, bool) -> bool
         '''set config setting or parameter
         Returns True on success, or False on error
         '''
@@ -279,9 +290,9 @@ class Config(object):
 
         elif var == 'tar_options':
             if not val:
-                self.tar_options = None
+                self.tar_options = None # type: Optional[str]
             else:
-                self.tar_options = val
+                self.tar_options = val  # type: Optional[str]
 
             debug('config.tar_options = %s' % self.tar_options)
 
@@ -522,6 +533,7 @@ class Config(object):
 
     @staticmethod
     def set_boolean(var, value, filename=None, lineno=-1):
+        # type: (str, Union[str, bool], Optional[str], int) -> Tuple[bool, bool]
         '''Interpret string value as boolean parameter
         Returns pair: bool, ok
         '''
@@ -531,10 +543,11 @@ class Config(object):
             return False, False
 
         # pylint: disable=I0011,C0123
-        if type(value) is bool:
+        if isinstance(value, bool):
             # value already is a boolean
-            return value, True
+            return value, True  # type: ignore
 
+        assert isinstance(value, str)
         value = value.lower()
         if value in ('1', 'yes', 'on', 'true'):
             return True, True
@@ -551,6 +564,7 @@ class Config(object):
 
     @staticmethod
     def error(filename, lineno, msg):
+        # type: (Optional[str], int, str) -> None
         '''print error message with filename + line number'''
 
         if filename is None:
@@ -559,6 +573,7 @@ class Config(object):
             stdio.error('%s:%d: %s' % (filename, lineno, msg))
 
     def getenv(self):
+        # type: () -> None
         '''get config + parameters via tempfile
         temp filename is in environment variable DMFTAR_TMPFILE
         Exits the program on error
@@ -578,6 +593,7 @@ class Config(object):
         self.tmpfile = filename
 
     def putenv(self):
+        # type: () -> bool
         '''put config settings + params in a temp file
         The temp filename is published in
         environment variable DMFTAR_TMPFILE
@@ -660,6 +676,7 @@ archive_dir = %s
         return True
 
     def cleanup(self):
+        # type: () -> None
         '''delete temp file'''
 
         if self.tmpfile is None:
@@ -680,6 +697,7 @@ archive_dir = %s
             pass
 
     def require_gnu_tar(self):
+        # type: () -> None
         '''verify that we have GNU tar
         Exit on error
         '''
@@ -687,7 +705,7 @@ archive_dir = %s
         debug('running %s --version' % self.tar_binary)
         sys.stdout.flush()
         try:
-            f = subprocess.Popen([self.tar_binary, '--version'],
+            f = subprocess.Popen([self.tar_binary, '--version'],    # type: ignore
                                  bufsize=-1, shell=False,
                                  stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT).stdout
@@ -695,8 +713,8 @@ archive_dir = %s
             error('%s: %s' % (self.tar_binary, err.strerror))
             sys.exit(-1)
 
-        with f:
-            for line in f:
+        with f:             # type: ignore
+            for line in f:  # type: ignore
                 if 'GNU ' in line:
                     return
 
