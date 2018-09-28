@@ -12,15 +12,23 @@ import datetime
 import pwd
 import grp
 
+try:
+    from typing import Dict, Set    # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import error, warning, stdout, debug
 from dmftar.index import IndexEntry
+# only used for typing:
+from dmftar.archive import Archive  # pylint: disable=I0011,W0611
 
 # caches for uid/gid -> owner/group
-UID_CACHE = {}
-GID_CACHE = {}
+UID_CACHE = {}  # type: Dict[int, str]
+GID_CACHE = {}  # type: Dict[int, str]
 
 
 def verify_content(arch):
+    # type: (Archive) -> bool
     '''checks the content of the archive against the filesystem
     directory content
     Returns True on success
@@ -39,7 +47,7 @@ def verify_content(arch):
 
     errs = 0
 
-    curr_set = set([])
+    curr_set = set([])  # type: Set[IndexEntry]
     dirstack = [curr_set,]
     dirlevel = 1
     first = True
@@ -48,6 +56,7 @@ def verify_content(arch):
     while volnum <= arch.num_volumes:
         stdout('verifying content for index #%d' % volnum)
         vol = arch.volume_bynumber(volnum)
+        assert vol is not None
         index_filename = '%s.idx' % vol
         debug('index_filename == ' + index_filename)
         try:
@@ -125,6 +134,7 @@ def verify_content(arch):
 
 
 def compare_directory(idx_set, verbose=False):
+    # type: (Set[IndexEntry], bool) -> int
     '''compare directory content with set of IndexEntry instances
     Returns 0 if no issues found
     '''
@@ -168,6 +178,7 @@ def compare_directory(idx_set, verbose=False):
 
 
 def compare_entry(entry):
+    # type: (IndexEntry) -> bool
     '''check an IndexEntry instance against filesystem
     Returns True if OK (but mind that it may report a warning)
     '''
@@ -256,6 +267,7 @@ def compare_entry(entry):
 
 
 def owner_for_uid(uid):
+    # type: (int) -> str
     '''Returns owner (string) for numeric uid'''
 
     if uid in UID_CACHE:
@@ -272,6 +284,7 @@ def owner_for_uid(uid):
 
 
 def group_for_gid(gid):
+    # type: (int) -> str
     '''Returns group (string) for numeric gid'''
 
     if gid in GID_CACHE:

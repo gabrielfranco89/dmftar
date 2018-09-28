@@ -61,6 +61,7 @@ class DirEntry(IndexEntry):
     '''represents a single entry in a dmftar index'''
 
     def __init__(self, index_number, offset):
+        # FIXME TODO fix all the type annotations
         # type: (int, int) -> None
         '''initialize'''
 

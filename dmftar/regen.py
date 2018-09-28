@@ -13,9 +13,12 @@ import subprocess
 
 from dmftar.stdio import stdout, error, debug
 from dmftar.tar_env import TarEnv
+# only used for typing:
+from dmftar.archive import Archive  # pylint: disable=I0011,W0611
 
 
 def regenerate(arch):
+    # type: (Archive) -> bool
     '''recreate index + checksum files
     Returns True on success
     '''
@@ -37,6 +40,7 @@ def regenerate(arch):
                                                      arch.num_volumes))
     # bring first volume online
     vol = arch.volume_bynumber(1)
+    assert vol is not None
     vol.unlock_directory()
     vol.dmget()
 
@@ -83,6 +87,7 @@ def regenerate(arch):
 
     # handle final volume
     vol = arch.volume_bynumber(arch.num_volumes)
+    assert vol is not None
     vol.lock_directory()
 
     return True

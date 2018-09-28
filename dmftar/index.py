@@ -57,8 +57,8 @@ class IndexEntry(object):
         self.owner = 'root'
         self.group = 'wheel'
         self.size = 0
-        # mtime is a time_struct tuple
-        self.mtime = None   # type: Optional[time.struct_time]
+        # mtime is a struct_time tuple
+        self.mtime = time.gmtime(0)
 
         # all paths and names appear escaped in the index files
         # call parse(init_unescape=True) to unescape them
@@ -69,8 +69,8 @@ class IndexEntry(object):
         self.name = 'name'
 
         # numeric mode and filetype
-        # these are only defined after parse(init_mode=True)
-        self.imode = self.ifmt = None   # type: Optional[int]
+        # these are only valid after parse(init_mode=True)
+        self.imode = self.ifmt = 0
 
     def isdir(self):
         # type: () -> bool

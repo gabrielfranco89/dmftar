@@ -11,6 +11,7 @@ class LRUCache(object):
     '''an LRU cache storage container'''
 
     def __init__(self, maxsize=1000):
+        # FIXME TODO type annotations
         '''initialize instance'''
 
         self.maxsize = maxsize

@@ -23,8 +23,10 @@
 from UserDict import DictMixin
 
 class OrderedDict(dict, DictMixin):
+    # FIXME TODO pylint issues
 
     def __init__(self, *args, **kwds):
+        # FIXME TODO type annotations
         if len(args) > 1:
             raise TypeError('expected at most 1 arguments, got %d' % len(args))
 

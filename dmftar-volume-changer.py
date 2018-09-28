@@ -19,18 +19,25 @@
 import os
 import sys
 
+try:
+    from typing import Optional # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
 from dmftar.batch import Batch
 from dmftar.config import Config
 from dmftar.tar_env import TarEnv
+# used for typing:
+from dmftar.volume import Volume
 
 import dmftar.stdio
 dmftar.stdio.PROG = 'dmftar-volume-changer'
 
 
 def tell_tar(tar_fd, vol):
-    # type: (int, dmftar.Volume) -> bool
+    # type: (int, Optional[Volume]) -> bool
     '''tell tar name of next volume
     Returns True on success
     '''
@@ -92,6 +99,7 @@ def change_volume():
         vol = arch.volume_bynumber(env.tar_volume - 1)
         if vol is None:
             fatal('invalid volume seq number: %d' % (env.tar_volume - 1))
+        assert vol is not None  # this helps mypy
 
         # dmget the next-next batch of files
         # DMF is running ahead of tar
@@ -149,6 +157,7 @@ def change_volume():
 
     # tell 'tar' name of next volume
     vol = arch.volume_bynumber(env.tar_volume)
+    assert vol is None or isinstance(vol, Volume)
     if not tell_tar(env.tar_fd, vol):
         return False
 

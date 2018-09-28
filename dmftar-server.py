@@ -28,6 +28,12 @@ import signal
 import stat
 import re
 
+# TODO FIXME fix all type annotations
+try:
+    from typing import Callable, Any    # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar import stdio, lib
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
@@ -53,7 +59,7 @@ class ServerCommand(object):
     '''defines server command'''
 
     def __init__(self, cmd, func, help_text):
-        # type: (str, Callable[[*str], bool], str) -> None
+        # type: (str, Callable[[Any], bool], str) -> None
         '''initialize instance'''
 
         self.cmd = cmd      # .cmd is unused, actually

@@ -11,8 +11,15 @@
 import sys
 import subprocess
 
+try:
+    from typing import List, Optional   # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import stdout, debug, error, warning
 from dmftar.lib import make_cmd_arr
+# only used for typing:
+from dmftar.archive import Archive  # pylint: disable=I0011,W0611
 
 CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
                    '-M -F $VOLUME_CHANGER $FORCE_LOCAL $FROM_FILE '
@@ -20,6 +27,7 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
 
 
 def extract(arch, patterns=None):
+    # type: (Archive, Optional[List[str]]) -> bool
     '''extract an archive
     patterns can be a list of globbing patterns to extract
     Returns True on success, False on error
@@ -33,6 +41,7 @@ def extract(arch, patterns=None):
 
     # start by bringing volume online
     vol = arch.volume_bynumber(1)
+    assert vol is not None
     vol.dmget()
 
     # stage the first volume
@@ -86,6 +95,7 @@ def extract(arch, patterns=None):
 
     # cleanup cache of final volume
     vol = arch.volume_bynumber(arch.num_volumes)
+    assert vol is not None
     vol.cleanup_cache()
     vol.cleanup_cachedir()
 
