@@ -68,7 +68,6 @@ class DirEntry(IndexEntry):
     '''represents a single entry in a dmftar index'''
 
     def __init__(self, index_number, offset):
-        # FIXME TODO fix all the type annotations
         # type: (int, int) -> None
         '''initialize'''
 
@@ -163,7 +162,10 @@ class Completer(object):
             debug('text:[%s]  path:[%s]  name:[%s]' % (text, path, name))
 
             d = resolv_path(self.archive, path)
-            # FIXME error d is None
+            if d is None:
+                # error resolving this path; no matches
+                return None
+
             dirlist = listdir_archive(self.archive, d)
             self.filelist = [x.name for x in dirlist]
 
@@ -396,8 +398,12 @@ def listdir_archive(archive, entry):
                         # skip it
                         continue
 
-                    # FIXME what if ValueError?
-                    _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+                    try:
+                        _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+                    except ValueError as err:
+                        error('index #%d: %s' % (volume_number, err))
+                        # break out loop and continue with next volume
+                        break
 
                     # count slashes + 1 because root has a leading slash
                     dirlevel = fname.count('/') + 1
@@ -508,8 +514,12 @@ def find_dentry(archive, parent, name):
                         # skip it
                         continue
 
-                    # FIXME what if ValueError?
-                    _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+                    try:
+                        _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+                    except ValueError as err:
+                        error('index #%d: %s' % (volume_number, err))
+                        # break out loop and continue with next volume
+                        break
 
                     dirlevel = fname.count('/')
                     if dirlevel > level:
@@ -837,10 +847,7 @@ def cmd_ls(archive, argv):
             if len(args) > 1:
                 out('%s:' % entry.fullpath)
 
-            # FIXME listdir_content() does not return a value
-            if not listdir_content(archive, entry, options):
-                errs += 1
-
+            listdir_content(archive, entry, options)
             n += 1
             if n < num_dirs:
                 out('')
@@ -1182,8 +1189,7 @@ def cmd_show(argv):
 
     if args:
         out('usage: show [-h]')
-        # FIXME no return value expected
-        return True
+        return
 
     dirlist = EXTRACT.keys()
     if not dirlist:
