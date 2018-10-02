@@ -19,8 +19,8 @@ except ImportError:
 from dmftar.stdio import stdout, debug, error, warning
 from dmftar.lib import make_cmd_arr
 
-# try it
-import dmftar.archive
+# only used for typing:
+import dmftar.archive   # pylint: disable=I0011,W0611
 
 CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
                    '-M -F $VOLUME_CHANGER $FORCE_LOCAL $FROM_FILE '
@@ -28,7 +28,7 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
 
 
 def extract(arch, patterns=None):
-    # type: ('dmftar.archive.Archive', Optional[List[str]]) -> bool
+    # type: (dmftar.archive.Archive, Optional[List[str]]) -> bool
     '''extract an archive
     patterns can be a list of globbing patterns to extract
     Returns True on success, False on error

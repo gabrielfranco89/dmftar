@@ -20,8 +20,8 @@ from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.filesystem import dmf_capable
 from dmftar import lib
 
-# try it
-import dmftar.config
+# only used for typing:
+import dmftar.config        # pylint: disable=I0011,W0611
 
 
 class Batch(object):
@@ -31,7 +31,7 @@ class Batch(object):
     TAR_HEADER_SIZE = 512
 
     def __init__(self, path, conf):
-        # type: (str, 'dmftar.config.Config') -> None
+        # type: (str, dmftar.config.Config) -> None
         '''initialise instance'''
 
         self.path = path
