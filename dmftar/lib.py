@@ -9,6 +9,11 @@ import os
 import sys
 import re
 
+try:
+    from typing import Iterator, Dict, List, Optional   # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import error
 
 # matches "${cmd}" syntax
@@ -45,10 +50,10 @@ def make_cmd_arr(cmd, symbols):
     Returns the array
     '''
 
-    # subst symbol in command line
-    # it's done this way to prevent probs with spaces in filenames
+    # subst symbols in command line
     cmd_arr = []
     for part in cmd.split():
+        # FIXME I think this should be recoded: if part in symbols and symbols[part] ?
         for symbol in symbols:
             if symbol in part:
                 assert symbols[symbol] is not None
@@ -89,7 +94,7 @@ def mkdir_p(dirname, mode=0750):
 
 
 def search_path(cmd):
-    # type: (str) -> str
+    # type: (str) -> Optional[str]
     '''search the PATH for the location of cmd
     Returns fullpath, or None when not found
     '''

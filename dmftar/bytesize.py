@@ -40,6 +40,7 @@ SUFFIX_LIST = ('B', 'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y')
 
 
 def parse(size):
+    # type: (str) -> int
     '''parse 'size' string like '128MB'
     Return integer value
     raises ValueError on invalid value
@@ -81,6 +82,7 @@ def parse(size):
 
 
 def sprint(num, metric=SUFFIX_SI, precision=0):
+    # type: (float, int, int) -> str
     '''format a number as '1.26 MiB'
     Returns string value
     '''

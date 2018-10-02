@@ -14,8 +14,12 @@ import subprocess
 from dmftar.stdio import stdout, error, debug
 from dmftar.tar_env import TarEnv
 
+# only used for typing:
+import dmftar.archive   # pylint: disable=I0011,W0611
+
 
 def verify(arch):
+    # type: (dmftar.archive.Archive) -> bool
     '''verify checksum of all volumes in archive
     Returns True on success, False on error
     '''
@@ -28,6 +32,7 @@ def verify(arch):
 
     # bring first volume online
     vol = arch.volume_bynumber(1)
+    assert vol is not None
     vol.dmget()
     if not vol.stage(missing_checksum_is_error=True):
         return False
@@ -64,6 +69,7 @@ def verify(arch):
 
     # cleanup cache of final volume
     vol = arch.volume_bynumber(arch.num_volumes)
+    assert vol is not None
     vol.cleanup_cache()
     vol.cleanup_cachedir()
 

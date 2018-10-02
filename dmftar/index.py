@@ -14,8 +14,16 @@ import subprocess
 import stat
 import time
 
+try:
+    from typing import Dict, Tuple, Optional    # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import stdout, warning, error, fatal, debug
 from dmftar import lib, remote
+
+# only used for typing:
+import dmftar.archive   # pylint: disable=I0011,W0611
 
 # constant lookup maps for parsing permission bit strings
 MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
@@ -33,8 +41,8 @@ MODE_MAP_GROUP = {'-': 0, 'r': 040, 'w': 020, 'x': 010,
 MODE_MAP_OTHER = {'-': 0, 'r': 4, 'w': 2, 'x': 1,
                   't': 1 | stat.S_ISVTX, 'T': stat.S_ISVTX}
 
-# cache maps file mode -> permission bits string
-MODE_CACHE = {}
+# cache maps permission bits string -> mode
+MODE_CACHE = {} # type: Dict[str, int]
 
 
 class IndexEntry(object):
@@ -50,19 +58,20 @@ class IndexEntry(object):
         self.owner = 'root'
         self.group = 'wheel'
         self.size = 0
-        # mtime is a time_struct tuple
-        self.mtime = None
+        # mtime is a struct_time tuple
+        self.mtime = time.gmtime(0)
 
         # all paths and names appear escaped in the index files
         # call parse(init_unescape=True) to unescape them
         self.path = 'path/name'
-        self.linkdest = None    # only for symlinks, hardlinks
+        # linkdest is set only for symlinks, hardlinks
+        self.linkdest = None    # type: Optional[str]
         # redundant info, but nice to have
         self.name = 'name'
 
         # numeric mode and filetype
-        # these are only defined after parse(init_mode=True)
-        self.imode = self.ifmt = None
+        # these are only valid after parse(init_mode=True)
+        self.imode = self.ifmt = 0
 
     def isdir(self):
         # type: () -> bool
@@ -135,7 +144,7 @@ class IndexEntry(object):
 
     @staticmethod
     def split_line(line):
-        # type: (str) -> Tuple[str, str, str, str, str, str, str]
+        # type: (str) -> Tuple[str, str, str, str, str, str, Optional[str]]
         '''splits an index line into fields (all string values)
         Returns tuple: mode, owner, group, size, mtime, path, linkdest
         Raises ValueError on error
@@ -241,7 +250,7 @@ class IndexEntry(object):
 
 
 def create(arch, volnum):
-    # type: (dmftar.Archive, int) -> bool
+    # type: (dmftar.archive.Archive, int) -> bool
     '''create index for volume
     Returns True on success, False on error
     '''
@@ -291,7 +300,7 @@ def create(arch, volnum):
 
 
 def do_list(arch):
-    # type: (dmftar.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> bool
     '''display archive contents
     This displays all index files
     '''
@@ -305,6 +314,7 @@ def do_list(arch):
     if arch.remote is None:
         # dmget first volume.idx
         vol = arch.volume_bynumber(1)
+        assert vol is not None
         if not vol.dmget_idx():
             return False
 
@@ -332,8 +342,9 @@ def do_list(arch):
             if not ret:
                 return False
 
-            sys.stdout.write(output)
-            sys.stdout.flush()
+            if output is not None:
+                sys.stdout.write(output)
+                sys.stdout.flush()
 
         volnum += 1
 
@@ -357,7 +368,7 @@ def unescape(filename):
     '''
 
     if '\\' in filename:
-        return filename.decode('string_escape')
+        return filename.decode('string_escape') # type: ignore
 
     return filename
 

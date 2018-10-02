@@ -10,27 +10,38 @@ staged online with dmget
 import sys
 import subprocess
 
+try:
+    from typing import List, Union  # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import debug, error
 from dmftar.filesystem import dmf_capable
 from dmftar import bytesize
+
+# mypy will work when you uncomment this,
+# but it's a circular dependency that breaks the main program
+##import dmftar.archive
+##import dmftar.volume
+##import dmftar.remotevolume
 
 
 class VolBatch(object):
     '''represents a batch of volumes'''
 
     def __init__(self, arch):
-        # type: (dmftar.Archive) -> None
+        # type: ('dmftar.archive.Archive') -> None
         '''initialize instance'''
 
         self.archive = arch
         self.config = arch.config
-        self.volume_list = []
+        self.volume_list = []   # type: List[Union['dmftar.volume.Volume', 'dmftar.remotevolume.RemoteVolume']]
 
     def make_list(self, start_number):
         # type: (int) -> None
         '''make list of volumes to get'''
 
-        self.volume_list = []
+        self.volume_list = []   # type: List[Union['dmftar.volume.Volume', 'dmftar.remotevolume.RemoteVolume']]
 
         # only get volumes for which no dmget has been issued yet
         if start_number < self.config.volbatch_start:
@@ -87,7 +98,7 @@ class VolBatch(object):
         # make list of null-terminated filenames
         # bring online both volume + index files
         # checksum files are too small to be migrated
-        arr = []
+        arr = []    # type: List[str]
         for vol in self.volume_list:
             arr.append(str(vol) + '.idx')
             if not index_only:

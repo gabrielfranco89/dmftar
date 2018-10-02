@@ -9,22 +9,29 @@ import os
 import stat
 import subprocess
 
+try:
+    from typing import Optional # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar.stdio import stdout, warning, error, debug
 from dmftar.checksum import Checksum
 from dmftar.filesystem import dmf_capable
 from dmftar.volbatch import VolBatch
 
 import dmftar.index
+# only used for typing:
+import dmftar.archive   # pylint: disable=I0011,W0611
 
 
 class Volume(object):
     '''represents a single volume in an archive'''
 
-    def __init__(self, archive):
-        # type: (dmftar.Archive) -> None
+    def __init__(self, arch):
+        # type: (dmftar.archive.Archive) -> None
         '''initialise instance'''
 
-        self.archive = archive
+        self.archive = arch
         self.number = 1
 
     def __str__(self):
@@ -118,7 +125,7 @@ class Volume(object):
         return self._dmputget(self.archive.config.cmd_dmput)
 
     def _dmputget(self, cmd_putget):
-        # type: (str) -> bool
+        # type: (Optional[str]) -> bool
         '''dmput or dmget a volume + index file
         Returns True on success
         '''

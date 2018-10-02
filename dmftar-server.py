@@ -28,6 +28,11 @@ import signal
 import stat
 import re
 
+try:
+    from typing import Dict, Tuple, Optional, Callable, Any # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
 from dmftar import stdio, lib
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.archive import Archive
@@ -45,15 +50,15 @@ MAX_LINE = 32 * 1024
 # recognize a volume file
 REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-CMD_TABLE = None
-CMD_LIST = None
+CMD_TABLE = {}  # type: Dict[str, ServerCommand]
+CMD_LIST = ()   # type: Tuple[str, ...]
 
 
 class ServerCommand(object):
     '''defines server command'''
 
     def __init__(self, cmd, func, help_text):
-        # type: (str, Callable[[*str], bool], str) -> None
+        # type: (str, Callable[[Any], bool], str) -> None
         '''initialize instance'''
 
         self.cmd = cmd      # .cmd is unused, actually
@@ -75,13 +80,14 @@ class ServerCommand(object):
         return self.func(*args)
 
 
+
 def init_cmd_table():
     # type: () -> None
     '''initialize CMD_TABLE'''
 
     global CMD_TABLE, CMD_LIST
 
-    # PEP-8 sucks balls for this kind of tables
+    # PEP-8 is not nice for this kind of tables
     t = {'help':
          ServerCommand('help', cmd_help,
                        'help               Display this information'),
@@ -174,7 +180,7 @@ def server():
             line = sys.stdin.readline(MAX_LINE)
         except IOError:
             error('timed out')
-            line = None
+            line = ''
             err_status = False
         else:
             # turn off timeout
@@ -206,7 +212,7 @@ def server():
             # argument (if any) is URI quoted
             arg = urllib.unquote(arr[1])
         else:
-            arg = None
+            arg = ''
 
         # if command is known, invoke it
         if cmd in CMD_TABLE:
@@ -636,7 +642,7 @@ def sane_path(path):
 
 
 def archive_path_for_volume(volume):
-    # type: (str) -> str
+    # type: (str) -> Optional[str]
     '''Returns archive path for a full volume filename
     or None on error
     '''
@@ -664,7 +670,7 @@ def archive_path_for_volume(volume):
 
 
 def archive_path_for_volume_dir(volume_dir):
-    # type: (str) -> str
+    # type: (str) -> Optional[str]
     '''Returns archive path for a volume directory
     or None on error
     '''
@@ -734,6 +740,7 @@ def volume_number(volume):
     m = re.search(REGEX_VOLUME, volume)
     if not m:
         fatal('invalid volume name: %s' % volume)
+    assert m is not None    # this helps mypy
 
     num_str = m.groups()[1]
     if num_str is None:
