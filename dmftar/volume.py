@@ -20,13 +20,15 @@ from dmftar.filesystem import dmf_capable
 from dmftar.volbatch import VolBatch
 
 import dmftar.index
+# only used for typing:
+import dmftar.archive   # pylint: disable=I0011,W0611
 
 
 class Volume(object):
     '''represents a single volume in an archive'''
 
     def __init__(self, arch):
-        # type: ('dmftar.archive.Archive') -> None
+        # type: (dmftar.archive.Archive) -> None
         '''initialise instance'''
 
         self.archive = arch
