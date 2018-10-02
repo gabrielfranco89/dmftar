@@ -13,12 +13,13 @@ import subprocess
 
 from dmftar.stdio import stdout, error, debug
 from dmftar.tar_env import TarEnv
-# only used for typing:
-from dmftar.archive import Archive  # pylint: disable=I0011,W0611
+
+# try it
+import dmftar.archive
 
 
 def verify(arch):
-    # type: (Archive) -> bool
+    # type: ('dmftar.archive.Archive') -> bool
     '''verify checksum of all volumes in archive
     Returns True on success, False on error
     '''

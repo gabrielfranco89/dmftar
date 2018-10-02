@@ -11,8 +11,9 @@ from dmftar.stdio import error, warning, debug
 from dmftar.volume import Volume
 from dmftar import remote
 from dmftar.volbatch import VolBatch
-# only used for typing:
-from dmftar import archive  # pylint: disable=I0011,W0611
+
+# try it
+import dmftar.archive
 
 
 class RemoteVolume(Volume):
@@ -22,7 +23,7 @@ class RemoteVolume(Volume):
     '''
 
     def __init__(self, arch):
-        # type: (archive.Archive) -> None
+        # type: ('dmftar.archive.Archive') -> None
         '''initialise instance'''
 
         super(RemoteVolume, self).__init__(arch)

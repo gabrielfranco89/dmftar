@@ -19,8 +19,9 @@ except ImportError:
 from dmftar.stdio import stdout, error, fatal, debug
 from dmftar.filesystem import dmf_capable
 from dmftar import lib
-# only used for typing:
-from dmftar import config   # pylint: disable=I0011,W0611
+
+# try it
+import dmftar.config
 
 
 class Batch(object):
@@ -30,7 +31,7 @@ class Batch(object):
     TAR_HEADER_SIZE = 512
 
     def __init__(self, path, conf):
-        # type: (str, config.Config) -> None
+        # type: (str, 'dmftar.config.Config') -> None
         '''initialise instance'''
 
         self.path = path

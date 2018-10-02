@@ -13,12 +13,13 @@ import subprocess
 
 from dmftar.stdio import stdout, error, debug
 from dmftar.tar_env import TarEnv
-# only used for typing:
-from dmftar.archive import Archive  # pylint: disable=I0011,W0611
+
+# try it
+import dmftar.archive
 
 
 def download(arch):
-    # type: (Archive) -> bool
+    # type: ('dmftar.archive.Archive') -> bool
     '''download archive to local disk
     Returns True on success, False on error
     '''

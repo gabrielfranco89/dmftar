@@ -21,8 +21,9 @@ except ImportError:
 
 from dmftar.stdio import stdout, warning, error, fatal, debug
 from dmftar import lib, remote
-# only used for typing:
-from dmftar import archive  # pylint: disable=I0011,W0611
+
+# try it
+import dmftar.archive
 
 # constant lookup maps for parsing permission bit strings
 MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
@@ -249,7 +250,7 @@ class IndexEntry(object):
 
 
 def create(arch, volnum):
-    # type: (archive.Archive, int) -> bool
+    # type: ('dmftar.archive.Archive', int) -> bool
     '''create index for volume
     Returns True on success, False on error
     '''
@@ -299,7 +300,7 @@ def create(arch, volnum):
 
 
 def do_list(arch):
-    # type: (archive.Archive) -> bool
+    # type: ('dmftar.archive.Archive') -> bool
     '''display archive contents
     This displays all index files
     '''

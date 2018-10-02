@@ -29,6 +29,7 @@ except ImportError:
 
 from UserDict import DictMixin
 
+
 class OrderedDict(dict, DictMixin):     # type: ignore # mypy issue with built-in types
     '''order-preserving dictionary'''
 

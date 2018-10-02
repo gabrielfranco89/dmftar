@@ -17,8 +17,6 @@ from dmftar.stdio import error, fatal, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
 from dmftar import lib, remote
-# only used for typing:
-from dmftar import config, tar_env  # pylint: disable=I0011,W0611
 
 import dmftar.create
 import dmftar.index
@@ -36,7 +34,7 @@ class Archive(object):
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
     def __init__(self, conf, archive_dir=None):
-        # type: (config.Config, str) -> None
+        # type: ('dmftar.config.Config', Optional[str]) -> None
         '''initialise instance'''
 
         self.config = conf
@@ -65,7 +63,7 @@ class Archive(object):
         return self.path
 
     def init_from_env(self, env):
-        # type: (tar_env.TarEnv) -> None
+        # type: ('dmftar.tar_env.TarEnv') -> None
         '''initialize from a TarEnv object'''
 
         # Note: does not set self.config;

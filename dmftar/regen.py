@@ -13,12 +13,13 @@ import subprocess
 
 from dmftar.stdio import stdout, error, debug
 from dmftar.tar_env import TarEnv
-# only used for typing:
-from dmftar.archive import Archive  # pylint: disable=I0011,W0611
+
+# try it
+import dmftar.archive
 
 
 def regenerate(arch):
-    # type: (Archive) -> bool
+    # type: ('dmftar.archive.Archive') -> bool
     '''recreate index + checksum files
     Returns True on success
     '''

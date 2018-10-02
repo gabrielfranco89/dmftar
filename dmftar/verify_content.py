@@ -19,8 +19,9 @@ except ImportError:
 
 from dmftar.stdio import error, warning, stdout, debug
 from dmftar.index import IndexEntry
-# only used for typing:
-from dmftar.archive import Archive  # pylint: disable=I0011,W0611
+
+# try it
+import dmftar.archive
 
 # caches for uid/gid -> owner/group
 UID_CACHE = {}  # type: Dict[int, str]
@@ -28,7 +29,7 @@ GID_CACHE = {}  # type: Dict[int, str]
 
 
 def verify_content(arch):
-    # type: (Archive) -> bool
+    # type: ('dmftar.archive.Archive') -> bool
     '''checks the content of the archive against the filesystem
     directory content
     Returns True on success
