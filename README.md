@@ -2,7 +2,7 @@ dmftar
 ======
 
 This t00L is a wrapper around GNU tar and is DMF-aware.
-For large data sets, it handles multiple volumes.
+For large data sets it handles multiple volumes.
 
 
 Installation
