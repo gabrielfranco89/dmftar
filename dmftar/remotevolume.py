@@ -10,7 +10,6 @@ import os
 from dmftar.stdio import error, warning, debug
 from dmftar.volume import Volume
 from dmftar import remote
-from dmftar.volbatch import VolBatch
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -50,11 +49,12 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        # prefetch: dmget next bunch of volumes
-        if self.number + 1 <= self.archive.num_volumes:
-            batch_volumes = VolBatch(self.archive)
-            batch_volumes.make_list(self.number + 1)
-            batch_volumes.dmget()
+        # FIXME issue remote prestage of list of volumes
+#        # prefetch: dmget next bunch of volumes
+#        if self.number + 1 <= self.archive.num_volumes:
+#            batch_volumes = VolBatch(self.archive)
+#            batch_volumes.make_list(self.number + 1)
+#            batch_volumes.dmget()
 
         # copy file to here
         if not self.remote_copy_stage():

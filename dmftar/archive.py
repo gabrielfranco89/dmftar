@@ -6,6 +6,8 @@
 '''implements class Archive'''
 
 import os
+import sys
+import subprocess
 import re
 
 try:
@@ -16,7 +18,7 @@ except ImportError:
 from dmftar.stdio import error, fatal, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
-from dmftar import lib, remote
+from dmftar import lib, remote, filesystem, bytesize
 
 import dmftar.create
 import dmftar.index
@@ -343,5 +345,101 @@ class Archive(object):
                 del os.environ[var]
             except KeyError:
                 pass
+
+    def make_volume_batch(self, start_number):
+        # type: (int) -> List[Volume]
+        '''make list of volumes to get as a single batch of volumes'''
+
+        if self.remote is not None:
+            # will not do remote dmget;
+            # dmftar-server will do it "locally" for the remote server
+            return []
+
+        volume_list = []   # type: List[Volume]
+
+        # only get volumes for which no dmget has been issued yet
+        # volbatch_start is a var passed to volume-changer through
+        # a temp config file
+        if start_number < self.config.volbatch_start:
+            debug('volbatch: dmget already issued for volume #%d' %
+                  start_number)
+            return []
+
+        batch_size = 0
+
+        idx = start_number
+        while idx <= self.num_volumes:
+            vol = self.volume_bynumber(idx)
+            if vol is None:
+                break
+
+            size = vol.getsize()
+            if (batch_size > 0 and
+                    batch_size + size > self.config.volbatch_size):
+                break
+
+            batch_size += size
+            volume_list.append(vol)
+            idx += 1
+
+        debug('volbatch size == %s' % bytesize.sprint(batch_size))
+
+        if idx > self.config.volbatch_start:
+            # save the volume number where we left off
+            # the next batch starts at the next volume index
+            debug('next volbatch_start := %d' % idx)
+            self.config.volbatch_start = idx
+            self.config.putenv()
+
+        return volume_list
+
+    def dmget_volume_batch(self, volume_list, index_only=False):
+        # type: (List['Volume'], Optional[bool]) -> None
+        '''issue dmget to bring list of volumes online'''
+
+        # Note: we only do dmget here
+        # checksum verification is handled elsewhere
+
+        if not volume_list:
+            debug('volume list is empty')
+            return
+
+        if self.config.pipe_cmd_dmget_batch is None:
+            debug('config.pipe_cmd_dmget_batch is None')
+            return
+
+        filename = str(volume_list[0])
+        if not filesystem.dmf_capable(filename):
+            debug('not a (r)DMF capable filesystem')
+            return
+
+        # make list of null-terminated filenames
+        # bring online both volume + index files
+        # checksum files are too small to be migrated
+        arr = []    # type: List[str]
+        for vol in volume_list:
+            if vol is None:
+                # how did this happen (defensive programming)
+                continue
+
+            arr.append(str(vol) + '.idx')
+            if not index_only:
+                arr.append(str(vol))
+        input_str = '\0'.join(arr) + '\0'
+
+        cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
+        debug('volbatch: running ' + ' '.join(cmd_xargs))
+        sys.stdout.flush()
+        try:
+            proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
+                                    stdin=subprocess.PIPE)
+        except OSError as err:
+            error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
+            return
+
+        # any output from dmget will appear on stdout/stderr
+        # because we didn't redirect those
+        proc.communicate(input_str)
+        proc.wait()
 
 # EOB
