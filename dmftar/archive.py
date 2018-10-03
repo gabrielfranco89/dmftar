@@ -361,8 +361,7 @@ class Archive(object):
         # volbatch_start is a var passed to volume-changer through
         # a temp config file
         if start_number < self.config.volbatch_start:
-            debug('volbatch: dmget already issued for volume #%d' %
-                  start_number)
+            debug('dmget already issued for volume #%d' % start_number)
             return []
 
         batch_size = 0
@@ -382,7 +381,7 @@ class Archive(object):
             volume_list.append(vol)
             idx += 1
 
-        debug('volbatch size == %s' % bytesize.sprint(batch_size))
+        debug('batch_size == %s' % bytesize.sprint(batch_size))
 
         if idx > self.config.volbatch_start:
             # save the volume number where we left off
@@ -428,7 +427,7 @@ class Archive(object):
         input_str = '\0'.join(arr) + '\0'
 
         cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
-        debug('volbatch: running ' + ' '.join(cmd_xargs))
+        debug('running ' + ' '.join(cmd_xargs))
         sys.stdout.flush()
         try:
             proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
