@@ -132,7 +132,7 @@ class Config(object):
                 self.pipe_cmd_dmget_batch = None
 
         # well ... these are not a truly config variables;
-        # just command-line options passed via Config object
+        # just command-line options and temp vars passed via Config object
         # I call them 'parameters';
         # they are not loaded in 'pure' mode, but they are
         # present in the temp file for passing them from the
