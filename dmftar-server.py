@@ -117,6 +117,9 @@ def init_cmd_table():
          'mkdir':
          ServerCommand('mkdir', cmd_mkdir,
                        'mkdir archive      Make archive directory'),
+         'prefetch':
+         ServerCommand('prefetch', cmd_prefetch,
+                       'prefetch num+archive   Pre-stage volumes'),
          'dmget':
          ServerCommand('dmget', cmd_dmget,
                        'dmget volume.tar   Request get volume from tape'),
@@ -409,6 +412,47 @@ def cmd_quit(_arg):
     '''exit program'''
 
     sys.exit(0)
+
+
+def cmd_prefetch(num_plus_archive):
+    '''pre-stage volumes, starting at volume number
+    Argument is encoded as:
+
+      start_number "+" archive_directory
+    '''
+
+    try:
+        s_num, archive = num_plus_archive.split('+', 1)
+        start_number = int(s_num)
+        if start_number <= 0:
+            raise ValueError
+    except ValueError:
+        error('%s: invalid argument' % num_plus_archive)
+        return False
+
+    if not sane_path(archive):
+        return False
+
+    if not os.path.isdir(archive):
+        error('%s: no such directory' % archive)
+        return False
+
+    if not os.path.isdir(os.path.join(archive, '0000')):
+        error('%s: not an archive directory' % archive)
+        return False
+
+    # make archive object
+    conf = Config()
+    arch = Archive(conf, archive)
+    if not arch.count_volumes(True):
+        return False
+
+    if start_number > archive.num_volumes:
+        return True
+
+    volume_batch = arch.make_volume_batch(start_number)
+    arch.dmget_volume_batch(volume_batch)
+    return True
 
 
 def cmd_dmget(volume):

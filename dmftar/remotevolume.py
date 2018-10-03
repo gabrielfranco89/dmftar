@@ -49,12 +49,8 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        # FIXME issue remote prestage of list of volumes
-#        # prefetch: dmget next bunch of volumes
-#        if self.number + 1 <= self.archive.num_volumes:
-#            batch_volumes = VolBatch(self.archive)
-#            batch_volumes.make_list(self.number + 1)
-#            batch_volumes.dmget()
+        # issue remote pre-stage of list of volumes
+        self.prefetch()
 
         # copy file to here
         if not self.remote_copy_stage():
@@ -123,6 +119,20 @@ class RemoteVolume(Volume):
         # a remote index command. The server will prefetch any further
         # index files locally on the remote side
         return True
+
+    def prefetch(self):
+        # type: () -> None
+        '''issue remote prefetch to dmget next bunch of volumes'''
+
+        # Note: since we don't know what was pre-fetched before,
+        # this may create ("overlapping") duplicate requests
+        # it's not really a problem, but it does happen
+
+        # make argument string
+        num_plus_archivedir = ('%d' % self.number) + '+' + str(self.archive)
+        # return value is ignored (don't care)
+        _, _ = remote.command(self.archive.remote,
+                              'prefetch ' + num_plus_archivedir)
 
     def remote_copy_stage(self):
         # type: () -> bool
