@@ -124,12 +124,30 @@ class RemoteVolume(Volume):
         # type: () -> None
         '''issue remote prefetch to dmget next bunch of volumes'''
 
-        # Note: since we don't know what was pre-fetched before,
-        # this may create ("overlapping") duplicate requests
-        # it's not really a problem, but it does happen
+        # calc number of volumes to stage
+        try:
+            num = (self.archive.config.volbatch_size /
+                   self.archive.config.volume_size)
+        except ZeroDivisionError:
+            num = 10
+        if num < 1:
+            num = 1
+
+        if self.number > 1 and self.number % num != 0:
+            # only issue in multiples of 'num'
+            # do not issue intermediate gets
+            return
+
+        start_number = self.number
+        if start_number + num > self.archive.num_volumes:
+            num = self.archive.num_volumes - start_number
+            if num <= 0:
+                # more no volumes to get
+                return
 
         # make argument string
-        num_plus_archivedir = ('%d' % self.number) + '+' + str(self.archive)
+        num_plus_archivedir = '%d+%d+%s' % (start_number, num,
+                                            str(self.archive))
         # return value is ignored (don't care)
         _, _ = remote.command(self.archive.remote,
                               'prefetch ' + num_plus_archivedir)

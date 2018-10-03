@@ -119,7 +119,7 @@ def init_cmd_table():
                        'mkdir archive      Make archive directory'),
          'prefetch':
          ServerCommand('prefetch', cmd_prefetch,
-                       'prefetch num+archive   Pre-stage volumes'),
+                       'prefetch start+num+archive   Pre-stage volumes'),
          'dmget':
          ServerCommand('dmget', cmd_dmget,
                        'dmget volume.tar   Request get volume from tape'),
@@ -418,13 +418,16 @@ def cmd_prefetch(num_plus_archive):
     '''pre-stage volumes, starting at volume number
     Argument is encoded as:
 
-      start_number "+" archive_directory
+      start_number "+" num_volumes "+" archive_directory
     '''
 
     try:
-        s_num, archive = num_plus_archive.split('+', 1)
-        start_number = int(s_num)
-        if start_number <= 0:
+        s_start, s_num, archive = num_plus_archive.split('+', 1)
+        start_number = int(s_start)
+        if start_number < 1:
+            raise ValueError
+        num = int(s_num)
+        if num <= 0:
             raise ValueError
     except ValueError:
         error('%s: invalid argument' % num_plus_archive)
@@ -450,7 +453,13 @@ def cmd_prefetch(num_plus_archive):
     if start_number > archive.num_volumes:
         return True
 
-    volume_batch = arch.make_volume_batch(start_number)
+    if start_number + num >= archive.num_volumes:
+        num = archive.num_volumes - start_number
+        if num <= 0:
+            return True
+
+    volume_batch = [arch.volume_bynumber(x, local=True)
+                    for x in range(start_number, start_number + num + 1)]
     arch.dmget_volume_batch(volume_batch)
     return True
 
