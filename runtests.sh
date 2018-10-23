@@ -6,6 +6,10 @@
 #PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
 #export PATH
 
+# some terminal settings (like xterm-256color) will insert weird trash
+# in the output, causing tests to fail
+unset TERM
+
 LIBDIR=$(dirname $0)
 if [ -z "$LIBDIR" ]
 then
