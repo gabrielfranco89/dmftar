@@ -28,7 +28,20 @@ export DATASET
 
 # set the 'dmftar' command to run
 DMFTAR=${DMFTAR:-dmftar}
+DMFTAR="$DMFTAR --debug"	# turn on debugging
 export DMFTAR
+
+
+split_debug_output() {
+	# split output into ouput.debug and normal output
+	# $1 is filename
+	grep ^% "$1" >"${1}.debug"
+	grep -v ^% "$1" >"${1}.tmp"
+	mv "${1}.tmp" "$1"
+}
+# export this function to subshells
+export -f split_debug_output
+
 
 echo "---------------------------------------------------------------"
 echo " dmftar-testing"

@@ -3,12 +3,19 @@
 #	test_usage.sh
 #
 
-$DMFTAR >$OUTPUT
+# dmftar is run with --debug, but for this test we really don't want debug
+# because we test the behaviour when no options are given at all
+# so remove option --debug
+CMD_DMFTAR="${DMFTAR% --debug}"
+
+$CMD_DMFTAR >$OUTPUT
 if [ $? -ne 1 ]
 then
 	echo "fail: invalid exit status"
 	exit 1
 fi
+
+split_debug_output $OUTPUT
 
 LINES=`wc -l $OUTPUT |awk '{ print $1 }'`
 if [ $LINES -lt 3 ]

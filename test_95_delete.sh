@@ -12,6 +12,8 @@ fi
 $DMFTAR --delete-archive -f "${DATASET}.dmftar" >$OUTPUT 2>&1
 RET=$?
 
+split_debug_output $OUTPUT
+
 grep -q error $OUTPUT
 if [ $? -eq 0 ]
 then

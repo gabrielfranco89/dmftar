@@ -24,6 +24,8 @@ then
 	exit 1
 fi
 
+split_debug_output $OUTPUT
+
 grep -q error $OUTPUT
 if [ $? -ne 1 ]
 then

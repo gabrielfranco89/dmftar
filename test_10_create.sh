@@ -11,7 +11,6 @@ fi
 
 $DMFTAR -c -L 200M -f "${DATASET}.dmftar" "$DATASET" >$OUTPUT 2>&1
 RET=$?
-
 if [ $RET -ne 0 ]
 then
 	echo "fail: dmftar exited with exit value $RET"
@@ -29,6 +28,8 @@ then
 	echo "fail: no such directory: ${DATASET}.dmftar/0000"
 	exit 1
 fi
+
+split_debug_output $OUTPUT
 
 grep -q error $OUTPUT
 if [ $? -ne 1 ]
