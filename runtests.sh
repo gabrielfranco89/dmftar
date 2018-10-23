@@ -34,6 +34,7 @@ export DATASET
 # NOTE: $DMFTAR can not be a relative path like "../dmftar" ;
 # use a command that is on PATH or else an abspath
 # (Some tests do chdir and then the test breaks)
+# NOTE: if you change $DMFTAR, you must also set a matching PYTHONPATH
 DMFTAR=${DMFTAR:-dmftar}
 DMFTAR="$DMFTAR --debug"	# turn on debugging
 export DMFTAR
