@@ -33,7 +33,7 @@ def verify(arch):
     # bring first volume online
     vol = arch.volume_bynumber(1)
     assert vol is not None
-    vol.dmget()
+
     if not vol.stage(missing_checksum_is_error=True):
         return False
 

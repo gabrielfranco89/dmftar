@@ -29,7 +29,6 @@ except ImportError:
 from dmftar.stdio import error, debug
 from dmftar.index import IndexEntry, unescape
 from dmftar.lrucache import LRUCache
-from dmftar.volbatch import VolBatch
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -247,11 +246,15 @@ def open_archive(archive):
 
     global ROOT, CWD, DCACHE, FCACHE
 
+    # interactive mode works only locally anyway
+    assert archive.remote is None
+
     # issue dmget for all index files
-    idx_volbatch = VolBatch(archive)
-    while idx_volbatch.config.volbatch_start < archive.num_volumes:
-        idx_volbatch.make_list(idx_volbatch.config.volbatch_start)
-        idx_volbatch.dmget(index_only=True)
+    # make list of volumes to get index for
+    # (we ignore the type; a volume batch may be List[RemoteVolume] too)
+    idx_volbatch = [archive.volume_bynumber(x)
+                    for x in range(1, archive.num_volumes + 1)] # type: ignore
+    archive.dmget_volume_batch(idx_volbatch, index_only=True)   # type: ignore
 
     # the root dir must be present in the first volume
     vol = archive.volume_bynumber(1)

@@ -10,7 +10,6 @@ import os
 from dmftar.stdio import error, warning, debug
 from dmftar.volume import Volume
 from dmftar import remote
-from dmftar.volbatch import VolBatch
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -50,11 +49,8 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        # prefetch: dmget next bunch of volumes
-        if self.number + 1 <= self.archive.num_volumes:
-            batch_volumes = VolBatch(self.archive)
-            batch_volumes.make_list(self.number + 1)
-            batch_volumes.dmget()
+        # issue remote pre-stage of list of volumes
+        self.prefetch()
 
         # copy file to here
         if not self.remote_copy_stage():
@@ -123,6 +119,38 @@ class RemoteVolume(Volume):
         # a remote index command. The server will prefetch any further
         # index files locally on the remote side
         return True
+
+    def prefetch(self):
+        # type: () -> None
+        '''issue remote prefetch to dmget next bunch of volumes'''
+
+        # calc number of volumes to stage
+        try:
+            num = (self.archive.config.volbatch_size /
+                   self.archive.config.volume_size)
+        except ZeroDivisionError:
+            num = 10
+        if num < 1:
+            num = 1
+
+        if self.number > 1 and self.number % num != 0:
+            # only issue in multiples of 'num'
+            # do not issue intermediate gets
+            return
+
+        start_number = self.number
+        if start_number + num > self.archive.num_volumes:
+            num = self.archive.num_volumes - start_number
+            if num <= 0:
+                # more no volumes to get
+                return
+
+        # make argument string
+        num_plus_archivedir = '%d+%d+%s' % (start_number, num,
+                                            str(self.archive))
+        # return value is ignored (don't care)
+        _, _ = remote.command(self.archive.remote,
+                              'prefetch ' + num_plus_archivedir)
 
     def remote_copy_stage(self):
         # type: () -> bool

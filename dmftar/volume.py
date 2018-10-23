@@ -17,7 +17,6 @@ except ImportError:
 from dmftar.stdio import stdout, warning, error, debug
 from dmftar.checksum import Checksum
 from dmftar.filesystem import dmf_capable
-from dmftar.volbatch import VolBatch
 
 import dmftar.index
 # only used for typing:
@@ -79,10 +78,7 @@ class Volume(object):
         '''
 
         # prefetch: dmget next bunch of volumes
-        if self.number + 1 <= self.archive.num_volumes:
-            batch_volumes = VolBatch(self.archive)
-            batch_volumes.make_list(self.number + 1)
-            batch_volumes.dmget()
+        self.prefetch()
 
         if not self.verify_chksum(missing_checksum_is_error):
             return False
@@ -208,6 +204,14 @@ class Volume(object):
             return False
 
         return True
+
+    def prefetch(self):
+        # type: () -> None
+        '''issue dmget to fetch bunch of volumes'''
+
+        if self.number <= self.archive.num_volumes:
+            volume_batch = self.archive.make_volume_batch(self.number)
+            self.archive.dmget_volume_batch(volume_batch)
 
     def cleanup_cache(self):
         # type: () -> None
