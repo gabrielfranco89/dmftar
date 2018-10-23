@@ -17,9 +17,13 @@ test_content() {
 	# list what is in the tar volume and see if it's in the directory
 	# we check file name and size
 
+	local entry=0
+
 	tar tvf "$1" 2>/dev/null |awk '{ print $3 " " $NF }' |while read T_SIZE T_FILE
 	do
 #		echo "TD testing  $T_SIZE  $T_FILE"
+
+		entry=$((entry + 1))
 
 		if [ "${T_FILE: -1}" == "/" ]
 		then
@@ -38,6 +42,16 @@ test_content() {
 		then
 #			echo "TD end of volume reached"
 			continue
+		fi
+
+		if [ $entry -eq 1 ]
+		then
+#			echo "TD T_FILE == [$T_FILE]"
+			if [[ $T_FILE =~ .*/GNUFileParts\.[[:digit:]]+/.* ]]
+			then
+				echo "TD continued multi-volume file: $T_FILE"
+				continue
+			fi
 		fi
 
 		if [ ! -e "$T_FILE" ]
