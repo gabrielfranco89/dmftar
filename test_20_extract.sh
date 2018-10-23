@@ -9,6 +9,9 @@ then
 	echo "fail: failed to mkdir ${DATASET}.out"
 	exit 1
 fi
+
+# NOTE: because of this 'cd' here, $DMFTAR can not be a relative path
+# we wish to extract the .dmftar archive in this subdir
 cd "${DATASET}.out"
 if [ $? -ne 0 ]
 then

@@ -31,6 +31,9 @@ fi
 export DATASET
 
 # set the 'dmftar' command to run
+# NOTE: $DMFTAR can not be a relative path like "../dmftar" ;
+# use a command that is on PATH or else an abspath
+# (Some tests do chdir and then the test breaks)
 DMFTAR=${DMFTAR:-dmftar}
 DMFTAR="$DMFTAR --debug"	# turn on debugging
 export DMFTAR
