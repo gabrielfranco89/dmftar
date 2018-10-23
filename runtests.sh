@@ -72,16 +72,22 @@ do
 	OUTPUT="$TMPDIR/${fname}.out"
 	export OUTPUT
 
-	$test
-	if [ $? -eq 0 ]
+	if [ -x $test ]
 	then
-		# green
-		printf "\x1b[32;1m[$n] OK\x1b[0m      $testname\n"
-		passed=$(($passed + 1))
+		$test
+		if [ $? -eq 0 ]
+		then
+			# green
+			printf "\x1b[32;1m[$n] OK\x1b[0m      $testname\n"
+			passed=$(($passed + 1))
+		else
+			# red
+			printf "\x1b[31;1m[$n] FAIL\x1b[0m    $testname\n"
+			failed=$(($failed + 1))
+		fi
 	else
-		# red
-		printf "\x1b[31;1m[$n] FAIL\x1b[0m    $testname\n"
-		failed=$(($failed + 1))
+		# yellow
+		printf "\x1b[33;1m[$n] SKIP\x1b[0m    $testname\n"
 	fi
 	n=$((n + 1))
 done
