@@ -6,6 +6,8 @@
 # dmftar is run with --debug, but for this test we really don't want debug
 # because we test the behaviour when no options are given at all
 # so remove option --debug
+# NOTE: if the alternate $DMFTAR script passes any extra options, test_01_usage will always fail
+# (this is normal and expected)
 CMD_DMFTAR="${DMFTAR% --debug}"
 
 $CMD_DMFTAR >$OUTPUT
