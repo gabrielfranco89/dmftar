@@ -43,7 +43,6 @@ def extract(arch, patterns=None):
     # start by bringing volume online
     vol = arch.volume_bynumber(1)
     assert vol is not None
-    vol.dmget()
 
     # stage the first volume
     # this will automatically dmget volume #2

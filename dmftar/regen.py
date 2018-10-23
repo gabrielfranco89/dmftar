@@ -43,9 +43,8 @@ def regenerate(arch):
     vol = arch.volume_bynumber(1)
     assert vol is not None
     vol.unlock_directory()
-    vol.dmget()
 
-    # this will dmget the next volume
+    # this will dmget vol and the next volume
     if not vol.stage():
         return False
 

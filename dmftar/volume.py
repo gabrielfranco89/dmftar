@@ -207,10 +207,10 @@ class Volume(object):
 
     def prefetch(self):
         # type: () -> None
-        '''issue dmget to fetch next bunch of volumes'''
+        '''issue dmget to fetch bunch of volumes'''
 
-        if self.number + 1 <= self.archive.num_volumes:
-            volume_batch = self.archive.make_volume_batch(self.number + 1)
+        if self.number <= self.archive.num_volumes:
+            volume_batch = self.archive.make_volume_batch(self.number)
             self.archive.dmget_volume_batch(volume_batch)
 
     def cleanup_cache(self):

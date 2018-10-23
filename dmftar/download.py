@@ -37,7 +37,7 @@ def download(arch):
     # bring first volume online
     vol = arch.volume_bynumber(1)
     assert vol is not None
-    vol.dmget()
+
     if not vol.stage():
         return False
 
