@@ -3,8 +3,8 @@
 #	runtests.sh		WJ118
 #
 
-PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
-export PATH
+#PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
+#export PATH
 
 LIBDIR=`dirname $0`
 if [ -z "$LIBDIR" ]
