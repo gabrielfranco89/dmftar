@@ -15,8 +15,6 @@ then
 	exit 1
 fi
 
-split_debug_output $OUTPUT
-
 LINES=`wc -l $OUTPUT |awk '{ print $1 }'`
 if [ $LINES -lt 3 ]
 then
