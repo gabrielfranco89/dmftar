@@ -28,6 +28,43 @@ UID_CACHE = {}  # type: Dict[int, str]
 GID_CACHE = {}  # type: Dict[int, str]
 
 
+def is_gnu_fileparts(filename):
+    # type: (str) -> bool
+    '''Returns True if filename looks like a continued multi-volume file
+    with special subdir 'GNUFileParts.<pid number>'
+    '''
+
+    # the filename should not truly exist
+    try:
+        if os.path.exists(filename):
+            return False
+    except OSError as err:
+        debug('weird, caught OSError on %s: %s' % (filename, err.strerror))
+        return False
+
+    # get the subdir where the file is in
+    # note that the path + filename without the final subdir should exist,
+    # but we don't check that (because it's not important now)
+    path, _ = os.path.split(filename)
+    if not path:
+        return False
+
+    subdir = os.path.basename(path)
+    try:
+        part, s_num = subdir.split('.')
+        if part != 'GNUFileParts':
+            return False
+
+        num = int(s_num)
+        if num <= 0:
+            return False
+    except ValueError:
+        return False
+
+    # we saw 'GNUFileParts' and we saw dot number, so yes
+    return True
+
+
 def verify_content(arch):
     # type: (dmftar.archive.Archive) -> bool
     '''checks the content of the archive against the filesystem
@@ -51,7 +88,7 @@ def verify_content(arch):
     curr_set = set([])  # type: Set[IndexEntry]
     dirstack = [curr_set,]
     dirlevel = 1
-    first = True
+    first_volume = True
 
     volnum = 1
     while volnum <= arch.num_volumes:
@@ -70,8 +107,11 @@ def verify_content(arch):
                     if not line:
                         continue
 
-                    if line[0] == 'M':
-                        # multi-volume header line
+                    if not first_volume and lineno == 1 and line[0] == 'M':
+                        # continued multi-volume header line
+                        # the 'M------' volume header bits is now considered
+                        # to be old-style GNU tar header
+                        debug('continued old-style multi-volume header')
                         continue
 
                     entry = IndexEntry()
@@ -82,14 +122,22 @@ def verify_content(arch):
                         errs += 1
                         continue
 
-                    if first and entry.isdir():
-                        first = False
+                    if first_volume and lineno == 1 and entry.isdir():
+                        first_volume = False
                         # the toplevel is a special case;
                         # stop altogether if it doesn't exist
                         # in the filesystem
                         if not compare_entry(entry):
                             return False
 
+                        continue
+
+                    if (not first_volume and lineno == 1 and
+                            entry.isfile() and is_gnu_fileparts(entry.path)):
+                        # continued multi-volume (new style GNU tar header)
+                        # may have a continued file with a "virtual" subdir
+                        # named 'GNUFileParts.<pid>'
+                        debug('continued new-style multi-volume header')
                         continue
 
                     entry_level = len(entry.path.split(os.sep))

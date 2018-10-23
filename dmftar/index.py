@@ -79,6 +79,12 @@ class IndexEntry(object):
 
         return self.mode[0] == 'd'
 
+    def isfile(self):
+        # type: () -> bool
+        '''Returns True if this entry is a file'''
+
+        return self.mode[0] == '-'
+
     def islink(self):
         # type: () -> bool
         '''Returns True if this entry is a symbolic link'''
