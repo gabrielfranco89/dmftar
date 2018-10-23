@@ -6,7 +6,7 @@
 #PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
 #export PATH
 
-LIBDIR=`dirname $0`
+LIBDIR=$(dirname $0)
 if [ -z "$LIBDIR" ]
 then
 	LIBDIR="."
@@ -44,8 +44,8 @@ do
 	testname=$(basename $test)
 	printf "\x1b[33;1m[$n]\x1b[0m running $testname\n"
 
-	fname=`basename $test`
-	fname=`echo $fname |sed 's/\.sh$//'`
+	fname=$(basename $test)
+	fname=$(echo $fname |sed 's/\.sh$//')
 	OUTPUT="$TMPDIR/${fname}.out"
 	export OUTPUT
 
@@ -54,11 +54,11 @@ do
 	then
 		# green
 		printf "\x1b[32;1m[$n] OK\x1b[0m      $testname\n"
-		passed=`expr $passed + 1`
+		passed=$(($passed + 1))
 	else
 		# red
 		printf "\x1b[31;1m[$n] FAIL\x1b[0m    $testname\n"
-		failed=`expr $failed + 1`
+		failed=$(($failed + 1))
 	fi
 	n=$((n + 1))
 done
