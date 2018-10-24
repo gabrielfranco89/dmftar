@@ -47,6 +47,13 @@ def download(arch):
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
 
+        # unlock the cache dir
+        # Note: if we get an error in the process, then
+        # the dir will remain writeable
+        # This is acceptable considering that further action
+        # or cleaning up is required anyway
+        vol.unlock_cache()
+
         # put params in environment variables
         env.tar_subcommand = '--download'
         env.tar_archive = '%s' % vol

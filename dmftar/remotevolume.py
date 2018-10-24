@@ -341,4 +341,16 @@ class RemoteVolume(Volume):
         local_vol.number = self.number
         local_vol.lock_directory()
 
+    def unlock_cache(self):
+        # type: () -> None
+        '''unlock the volume cache dir'''
+
+        # unlocking a cache dir is the same as
+        # unlocking the local dir
+        # so create a local Volume object and
+        # call unlock_directory()
+        local_vol = Volume(self.archive)
+        local_vol.number = self.number
+        local_vol.unlock_directory()
+
 # EOB
