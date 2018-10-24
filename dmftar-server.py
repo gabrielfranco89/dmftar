@@ -450,11 +450,11 @@ def cmd_prefetch(num_plus_archive):
     if not arch.count_volumes(True):
         return False
 
-    if start_number > archive.num_volumes:
+    if start_number > arch.num_volumes:
         return True
 
-    if start_number + num >= archive.num_volumes:
-        num = archive.num_volumes - start_number
+    if start_number + num >= arch.num_volumes:
+        num = arch.num_volumes - start_number
         if num <= 0:
             return True
 
