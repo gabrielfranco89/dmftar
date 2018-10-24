@@ -147,7 +147,7 @@ def init_cmd_table():
 
     # only used to pretty-print help text
     CMD_LIST = ('help', 'list', 'list0', 'exists', 'count', 'index',
-                'chksum', 'size', 'mkdir', 'dmget', 'dmput',
+                'chksum', 'size', 'mkdir', 'prefetch', 'dmget', 'dmput',
                 'lock', 'unlock', 'delete-archive', 'version', 'quit')
 
     # if this assert fails, there probably is a command missing
