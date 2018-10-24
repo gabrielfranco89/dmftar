@@ -422,7 +422,7 @@ def cmd_prefetch(num_plus_archive):
     '''
 
     try:
-        s_start, s_num, archive = num_plus_archive.split('+', 1)
+        s_start, s_num, archive = num_plus_archive.split('+', 2)
         start_number = int(s_start)
         if start_number < 1:
             raise ValueError
