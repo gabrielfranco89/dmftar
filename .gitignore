@@ -1,6 +1,8 @@
 .swp
 .*.swp
 *.pyc
+.mypy_cache/
+.vscode/
 MANIFEST
 build
 dist
