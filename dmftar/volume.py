@@ -8,6 +8,7 @@
 import os
 import stat
 import subprocess
+import errno
 
 try:
     from typing import Optional # pylint: disable=I0011,W0611
@@ -50,10 +51,10 @@ class Volume(object):
         '''make directory where to put this volume'''
 
         dstdir = os.path.dirname(str(self))
-        if not os.path.exists(dstdir):
-            try:
-                os.makedirs(dstdir, 0750)
-            except OSError as err:
+        try:
+            os.makedirs(dstdir, 0750)
+        except OSError as err:
+            if err.errno != errno.EEXIST:
                 error('failed to create dir %s: %s' % (dstdir, err.strerror))
                 return False
 
@@ -478,6 +479,14 @@ class Volume(object):
     def lock_cache(self):
         # type: () -> None
         '''lock local cache dir'''
+
+        # This is a no-op for local volumes;
+        # it is only implemented for remote volumes
+        pass
+
+    def unlock_cache(self):
+        # type: () -> None
+        '''unlock local cache dir'''
 
         # This is a no-op for local volumes;
         # it is only implemented for remote volumes
