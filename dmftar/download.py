@@ -47,6 +47,8 @@ def download(arch):
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
 
+        assert vol is not None
+
         # unlock the cache dir
         # Note: if we get an error in the process, then
         # the dir will remain writeable
