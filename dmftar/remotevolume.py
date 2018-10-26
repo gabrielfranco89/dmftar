@@ -46,6 +46,16 @@ class RemoteVolume(Volume):
                                           arch.name)
             os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
 
+    def remote_filename(self):
+        # type: () -> str
+        '''Returns remote path+filename
+        (but without leading user@server part)
+        '''
+
+        # same as str(Volume), but use remote_filename() for clarity
+
+        return super(RemoteVolume, self).__str__()
+
     def cache_filename(self):
         # type: () -> str
         '''Returns path+filename of volume in local cache'''
@@ -61,7 +71,7 @@ class RemoteVolume(Volume):
 
     def mkdir(self):
         # type: () -> bool
-        '''make directory where to put this volume'''
+        '''make cache directory where to put this volume'''
 
         dstdir = os.path.dirname(self.cache_filename())
         try:
@@ -79,7 +89,8 @@ class RemoteVolume(Volume):
         or -1 on error
         '''
 
-        output, ok = remote.command(self.archive.remote, 'size %s' % self)
+        output, ok = remote.command(self.archive.remote, 'size %s' %
+                                    self.remote_filename())
         if not ok:
             return -1
 
@@ -139,7 +150,8 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmget
-        _, ret = remote.command(self.archive.remote, 'dmget %s' % self)
+        _, ret = remote.command(self.archive.remote, 'dmget %s' %
+                                self.remote_filename())
         if not ret:
             return False
 
@@ -153,7 +165,8 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmput
-        _, ret = remote.command(self.archive.remote, 'dmput %s' % self)
+        _, ret = remote.command(self.archive.remote, 'dmput %s' %
+                                self.remote_filename())
         return ret
 
     def dmget_idx(self):
@@ -163,7 +176,7 @@ class RemoteVolume(Volume):
         # this is a no-op for remote volumes
         # There is no purpose in issueing a remote dmget just before
         # a remote index command. The server will prefetch any further
-        # index files locally on the remote side
+        # index files 'locally' on the remote side
         return True
 
     def prefetch(self):
@@ -204,7 +217,7 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        filename = '%s' % self
+        filename = self.remote_filename()
         filelist = [filename, filename + '.idx']
         if self.archive.config.checksumming:
             filelist.append(filename + '.chksum')
@@ -233,7 +246,8 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        filename = '%s' % self
+        # FIXME what to do here; self.remote_filename() is really same thing as str(self)
+        filename = str(self)
         filelist = []
         if os.path.isfile(filename):
             filelist.append(filename)
@@ -251,8 +265,7 @@ class RemoteVolume(Volume):
 
         assert self.archive.remote is not None  # this helps mypy
 
-        # FIXME do something with cache here?
-        dstdir = self.make_destdir(local_mkdir=False)
+        dstdir = os.path.dirname(self.remote_filename())
         # remote mkdir -p
         # because the remote destination dir has to exist
         _, ret = remote.command(self.archive.remote, 'mkdir ' + dstdir)
