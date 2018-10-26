@@ -371,17 +371,32 @@ class RemoteVolume(Volume):
 
         if self.archive.config.keep_cache:
             debug('keep-cache, not removing %s' % self.cache_dir)
-            return
+            try:
+                debug('rename %s -> %s' % (self.cache_dir, self.archive.name))
+                os.rename(self.cache_dir, self.archive.name)
+            except OSError as err:
+                error('failed to move %s/ to %s/ : %s' %
+                      (self.cache_dir, self.archive.name, err.strerror))
+                return
 
-        # try cleanup directories;
-        # the cache_dir is "dmftar-cache.$pid/$archive_name"
-        debug('cleanup cache: rmdir %s' % self.cache_dir)
-        try:
-            os.rmdir(self.cache_dir)
-            os.rmdir(os.path.dirname(self.cache_dir))
-        except OSError as err:
-            # silently ignore if dir can't be removed
-            debug('failed to remove %s: %s' % (self.cache_dir, err.strerror))
+            # remove left-behind toplevel cachedir
+            cache_dir = os.path.dirname(self.cache_dir)
+            try:
+                debug('rmdir %s' % cache_dir)
+                os.rmdir(cache_dir)
+            except OSError as err:
+                warning('failed to cleanup %s/' % cache_dir)
+        else:
+            # try cleanup directories;
+            # the cache_dir is "dmftar-cache.$pid/$archive_name"
+            debug('cleanup cache: rmdir %s' % self.cache_dir)
+            try:
+                os.rmdir(self.cache_dir)
+                os.rmdir(os.path.dirname(self.cache_dir))
+            except OSError as err:
+                # silently ignore if dir can't be removed
+                debug('failed to remove %s: %s' %
+                      (self.cache_dir, err.strerror))
 
     def lock_directory(self):
         # type: () -> None
