@@ -13,8 +13,9 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import error, warning, debug
+from dmftar.stdio import stdout, error, warning, debug
 from dmftar.volume import Volume
+from dmftar.checksum import Checksum
 from dmftar import remote
 
 # only used for typing:
@@ -32,6 +33,45 @@ class RemoteVolume(Volume):
         '''initialise instance'''
 
         super(RemoteVolume, self).__init__(arch)
+
+        self.cached = False
+
+        # we use the environment because of volume-changer process
+        try:
+            self.cache_dir = os.environ['DMFTAR_CACHEDIR']
+        except KeyError:
+            assert arch.name is not None    # this helps mypy
+            # place cache under current dir
+            self.cache_dir = os.path.join('dmftar-cache.%u' % os.getpid(),
+                                          arch.name)
+            os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
+
+    def cache_filename(self):
+        # type: () -> str
+        '''Returns path+filename of volume in local cache'''
+
+        assert self.archive.name is not None    # this helps mypy
+
+        if self.number <= 1:
+            return os.path.join(self.cache_dir, '0000',
+                                self.archive.name + '.tar')
+
+        return os.path.join(self.cache_dir, '%04d' % (self.number / 1000),
+                            self.archive.name + '.tar-%d' % self.number)
+
+    def mkdir(self):
+        # type: () -> bool
+        '''make directory where to put this volume'''
+
+        dstdir = os.path.dirname(self.cache_filename())
+        try:
+            os.makedirs(dstdir, 0750)
+        except OSError as err:
+            if err.errno != errno.EEXIST:
+                error('failed to create dir %s: %s' % (dstdir, err.strerror))
+                return False
+
+        return True
 
     def getsize(self):
         # type: () -> int
@@ -61,8 +101,6 @@ class RemoteVolume(Volume):
         # copy file to here
         if not self.remote_copy_stage():
             return False
-
-        # FIXME TODO NOTE after the copy there now exists a local Volume with path dstdir
 
         if not self.verify_chksum(missing_checksum_is_error):
             return False
@@ -160,25 +198,6 @@ class RemoteVolume(Volume):
         _, _ = remote.command(self.archive.remote,
                               'prefetch ' + num_plus_archivedir)
 
-    def make_destdir(self, local_mkdir=True):
-        # type: (Optional[bool]) -> str
-        '''Returns relative path '<archive>/<voldir>' for self
-        If local_mkdir is True then create that directory
-        '''
-
-        volpath, _volname = os.path.split(str(self))
-        volume_subdir = os.path.basename(volpath)
-        archive_name = os.path.basename(str(self.archive))
-        dstdir = os.path.join(archive_name, volume_subdir)
-        if local_mkdir:
-            try:
-                os.makedirs(dstdir, 0750)
-            except OSError as err:
-                if err.errno != errno.EEXIST:
-                    error('failed to create dir %s: %s' %
-                          (dstdir, err.strerror))
-        return dstdir
-
     def remote_copy_stage(self):
         # type: () -> bool
         '''run remote-copy-cmd to copy remote files to here
@@ -190,14 +209,22 @@ class RemoteVolume(Volume):
         if self.archive.config.checksumming:
             filelist.append(filename + '.chksum')
 
+        dstdir = os.path.dirname(self.cache_filename())
+        try:
+            os.makedirs(dstdir, 0750)
+        except OSError as err:
+            if err.errno != errno.EEXIST:
+                error('failed to create dir %s: %s' % (dstdir, err.strerror))
+                return False
+
         assert self.archive.remote is not None  # this helps mypy
 
-        dstdir = self.make_destdir()
-        debug('dstdir == [%s]' % dstdir)
         if not remote.copy_stage(self.archive.remote, filelist, dstdir):
             # error message already printed
             return False
 
+        # this volume is now cached
+        self.cached = True
         return True
 
     def remote_copy_store(self):
@@ -224,6 +251,7 @@ class RemoteVolume(Volume):
 
         assert self.archive.remote is not None  # this helps mypy
 
+        # FIXME do something with cache here?
         dstdir = self.make_destdir(local_mkdir=False)
         # remote mkdir -p
         # because the remote destination dir has to exist
@@ -240,6 +268,44 @@ class RemoteVolume(Volume):
 
         # on success, cleanup local cache
         self.cleanup_cache()
+        return True
+
+    def verify_chksum(self, missing_is_error=False):
+        # type: (bool) -> bool
+        '''verify volume data against .chksum file
+        Returns True if OK, or False on error
+        '''
+
+        # can only work on cache
+        assert self.cached
+
+        if not self.archive.config.checksumming:
+            # skip checksumming because cmd-line option --no-chksum
+            return True
+
+        stdout('verifying checksum for volume #%d' % self.number)
+
+        # use the cached file
+        filename = self.cache_filename()
+
+        chksum1 = Checksum(filename)
+        if not chksum1.load():
+            if missing_is_error:
+                error('unable to verify checksum: %s' % filename)
+                return False
+            else:
+                warning('unable to verify checksum: %s' % filename)
+                return True
+
+        chksum2 = Checksum(filename, chksum1.algorithm)
+        if not chksum2.calc():
+            # error message already printed
+            return False
+
+        if chksum1 != chksum2:
+            error('checksum failure: %s' % filename)
+            return False
+
         return True
 
     def cleanup_cache(self):
