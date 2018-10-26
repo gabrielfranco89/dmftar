@@ -47,14 +47,7 @@ def download(arch):
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
 
-        assert vol is not None
-
-        # unlock the cache dir
-        # Note: if we get an error in the process, then
-        # the dir will remain writeable
-        # This is acceptable considering that further action
-        # or cleaning up is required anyway
-        vol.unlock_cache()
+        # FIXME why are running volume-changer anyway? now we have prefetch()
 
         # put params in environment variables
         env.tar_subcommand = '--download'
@@ -79,10 +72,6 @@ def download(arch):
         volnum += 1
 
     # after download, do not call cleanup_cache()
-    # but do lock the local cache dir
-    if vol is not None:
-        vol.lock_cache()
-
     return True
 
 # EOB
