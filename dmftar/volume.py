@@ -468,28 +468,4 @@ class Volume(object):
                 warning('failed to set write access on directory %s : '
                         '%s' % (path, err.strerror))
 
-    def lock_previous_cache(self):
-        # type: () -> None
-        '''lock previous local cache dir'''
-
-        # This is a no-op for local volumes;
-        # it is only implemented for remote volumes
-        pass
-
-    def lock_cache(self):
-        # type: () -> None
-        '''lock local cache dir'''
-
-        # This is a no-op for local volumes;
-        # it is only implemented for remote volumes
-        pass
-
-    def unlock_cache(self):
-        # type: () -> None
-        '''unlock local cache dir'''
-
-        # This is a no-op for local volumes;
-        # it is only implemented for remote volumes
-        pass
-
 # EOB

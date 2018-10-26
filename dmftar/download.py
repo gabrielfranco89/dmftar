@@ -32,7 +32,7 @@ def download(arch):
         return False
 
     vol = arch.volume_bynumber(1)
-    assert vol is not None
+    assert isinstance(vol, RemoteVolume)    # this helps mypy
     stdout('downloading %d volumes to %s' % (arch.num_volumes, vol.cache_dir))
 
     volnum = 1

@@ -312,11 +312,10 @@ class RemoteVolume(Volume):
         # type: () -> None
         '''delete local cache'''
 
-        filename = '%s' % self
+        filename = self.cache_filename()
 
         if self.archive.config.keep_cache:
             debug('keep-cache, not deleting %s' % filename)
-            self.lock_previous_cache()
             return
 
         debug('cleanup cache: deleting %s' % filename)
@@ -327,22 +326,20 @@ class RemoteVolume(Volume):
             pass
 
         filename_idx = filename + '.idx'
+        debug('cleanup cache: deleting %s' % filename_idx)
         try:
             os.unlink(filename_idx)
         except OSError:
             # silently ignore any errors
             pass
-        else:
-            debug('cleanup cache: deleting %s' % filename_idx)
 
         filename_chksum = filename + '.chksum'
+        debug('cleanup cache: deleting %s' % filename_chksum)
         try:
             os.unlink(filename_chksum)
         except OSError:
             # silently ignore any errors
             pass
-        else:
-            debug('cleanup cache: deleting %s' % filename_chksum)
 
         # try cleanup directory
         try:
@@ -357,24 +354,19 @@ class RemoteVolume(Volume):
         # type: () -> None
         '''remove top-level local cache dir'''
 
-        volume_dir = os.path.dirname(str(self))
-        toplevel = os.path.dirname(volume_dir)
-        if not toplevel or toplevel == '/':
-            return
-
         if self.archive.config.keep_cache:
-            debug('keep-cache, not removing %s' % toplevel)
-            self.lock_cache()
+            debug('keep-cache, not removing %s' % self.cache_dir)
             return
 
-        # try cleanup directory
+        # try cleanup directories;
+        # the cache_dir is "dmftar-cache.$pid/$archive_name"
+        debug('cleanup cache: rmdir %s' % self.cache_dir)
         try:
-            os.rmdir(toplevel)
-        except OSError:
-            # silently ignore if dir can't be removed now
-            pass
-        else:
-            debug('cleanup cache dir: rmdir %s' % toplevel)
+            os.rmdir(self.cache_dir)
+            os.rmdir(os.path.dirname(self.cache_dir))
+        except OSError as err:
+            # silently ignore if dir can't be removed
+            debug('failed to remove %s: %s' % (self.cache_dir, err.strerror))
 
     def lock_directory(self):
         # type: () -> None
@@ -406,41 +398,5 @@ class RemoteVolume(Volume):
         _, ok = remote.command(self.archive.remote, 'unlock %s' % path)
         if not ok:
             warning('failed to set write access on directory %s' % path)
-
-    def lock_previous_cache(self):
-        # type: () -> None
-        '''lock the previous volume cache dir'''
-
-        # locking a cache dir is the same as
-        # locking the local dir
-        # so create a local Volume object and
-        # call lock_previous_directory()
-        local_vol = Volume(self.archive)
-        local_vol.number = self.number
-        local_vol.lock_previous_directory()
-
-    def lock_cache(self):
-        # type: () -> None
-        '''lock the volume cache dir'''
-
-        # locking a cache dir is the same as
-        # locking the local dir
-        # so create a local Volume object and
-        # call lock_directory()
-        local_vol = Volume(self.archive)
-        local_vol.number = self.number
-        local_vol.lock_directory()
-
-    def unlock_cache(self):
-        # type: () -> None
-        '''unlock the volume cache dir'''
-
-        # unlocking a cache dir is the same as
-        # unlocking the local dir
-        # so create a local Volume object and
-        # call unlock_directory()
-        local_vol = Volume(self.archive)
-        local_vol.number = self.number
-        local_vol.unlock_directory()
 
 # EOB
