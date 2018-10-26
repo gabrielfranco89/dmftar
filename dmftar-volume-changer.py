@@ -29,6 +29,7 @@ from dmftar.archive import Archive
 from dmftar.batch import Batch
 from dmftar.config import Config
 from dmftar.tar_env import TarEnv
+from dmftar.remotevolume import RemoteVolume
 # used for typing:
 from dmftar.volume import Volume
 
@@ -57,6 +58,11 @@ def tell_tar(tar_fd, vol):
     # write name to tar_fd
     # I do it like this because os.write() may return a short write count
     # (which never goes wrong really, but hey)
+    # FIXME bad coding style, but OK for now
+    if isinstance(vol, RemoteVolume):
+        tarfile = vol.cache_filename()
+    else:
+        tarfile = str(vol)
     try:
         f = os.fdopen(tar_fd, 'wb')
     except OSError as err:
@@ -64,7 +70,7 @@ def tell_tar(tar_fd, vol):
         return False
 
     with f:
-        f.write('%s' % vol)
+        f.write(tarfile)
 
     return True
 

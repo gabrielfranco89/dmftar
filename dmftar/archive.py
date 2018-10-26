@@ -76,18 +76,20 @@ class Archive(object):
         if len(arr) < 3:
             fatal('invalid path in TAR_ARCHIVE environment variable')
 
-        filename = arr.pop()
-        self.name, _ = os.path.splitext(filename)   # type: ignore # 'AnyStr'
-
-        # we don't need the numbered dir path component,
-        # but check that it's there
-        numbered_dir = arr.pop()
-        try:
-            _ = int(numbered_dir)
-        except ValueError:
-            fatal('invalid path in TAR_ARCHIVE environment variable')
-
-        self.path = os.sep.join(arr)
+# NOTE we get the archive.path and archive.name from config
+#
+#        filename = arr.pop()
+#        self.name, _ = os.path.splitext(filename)   # type: ignore # 'AnyStr'
+#
+#        # we don't need the numbered dir path component,
+#        # but check that it's there
+#        numbered_dir = arr.pop()
+#        try:
+#            _ = int(numbered_dir)
+#        except ValueError:
+#            fatal('invalid path in TAR_ARCHIVE environment variable')
+#
+#        self.path = os.sep.join(arr)
         debug('archive.path = %s' % self.path)
         debug('archive.name = %s' % self.name)
 

@@ -37,6 +37,7 @@ class RemoteVolume(Volume):
         self.cached = False
 
         # we use the environment because of volume-changer process
+        # FIXME this should be a config.cache_dir temp variable instead
         try:
             self.cache_dir = os.environ['DMFTAR_CACHEDIR']
         except KeyError:
@@ -45,6 +46,7 @@ class RemoteVolume(Volume):
             self.cache_dir = os.path.join('dmftar-cache.%u' % os.getpid(),
                                           arch.name)
             os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
+        debug('cache_dir = %s' % self.cache_dir)
 
     def remote_filename(self):
         # type: () -> str
@@ -385,7 +387,7 @@ class RemoteVolume(Volume):
         # type: () -> None
         '''locks remote directory'''
 
-        path = os.path.dirname(str(self))
+        path = os.path.dirname(self.remote_filename())
         _, ok = remote.command(self.archive.remote, 'lock %s' % path)
         if not ok:
             warning('failed to set remote directory %s read-only' % path)
@@ -397,8 +399,11 @@ class RemoteVolume(Volume):
         if self.number % 1000 != 0:
             return
 
-        path = os.path.join(str(self.archive),
-                            '%04d' % ((self.number - 1) / 1000))
+        # get path of the previous volume; my volume number minus 1
+        previous_vol = RemoteVolume(self.archive)
+        previous_vol.number = self.number - 1
+        path = os.path.dirname(previous_vol.remote_filename())
+
         _, ok = remote.command(self.archive.remote, 'lock %s' % path)
         if not ok:
             warning('failed to set remote directory %s read-only' % path)
@@ -407,7 +412,7 @@ class RemoteVolume(Volume):
         # type: () -> None
         '''unlocks remote directory'''
 
-        path = os.path.dirname(str(self))
+        path = os.path.dirname(self.remote_filename())
         _, ok = remote.command(self.archive.remote, 'unlock %s' % path)
         if not ok:
             warning('failed to set write access on directory %s' % path)
