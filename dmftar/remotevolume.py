@@ -6,6 +6,12 @@
 '''implements class RemoteVolume'''
 
 import os
+import errno
+
+try:
+    from typing import Optional # pylint: disable=I0011,W0611
+except ImportError:
+    pass
 
 from dmftar.stdio import error, warning, debug
 from dmftar.volume import Volume
@@ -55,6 +61,8 @@ class RemoteVolume(Volume):
         # copy file to here
         if not self.remote_copy_stage():
             return False
+
+        # FIXME TODO NOTE after the copy there now exists a local Volume with path dstdir
 
         if not self.verify_chksum(missing_checksum_is_error):
             return False
@@ -152,6 +160,25 @@ class RemoteVolume(Volume):
         _, _ = remote.command(self.archive.remote,
                               'prefetch ' + num_plus_archivedir)
 
+    def make_destdir(self, local_mkdir=True):
+        # type: (Optional[bool]) -> str
+        '''Returns relative path '<archive>/<voldir>' for self
+        If local_mkdir is True then create that directory
+        '''
+
+        volpath, _volname = os.path.split(str(self))
+        volume_subdir = os.path.basename(volpath)
+        archive_name = os.path.basename(str(self.archive))
+        dstdir = os.path.join(archive_name, volume_subdir)
+        if local_mkdir:
+            try:
+                os.makedirs(dstdir, 0750)
+            except OSError as err:
+                if err.errno != errno.EEXIST:
+                    error('failed to create dir %s: %s' %
+                          (dstdir, err.strerror))
+        return dstdir
+
     def remote_copy_stage(self):
         # type: () -> bool
         '''run remote-copy-cmd to copy remote files to here
@@ -163,13 +190,10 @@ class RemoteVolume(Volume):
         if self.archive.config.checksumming:
             filelist.append(filename + '.chksum')
 
-        # make sure directory exists
-        if not self.mkdir():
-            return False
-
         assert self.archive.remote is not None  # this helps mypy
 
-        dstdir = os.path.dirname('%s' % self)
+        dstdir = self.make_destdir()
+        debug('dstdir == [%s]' % dstdir)
         if not remote.copy_stage(self.archive.remote, filelist, dstdir):
             # error message already printed
             return False
@@ -200,9 +224,9 @@ class RemoteVolume(Volume):
 
         assert self.archive.remote is not None  # this helps mypy
 
-        dstdir = os.path.dirname(filename)
+        dstdir = self.make_destdir(local_mkdir=False)
         # remote mkdir -p
-        # because the destination dir has to exist
+        # because the remote destination dir has to exist
         _, ret = remote.command(self.archive.remote, 'mkdir ' + dstdir)
         if not ret:
             # error message already printed
