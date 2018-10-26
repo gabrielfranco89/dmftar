@@ -8,11 +8,7 @@
 # this code is really an extension of class Archive,
 # rewritten as simple function
 
-import sys
-import subprocess
-
-from dmftar.stdio import stdout, error, debug
-from dmftar.tar_env import TarEnv
+from dmftar.stdio import stdout, error
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -34,39 +30,12 @@ def download(arch):
 
     stdout('downloading %d volumes to %s' % (arch.num_volumes, arch))
 
-    # bring first volume online
-    vol = arch.volume_bynumber(1)
-    assert vol is not None
-
-    if not vol.stage():
-        return False
-
-    env = TarEnv()
-    ret = 0
     volnum = 1
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
+        assert vol is not None
 
-        # FIXME why are running volume-changer anyway? now we have prefetch()
-
-        # put params in environment variables
-        env.tar_subcommand = '--download'
-        env.tar_archive = '%s' % vol
-        env.tar_volume = volnum + 1
-        env.tar_fd = -1
-        env.putenv()
-
-        # run volume-changer to stage index file
-        debug('running volume-changer to stage #%d' % volnum)
-        sys.stdout.flush()
-        try:
-            ret = subprocess.call([arch.config.volume_changer,], shell=False)
-        except OSError as err:
-            error('failed to run %s: %s' % (arch.config.volume_changer,
-                                            err.strerror))
-            return False
-
-        if ret != 0:
+        if not vol.stage():
             return False
 
         volnum += 1
