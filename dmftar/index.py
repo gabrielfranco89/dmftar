@@ -265,7 +265,13 @@ def create(arch, volnum):
     if vol is None:
         fatal('unexpected error: volume is None')
 
-    index_file = '%s.idx' % vol
+    # FIXME so much for OOP
+    if arch.remote is None:
+        volume_filename = str(vol)
+    else:
+        volume_filename = vol.cache_filename()
+
+    index_file = '%s.idx' % volume_filename
     debug('create index: %s' % index_file)
     try:
         f = open(index_file, 'w+b')
@@ -280,7 +286,7 @@ def create(arch, volnum):
             f_devnull = open(os.devnull, 'w')
             with f_devnull:
                 cmd_arr = [arch.config.tar_binary, '-t', '-v', '-f',
-                           '%s' % vol]
+                           volume_filename]
 
                 if arch.config.force_local:
                     cmd_arr.append('--force-local')
