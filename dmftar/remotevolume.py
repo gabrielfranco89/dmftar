@@ -38,6 +38,7 @@ class RemoteVolume(Volume):
 
         # we use the environment because of volume-changer process
         # FIXME this should be a config.cache_dir temp variable instead
+        # FIXME cache_dir should be a property of Archive rather than RemoteVolume
         try:
             self.cache_dir = os.environ['DMFTAR_CACHEDIR']
         except KeyError:
