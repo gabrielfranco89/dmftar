@@ -196,21 +196,22 @@ class Archive(object):
         Returns True on success
         '''
 
-        if not os.path.isdir('%s' % self):
-            error('%s: no such directory' % self)
+        local_dir = str(self)
+        if not os.path.isdir(local_dir):
+            error('%s: no such directory' % local_dir)
             return False
 
-        if not os.path.isdir(os.path.join('%s' % self, '0000')):
-            error('%s: not an archive directory' % self)
+        if not os.path.isdir(os.path.join(local_dir, '0000')):
+            error('%s: not an archive directory' % local_dir)
             return False
 
         # we don't use 'find | wc -l' because it's slow for large archives
         # and it wouldn't work if the cached files are already removed, so
         # try find the highest numbered subdir in archive
         try:
-            subdirs = os.listdir('%s' % self)
+            subdirs = os.listdir(local_dir)
         except OSError as err:
-            error('failed to list %s: %s' % (self, err.strerror))
+            error('failed to list %s: %s' % (local_dir, err.strerror))
             return False
 
         # get the highest numbered subdir
@@ -225,11 +226,11 @@ class Archive(object):
                 break
 
         if sub < 0:
-            error('%s: not an archive directory' % self)
+            error('%s: not an archive directory' % local_dir)
             return False
 
         # sub is highest numbered subdir under archive/
-        archive_subdir = os.path.join('%s' % self, '%04d' % sub)
+        archive_subdir = os.path.join(local_dir, '%04d' % sub)
         try:
             files = os.listdir(archive_subdir)
         except OSError as err:
@@ -258,7 +259,7 @@ class Archive(object):
                 highest = num
 
         if highest < 1:
-            error('%s: no volumes found' % self)
+            error('%s: no volumes found' % local_dir)
             return False
 
         # volume count equals the highest volume number
