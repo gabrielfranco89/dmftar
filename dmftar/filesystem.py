@@ -26,7 +26,10 @@ def _init():
     try:
         f = open('/etc/mtab')
     except IOError as err:
-        error('failed to open /etc/mtab: %s' % err.strerror)
+        # some OS (e.g. macOS) do not have mtab
+        # since these systems are typically not dmf-capable,
+        # do not bother the user with any error/warning
+        debug('failed to open /etc/mtab: %s' % err.strerror)
         return
 
     try:
@@ -89,10 +92,10 @@ def dmf_capable(path):
         return False
 
     if statbuf.st_dev in DMF_CAPABLE:
-        debug('%s: True' % path)
+#        debug('%s: True' % path)
         return True
 
-    debug('%s: False' % path)
+#    debug('%s: False' % path)
     return False
 
 
