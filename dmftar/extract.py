@@ -77,7 +77,7 @@ def extract(arch, patterns=None):
     cmd_arr = make_cmd_arr(CMD_TAR_EXTRACT,
                            {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
-                            '$FIRST_VOLUME': '%s' % tarfile,
+                            '$FIRST_VOLUME': tarfile,
                             '$FORCE_LOCAL': force_local,
                             '$FROM_FILE': from_file,
                             '$TAR_OPTIONS': arch.config.tar_options,
