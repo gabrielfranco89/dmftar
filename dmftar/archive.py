@@ -28,6 +28,9 @@ import dmftar.verify
 import dmftar.regen
 import dmftar.delete
 
+# only used for typing:
+import dmftar.tar_env   # pylint: disable=I0011,W0611
+
 
 class Archive(object):
     '''represents an archive'''

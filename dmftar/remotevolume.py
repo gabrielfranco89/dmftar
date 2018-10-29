@@ -248,8 +248,7 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        # FIXME what to do here; self.remote_filename() is really same thing as str(self)
-        filename = str(self)
+        filename = self.cache_filename()
         filelist = []
         if os.path.isfile(filename):
             filelist.append(filename)
@@ -371,8 +370,9 @@ class RemoteVolume(Volume):
 
         if self.archive.config.keep_cache:
             debug('keep-cache, not removing %s' % self.cache_dir)
+            assert self.archive.name    # this helps mypy
+            debug('rename %s -> %s' % (self.cache_dir, self.archive.name))
             try:
-                debug('rename %s -> %s' % (self.cache_dir, self.archive.name))
                 os.rename(self.cache_dir, self.archive.name)
             except OSError as err:
                 error('failed to move %s/ to %s/ : %s' %
