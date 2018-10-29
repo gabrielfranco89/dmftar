@@ -196,7 +196,12 @@ class Archive(object):
         Returns True on success
         '''
 
-        local_dir = str(self)
+        if self.remote is None:
+            local_dir = str(self)
+        else:
+            # FIXME ugly fix for local cache for remote archives
+            local_dir = os.environ['DMFTAR_CACHEDIR']
+
         if not os.path.isdir(local_dir):
             error('%s: no such directory' % local_dir)
             return False
