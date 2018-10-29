@@ -378,6 +378,7 @@ Supported checksum algorithms are:''' %
         conf.archive_dir = self.archive_dir
 
         if self.tar_subcommand == '-c':
+            # FIXME move this check elsewhere
             # option: create archive
             # do not overwrite existing archives
             if not self.check_archive_already_exists():
@@ -457,6 +458,8 @@ Supported checksum algorithms are:''' %
         Because of that, (and because of coding style), this function
         returns False when it already exists, and True if it doesn't
         '''
+
+        # FIXME this function should be a method of Archive?
 
         assert self.archive_dir is not None # this helps mypy
 
