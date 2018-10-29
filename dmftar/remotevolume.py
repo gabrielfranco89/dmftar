@@ -127,6 +127,7 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
+        # FIXME TODO all this stuff should work on local cache
         self.make_readonly()
 
         if not self.create_index():
