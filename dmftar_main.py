@@ -394,17 +394,17 @@ Supported checksum algorithms are:''' %
         '''
 
         # args is only meaningful for --create and --extract (for now)
-        if len(args) > 0 and self.tar_subcommand in ('-t', '--download',
-                                                     '--verify',
-                                                     '--verify-content',
-                                                     '--interactive',
-                                                     '--regen',
-                                                     '--delete-archive'):
+        if args and self.tar_subcommand in ('-t', '--download',
+                                            '--verify',
+                                            '--verify-content',
+                                            '--interactive',
+                                            '--regen',
+                                            '--delete-archive'):
             error('too many command-line arguments given')
             return False
 
         if self.tar_subcommand == '-c':
-            if not len(args):
+            if not args:
                 self.short_usage()
                 return False
 
