@@ -69,7 +69,7 @@ def debug(msg):
         try:
             if DEBUG_COLORS:
                 sys.stdout.write('\x1b[32m')
-            sys.stdout.write('%% %s(): ' % frames[1][3])
+            sys.stdout.write('%% %s %s(): ' % (PROG, frames[1][3]))
             if DEBUG_COLORS:
                 sys.stdout.write('\x1b[0m')
             print msg
