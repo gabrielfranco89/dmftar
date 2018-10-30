@@ -107,9 +107,15 @@ def change_volume():
             fatal('invalid volume seq number: %d' % (env.tar_volume - 1))
         assert vol is not None  # this helps mypy
 
+        # FIXME so much for OOP
+        if isinstance(vol, RemoteVolume):
+            batch_dir = os.path.dirname(vol.cache_dir)
+        else:
+            batch_dir = str(arch)
+
         # dmget the next-next batch of files
         # DMF is running ahead of tar
-        batch = Batch('%s' % arch, conf)    # use archive directory
+        batch = Batch(batch_dir, conf)    # use archive directory
         batch.dmget(env.tar_volume + 1)
 
         # store files
