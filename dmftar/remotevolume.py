@@ -49,15 +49,11 @@ class RemoteVolume(Volume):
             os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
         debug('cache_dir = %s' % self.cache_dir)
 
-    def remote_filename(self):
+    def __str__(self):
         # type: () -> str
-        '''Returns remote path+filename
-        (but without leading user@server part)
-        '''
+        '''Returns path+filename of volume in local cache'''
 
-        # same as str(Volume), but use remote_filename() for clarity
-
-        return super(RemoteVolume, self).__str__()
+        return self.cache_filename()
 
     def cache_filename(self):
         # type: () -> str
@@ -71,6 +67,16 @@ class RemoteVolume(Volume):
 
         return os.path.join(self.cache_dir, '%04d' % (self.number / 1000),
                             self.archive.name + '.tar-%d' % self.number)
+
+    def remote_filename(self):
+        # type: () -> str
+        '''Returns remote path+filename
+        (but without leading user@server part)
+        '''
+
+        # same as str(Volume), but use remote_filename() for clarity
+
+        return super(RemoteVolume, self).__str__()
 
     def mkdir(self):
         # type: () -> bool
