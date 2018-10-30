@@ -25,6 +25,7 @@ from dmftar import lib, remote
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
 
+
 # constant lookup maps for parsing permission bit strings
 MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
                  'c': stat.S_IFCHR, 'b': stat.S_IFBLK, 'p': stat.S_IFIFO,
@@ -350,7 +351,7 @@ def do_list(arch):
 
         else:
             # list remote index
-            output, ret = remote.command(arch.remote, 'index %s' % vol)
+            output, ret = remote.command(arch.remote, 'index %s' % vol.remote_filename())
             if not ret:
                 return False
 
