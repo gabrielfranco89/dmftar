@@ -72,11 +72,13 @@ def create(arch, patterns):
         tarvolume_filename = str(vol)
         assert arch.path    # this helps mypy
         archive_dir = arch.path
+        batch_dir = arch.path
     else:
         # remote archive gets created in a local cache dir
         vol = RemoteVolume(arch)
         tarvolume_filename = vol.cache_filename()
         archive_dir = vol.cache_dir
+        batch_dir = os.path.dirname(vol.cache_dir)
     if not vol.mkdir():
         _cleanup_broken_archive(archive_dir)
         return False
@@ -93,7 +95,7 @@ def create(arch, patterns):
 
     # bring files online
     # make a batch of files and dmget them
-    batch = Batch('%s' % arch, arch.config)
+    batch = Batch(batch_dir, arch.config)
     if not batch.make(patterns):
         _cleanup_broken_archive(archive_dir)
         return False
