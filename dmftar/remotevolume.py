@@ -65,6 +65,7 @@ class RemoteVolume(Volume):
 
     def cache_filename(self):
         # type: () -> str
+        '''Returns path+filename of volume in local cache'''
 
         return str(self)
 
