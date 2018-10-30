@@ -208,7 +208,7 @@ class RemoteVolume(Volume):
 
         start_number = self.number
         if start_number + num > self.archive.num_volumes:
-            num = self.archive.num_volumes - start_number
+            num = self.archive.num_volumes - start_number + 1
             if num <= 0:
                 # more no volumes to get
                 return
