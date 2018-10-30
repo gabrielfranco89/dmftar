@@ -160,7 +160,6 @@ class Batch(object):
             # remaining size
             size = self.size - self.config.volume_size
 
-            # FIXME why is this duplicate code with tarred_size() ?
             # take tar blocks into account
             if size % 1024 > 0:
                 n = size / 1024
@@ -223,7 +222,7 @@ class Batch(object):
         Returns True on success, False on error
         '''
 
-        debug('dmgetting batch #%d' % volnum)
+#        debug('dmgetting batch #%d' % volnum)
         self.volnum = volnum
 
         # local function
@@ -242,7 +241,7 @@ class Batch(object):
                 # this is not a hard error; ignore it
                 return True
 
-            filename = '%s' % self
+            filename = str(self)
             if not os.path.isfile(filename):
                 # no such file
                 # this may happen because batch.dmget() is far ahead of tar
