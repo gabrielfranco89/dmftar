@@ -53,12 +53,6 @@ class RemoteVolume(Volume):
         # type: () -> str
         '''Returns path+filename of volume in local cache'''
 
-        return self.cache_filename()
-
-    def cache_filename(self):
-        # type: () -> str
-        '''Returns path+filename of volume in local cache'''
-
         assert self.archive.name is not None    # this helps mypy
 
         if self.number <= 1:
@@ -67,6 +61,11 @@ class RemoteVolume(Volume):
 
         return os.path.join(self.cache_dir, '%04d' % (self.number / 1000),
                             self.archive.name + '.tar-%d' % self.number)
+
+    def cache_filename(self):
+        # type: () -> str
+
+        return str(self)
 
     def remote_filename(self):
         # type: () -> str
