@@ -8,7 +8,7 @@
 # this code is really an extension of class Archive,
 # rewritten as simple function
 
-from dmftar.stdio import stdout
+from dmftar.stdio import stdout, error
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -19,6 +19,11 @@ def regenerate(arch):
     '''recreate index + checksum files
     Returns True on success
     '''
+
+    # FIXME implement server-side regenerate
+    if arch.remote is not None:
+        error('regenerate is not yet implemented for remote archives')
+        return False
 
     # first find out how many volumes there are
     if not arch.count_volumes():
