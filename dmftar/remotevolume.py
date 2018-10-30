@@ -6,9 +6,17 @@
 '''implements class RemoteVolume'''
 
 import os
+import errno
+import shutil
 
-from dmftar.stdio import error, warning, debug
+try:
+    from typing import Optional # pylint: disable=I0011,W0611
+except ImportError:
+    pass
+
+from dmftar.stdio import stdout, error, warning, debug
 from dmftar.volume import Volume
+from dmftar.checksum import Checksum
 from dmftar import remote
 
 # only used for typing:
@@ -27,13 +35,71 @@ class RemoteVolume(Volume):
 
         super(RemoteVolume, self).__init__(arch)
 
+        self.cached = False
+
+        # we use the environment because of volume-changer process
+        # FIXME this should be a config.cache_dir temp variable instead
+        # FIXME cache_dir should be a property of Archive rather than RemoteVolume
+        try:
+            self.cache_dir = os.environ['DMFTAR_CACHEDIR']
+        except KeyError:
+            assert arch.name is not None    # this helps mypy
+            # place cache under current dir
+            self.cache_dir = os.path.join('dmftar-cache.%u' % os.getpid(),
+                                          arch.name)
+            os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
+        debug('cache_dir = %s' % self.cache_dir)
+
+    def __str__(self):
+        # type: () -> str
+        '''Returns path+filename of volume in local cache'''
+
+        assert self.archive.name is not None    # this helps mypy
+
+        if self.number <= 1:
+            return os.path.join(self.cache_dir, '0000',
+                                self.archive.name + '.tar')
+
+        return os.path.join(self.cache_dir, '%04d' % (self.number / 1000),
+                            self.archive.name + '.tar-%d' % self.number)
+
+    def cache_filename(self):
+        # type: () -> str
+
+        return str(self)
+
+    def remote_filename(self):
+        # type: () -> str
+        '''Returns remote path+filename
+        (but without leading user@server part)
+        '''
+
+        # same as str(Volume), but use remote_filename() for clarity
+
+        return super(RemoteVolume, self).__str__()
+
+    def mkdir(self):
+        # type: () -> bool
+        '''make cache directory where to put this volume'''
+
+        dstdir = os.path.dirname(self.cache_filename())
+        try:
+            os.makedirs(dstdir, 0750)
+        except OSError as err:
+            if err.errno != errno.EEXIST:
+                error('failed to create dir %s: %s' % (dstdir, err.strerror))
+                return False
+
+        return True
+
     def getsize(self):
         # type: () -> int
         '''Return size of this volume
         or -1 on error
         '''
 
-        output, ok = remote.command(self.archive.remote, 'size %s' % self)
+        output, ok = remote.command(self.archive.remote, 'size %s' %
+                                    self.remote_filename())
         if not ok:
             return -1
 
@@ -93,7 +159,8 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmget
-        _, ret = remote.command(self.archive.remote, 'dmget %s' % self)
+        _, ret = remote.command(self.archive.remote, 'dmget %s' %
+                                self.remote_filename())
         if not ret:
             return False
 
@@ -107,7 +174,8 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmput
-        _, ret = remote.command(self.archive.remote, 'dmput %s' % self)
+        _, ret = remote.command(self.archive.remote, 'dmput %s' %
+                                self.remote_filename())
         return ret
 
     def dmget_idx(self):
@@ -117,7 +185,7 @@ class RemoteVolume(Volume):
         # this is a no-op for remote volumes
         # There is no purpose in issueing a remote dmget just before
         # a remote index command. The server will prefetch any further
-        # index files locally on the remote side
+        # index files 'locally' on the remote side
         return True
 
     def prefetch(self):
@@ -140,7 +208,7 @@ class RemoteVolume(Volume):
 
         start_number = self.number
         if start_number + num > self.archive.num_volumes:
-            num = self.archive.num_volumes - start_number
+            num = self.archive.num_volumes - start_number + 1
             if num <= 0:
                 # more no volumes to get
                 return
@@ -158,22 +226,27 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        filename = '%s' % self
+        filename = self.remote_filename()
         filelist = [filename, filename + '.idx']
         if self.archive.config.checksumming:
             filelist.append(filename + '.chksum')
 
-        # make sure directory exists
-        if not self.mkdir():
-            return False
+        dstdir = os.path.dirname(self.cache_filename())
+        try:
+            os.makedirs(dstdir, 0750)
+        except OSError as err:
+            if err.errno != errno.EEXIST:
+                error('failed to create dir %s: %s' % (dstdir, err.strerror))
+                return False
 
         assert self.archive.remote is not None  # this helps mypy
 
-        dstdir = os.path.dirname('%s' % self)
         if not remote.copy_stage(self.archive.remote, filelist, dstdir):
             # error message already printed
             return False
 
+        # this volume is now cached
+        self.cached = True
         return True
 
     def remote_copy_store(self):
@@ -182,7 +255,7 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        filename = '%s' % self
+        filename = self.cache_filename()
         filelist = []
         if os.path.isfile(filename):
             filelist.append(filename)
@@ -200,9 +273,9 @@ class RemoteVolume(Volume):
 
         assert self.archive.remote is not None  # this helps mypy
 
-        dstdir = os.path.dirname(filename)
+        dstdir = os.path.dirname(self.remote_filename())
         # remote mkdir -p
-        # because the destination dir has to exist
+        # because the remote destination dir has to exist
         _, ret = remote.command(self.archive.remote, 'mkdir ' + dstdir)
         if not ret:
             # error message already printed
@@ -218,15 +291,52 @@ class RemoteVolume(Volume):
         self.cleanup_cache()
         return True
 
+    def verify_chksum(self, missing_is_error=False):
+        # type: (bool) -> bool
+        '''verify volume data against .chksum file
+        Returns True if OK, or False on error
+        '''
+
+        # can only work on cache
+        assert self.cached
+
+        if not self.archive.config.checksumming:
+            # skip checksumming because cmd-line option --no-chksum
+            return True
+
+        stdout('verifying checksum for volume #%d' % self.number)
+
+        # use the cached file
+        filename = self.cache_filename()
+
+        chksum1 = Checksum(filename)
+        if not chksum1.load():
+            if missing_is_error:
+                error('unable to verify checksum: %s' % filename)
+                return False
+            else:
+                warning('unable to verify checksum: %s' % filename)
+                return True
+
+        chksum2 = Checksum(filename, chksum1.algorithm)
+        if not chksum2.calc():
+            # error message already printed
+            return False
+
+        if chksum1 != chksum2:
+            error('checksum failure: %s' % filename)
+            return False
+
+        return True
+
     def cleanup_cache(self):
         # type: () -> None
         '''delete local cache'''
 
-        filename = '%s' % self
+        filename = self.cache_filename()
 
         if self.archive.config.keep_cache:
             debug('keep-cache, not deleting %s' % filename)
-            self.lock_previous_cache()
             return
 
         debug('cleanup cache: deleting %s' % filename)
@@ -237,60 +347,60 @@ class RemoteVolume(Volume):
             pass
 
         filename_idx = filename + '.idx'
+        debug('cleanup cache: deleting %s' % filename_idx)
         try:
             os.unlink(filename_idx)
         except OSError:
             # silently ignore any errors
             pass
-        else:
-            debug('cleanup cache: deleting %s' % filename_idx)
 
         filename_chksum = filename + '.chksum'
+        debug('cleanup cache: deleting %s' % filename_chksum)
         try:
             os.unlink(filename_chksum)
         except OSError:
             # silently ignore any errors
             pass
-        else:
-            debug('cleanup cache: deleting %s' % filename_chksum)
 
-        # try cleanup directory
-        try:
-            os.rmdir(os.path.dirname(filename))
-        except OSError:
-            # silently ignore if dir can't be removed now
-            pass
-        else:
-            debug('cleanup cache: rmdir %s' % os.path.dirname(filename))
+        # Note that the numbered subdir still exists
+        # we may still need it;
+        # it will finally be cleaned up by cleanup_cachedir()
 
     def cleanup_cachedir(self):
         # type: () -> None
         '''remove top-level local cache dir'''
 
-        volume_dir = os.path.dirname(str(self))
-        toplevel = os.path.dirname(volume_dir)
-        if not toplevel or toplevel == '/':
-            return
-
         if self.archive.config.keep_cache:
-            debug('keep-cache, not removing %s' % toplevel)
-            self.lock_cache()
-            return
+            debug('keep-cache, not removing %s' % self.cache_dir)
+            assert self.archive.name    # this helps mypy
+            debug('rename %s -> %s' % (self.cache_dir, self.archive.name))
+            try:
+                os.rename(self.cache_dir, self.archive.name)
+            except OSError as err:
+                error('failed to move %s/ to %s/ : %s' %
+                      (self.cache_dir, self.archive.name, err.strerror))
+                return
 
-        # try cleanup directory
-        try:
-            os.rmdir(toplevel)
-        except OSError:
-            # silently ignore if dir can't be removed now
-            pass
-        else:
-            debug('cleanup cache dir: rmdir %s' % toplevel)
+            # the toplevel cache_dir is still there
+            # we will remove that next
+
+        # remove cache_dir and everything under it
+        # this is a little scary so we do an extra safety check
+        cache_dir = os.path.dirname(self.cache_dir)
+        if (cache_dir.startswith('dmftar-cache.') and
+                os.path.isdir(cache_dir)):
+            try:
+                debug('rmdir %s' % cache_dir)
+                shutil.rmtree(cache_dir)
+            except OSError as err:
+                warning('failed to cleanup %s/ : %s' %
+                        (cache_dir, err.strerror))
 
     def lock_directory(self):
         # type: () -> None
         '''locks remote directory'''
 
-        path = os.path.dirname(str(self))
+        path = os.path.dirname(self.remote_filename())
         _, ok = remote.command(self.archive.remote, 'lock %s' % path)
         if not ok:
             warning('failed to set remote directory %s read-only' % path)
@@ -302,8 +412,11 @@ class RemoteVolume(Volume):
         if self.number % 1000 != 0:
             return
 
-        path = os.path.join(str(self.archive),
-                            '%04d' % ((self.number - 1) / 1000))
+        # get path of the previous volume; my volume number minus 1
+        previous_vol = RemoteVolume(self.archive)
+        previous_vol.number = self.number - 1
+        path = os.path.dirname(previous_vol.remote_filename())
+
         _, ok = remote.command(self.archive.remote, 'lock %s' % path)
         if not ok:
             warning('failed to set remote directory %s read-only' % path)
@@ -312,45 +425,9 @@ class RemoteVolume(Volume):
         # type: () -> None
         '''unlocks remote directory'''
 
-        path = os.path.dirname(str(self))
+        path = os.path.dirname(self.remote_filename())
         _, ok = remote.command(self.archive.remote, 'unlock %s' % path)
         if not ok:
             warning('failed to set write access on directory %s' % path)
-
-    def lock_previous_cache(self):
-        # type: () -> None
-        '''lock the previous volume cache dir'''
-
-        # locking a cache dir is the same as
-        # locking the local dir
-        # so create a local Volume object and
-        # call lock_previous_directory()
-        local_vol = Volume(self.archive)
-        local_vol.number = self.number
-        local_vol.lock_previous_directory()
-
-    def lock_cache(self):
-        # type: () -> None
-        '''lock the volume cache dir'''
-
-        # locking a cache dir is the same as
-        # locking the local dir
-        # so create a local Volume object and
-        # call lock_directory()
-        local_vol = Volume(self.archive)
-        local_vol.number = self.number
-        local_vol.lock_directory()
-
-    def unlock_cache(self):
-        # type: () -> None
-        '''unlock the volume cache dir'''
-
-        # unlocking a cache dir is the same as
-        # unlocking the local dir
-        # so create a local Volume object and
-        # call unlock_directory()
-        local_vol = Volume(self.archive)
-        local_vol.number = self.number
-        local_vol.unlock_directory()
 
 # EOB

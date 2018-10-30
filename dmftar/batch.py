@@ -44,8 +44,8 @@ class Batch(object):
         # type: () -> str
         '''Returns string object; the filename'''
 
-        return os.path.join(self.path, '%04d' % (self.volnum / 1000),
-                            'tmp', 'batch-%d.tmp' % self.volnum)
+        return os.path.join(self.path, 'tmp', '%04d' % (self.volnum / 1000),
+                            'batch-%d.tmp' % self.volnum)
 
     def make(self, patterns):
         # type: (List[str]) -> bool
@@ -189,7 +189,7 @@ class Batch(object):
 
         debug('creating batch #%d' % self.volnum)
 
-        filename = '%s' % self
+        filename = str(self)
 
         # make directory
         dirname = os.path.dirname(filename)
@@ -222,7 +222,7 @@ class Batch(object):
         Returns True on success, False on error
         '''
 
-        debug('dmgetting batch #%d' % volnum)
+#        debug('dmgetting batch #%d' % volnum)
         self.volnum = volnum
 
         # local function
@@ -241,7 +241,7 @@ class Batch(object):
                 # this is not a hard error; ignore it
                 return True
 
-            filename = '%s' % self
+            filename = str(self)
             if not os.path.isfile(filename):
                 # no such file
                 # this may happen because batch.dmget() is far ahead of tar
@@ -318,7 +318,7 @@ class Batch(object):
         # type: () -> None
         '''delete batch file'''
 
-        filename = '%s' % self
+        filename = str(self)
         debug('cleanup: deleting %s' % filename)
         try:
             os.unlink(filename)
@@ -327,12 +327,23 @@ class Batch(object):
             pass
         else:
             # try cleanup empty dir
+            number_dir = os.path.dirname(filename)
             try:
-                os.rmdir(os.path.dirname(filename))
+                os.rmdir(number_dir)
             except OSError:
                 # silently ignore error
                 # probably directory not empty
                 pass
+            else:
+                # try cleanup empty tmp dir
+                tmp_dir = os.path.join(self.path, 'tmp')
+                try:
+                    os.rmdir(tmp_dir)
+                except OSError:
+                    # silently ignore error
+                    # probably directory not empty
+                    pass
+
 
 
 def tarred_size(filename):

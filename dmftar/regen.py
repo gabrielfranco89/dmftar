@@ -8,11 +8,7 @@
 # this code is really an extension of class Archive,
 # rewritten as simple function
 
-import sys
-import subprocess
-
-from dmftar.stdio import stdout, error, debug
-from dmftar.tar_env import TarEnv
+from dmftar.stdio import stdout, error
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -24,6 +20,11 @@ def regenerate(arch):
     Returns True on success
     '''
 
+    # FIXME implement server-side regenerate
+    if arch.remote is not None:
+        error('regenerate is not yet implemented for remote archives')
+        return False
+
     # first find out how many volumes there are
     if not arch.count_volumes():
         return False
@@ -34,62 +35,39 @@ def regenerate(arch):
     if arch.config.regen_checksum:
         options += 2
     assert options != 0
-
     text_options = ('', 'index', 'checksum', 'index and checksum')
-
     stdout('regenerating %s files for %d volumes' % (text_options[options],
                                                      arch.num_volumes))
-    # bring first volume online
-    vol = arch.volume_bynumber(1)
-    assert vol is not None
-    vol.unlock_directory()
-
-    # this will dmget vol and the next volume
-    if not vol.stage():
-        return False
-
-    # do the first volume
-    # any other volumes are done by dmftar-volume-changer
-    if arch.config.regen_index:
-        if not vol.recreate_index():
-            return False
-
-    if arch.config.regen_checksum:
-        if not vol.recreate_chksum():
-            return False
-
-    env = TarEnv()
+    vol = None
     volnum = 1
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
+        assert vol is not None
 
-        # put params in environment variables
-        env.tar_subcommand = '--regen'
-        env.tar_archive = '%s' % vol
-        env.tar_volume = volnum + 1
-        env.tar_fd = -1
-        env.putenv()
+        vol.unlock_directory()
 
-        # run volume-changer to stage index file
-        debug('running volume-changer to stage #%d' % volnum)
-        sys.stdout.flush()
-        try:
-            ret = subprocess.call([arch.config.volume_changer,], shell=False)
-        except OSError as err:
-            error('failed to run %s: %s' % (arch.config.volume_changer,
-                                            err.strerror))
+        if not vol.stage():
+            vol.lock_directory()
             return False
 
-        if ret != 0:
-            return False
+        if arch.config.regen_index:
+            if not vol.recreate_index():
+                vol.lock_directory()
+                vol.cleanup_cache()
+                return False
 
+        if arch.config.regen_checksum:
+            if not vol.recreate_chksum():
+                vol.lock_directory()
+                vol.cleanup_cache()
+                return False
+
+        vol.lock_directory()
+        vol.cleanup_cache()
         volnum += 1
 
-    # handle final volume
-    vol = arch.volume_bynumber(arch.num_volumes)
     assert vol is not None
-    vol.lock_directory()
-
+    vol.cleanup_cachedir()
     return True
 
 # EOB

@@ -23,6 +23,7 @@ from dmftar.batch import Batch
 from dmftar.lib import make_cmd_arr
 from dmftar.tar_env import TarEnv
 from dmftar.volume import Volume
+from dmftar.remotevolume import RemoteVolume
 from dmftar import remote
 
 # only used for typing:
@@ -40,30 +41,24 @@ def create(arch, patterns):
     '''
 
     # first, define a local cleanup function
-    def _delete_broken_archive(arch):
-        # type: (dmftar.archive.Archive) -> bool
+    def _cleanup_broken_archive(archive_path):
+        # type: (str) -> bool
         '''delete (broken) archive
-        This will delete the entire archive directory,
-        even if the archive is not actually broken
-        You have been warned
-
-        Returns True if removal succeeds, or False on error
+        This will delete the entire archive directory
+        Returns False on error
         '''
 
-        if arch.path is None:
+        if not os.path.isdir(archive_path):
             return True
 
-        if not os.path.isdir(arch.path):
-            return True
-
-        if arch.path == '/' or arch.path == '.':
+        if archive_path == '/' or archive_path == '.':
             error("cowardly refusing to delete '%s'" % arch.path)
             return False
 
         # delete entire tree
-        debug('deleting broken archive: %s' % arch.path)
+        debug('deleting broken archive: %s' % archive_path)
         try:
-            shutil.rmtree(arch.path)
+            shutil.rmtree(archive_path)
         except OSError as err:
             error(err.strerror)
             return False
@@ -72,35 +67,32 @@ def create(arch, patterns):
 
     debug('creating archive: %s' % arch)
 
-    # first make sure the files/directories are online
-    # so make a batch of files and dmget them
-
-    batch = Batch('%s' % arch, arch.config)
-    if not batch.make(patterns):
-        _delete_broken_archive(arch)
+    if arch.remote is None:
+        vol = Volume(arch)
+        tarvolume_filename = str(vol)
+        assert arch.path    # this helps mypy
+        archive_dir = arch.path
+        batch_dir = arch.path
+    else:
+        # remote archive gets created in a local cache dir
+        vol = RemoteVolume(arch)
+        tarvolume_filename = vol.cache_filename()
+        archive_dir = vol.cache_dir
+        batch_dir = os.path.dirname(vol.cache_dir)
+    if not vol.mkdir():
+        _cleanup_broken_archive(archive_dir)
         return False
 
+    # bring files online
+    # make a batch of files and dmget them
+    batch = Batch(batch_dir, arch.config)
+    if not batch.make(patterns):
+        _cleanup_broken_archive(archive_dir)
+        return False
     # dmget the first batch
     batch.dmget(1)
     # run dmget for second batch, too (DMF gets a head start)
     batch.dmget(2)
-
-    # note: dir should already exist, because Batch.make() created it
-    # but put this here anyway for good measure
-    vol = Volume(arch)
-    if not vol.mkdir():
-        _delete_broken_archive(arch)
-        return False
-
-    if arch.remote is not None:
-        # remote mkdir -p
-        # because the destination dir has to exist
-        first_dir = os.path.dirname('%s' % vol)
-        _, ret_rc = remote.command(arch.remote, 'mkdir ' + first_dir)
-        if not ret_rc:
-            # error message already printed
-            _delete_broken_archive(arch)
-            return False
 
     if arch.remote is None:
         stdout('tarring %s to %s' % (' '.join(patterns), arch))
@@ -108,24 +100,24 @@ def create(arch, patterns):
         stdout('tarring %s to %s:%s' % (' '.join(patterns), arch.remote,
                                         arch))
     # exec tar
-    ret = run_tar_create(arch, patterns, vol)
+    ret = run_tar_create(arch, patterns, tarvolume_filename)
     if ret >= 2:
         error('tar exited with an error')
-        warning('leaving behind a half-finished archive in %s' % arch.path)
+        warning('leaving behind a half-finished archive in %s' % archive_dir)
         return False
 
     if ret == 1:
         warning('tar exited with a warning')
 
     if not create_final_volume(arch):
-        warning('leaving behind a half-finished archive in %s' % arch.path)
+        warning('leaving behind a half-finished archive in %s' % archive_dir)
         return False
 
     return True
 
 
-def run_tar_create(arch, patterns, vol):
-    # type: (dmftar.archive.Archive, List[str], Volume) -> int
+def run_tar_create(arch, patterns, tarvolume_filename):
+    # type: (dmftar.archive.Archive, List[str], str) -> int
     '''execute tar command to create volume
     Returns exit code
     '''
@@ -146,7 +138,7 @@ def run_tar_create(arch, patterns, vol):
     cmd_arr = make_cmd_arr(CMD_TAR_CREATE,
                            {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
-                            '$FIRST_VOLUME': '%s' % vol,
+                            '$FIRST_VOLUME': tarvolume_filename,
                             '$TAPELEN': '%d' % tape_length,
                             '$VOLUME_CHANGER': arch.config.volume_changer,
                             '$FORCE_LOCAL': force_local,
@@ -178,7 +170,11 @@ def create_final_volume(arch):
     # put params in environment variables
     env = TarEnv()
     env.tar_subcommand = '-c'
-    env.tar_archive = '%s' % vol
+    # FIXME so much for OOP
+    if isinstance(vol, RemoteVolume):
+        env.tar_archive = vol.cache_filename()
+    else:
+        env.tar_archive = str(vol)
     env.tar_volume = vol.number + 1
     env.tar_fd = -1
     env.putenv()

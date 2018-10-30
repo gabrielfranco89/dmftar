@@ -25,6 +25,7 @@ from dmftar import lib, remote
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
 
+
 # constant lookup maps for parsing permission bit strings
 MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
                  'c': stat.S_IFCHR, 'b': stat.S_IFBLK, 'p': stat.S_IFIFO,
@@ -265,7 +266,13 @@ def create(arch, volnum):
     if vol is None:
         fatal('unexpected error: volume is None')
 
-    index_file = '%s.idx' % vol
+    # FIXME so much for OOP
+    if arch.remote is None:
+        volume_filename = str(vol)
+    else:
+        volume_filename = vol.cache_filename()
+
+    index_file = '%s.idx' % volume_filename
     debug('create index: %s' % index_file)
     try:
         f = open(index_file, 'w+b')
@@ -280,7 +287,7 @@ def create(arch, volnum):
             f_devnull = open(os.devnull, 'w')
             with f_devnull:
                 cmd_arr = [arch.config.tar_binary, '-t', '-v', '-f',
-                           '%s' % vol]
+                           volume_filename]
 
                 if arch.config.force_local:
                     cmd_arr.append('--force-local')
@@ -344,7 +351,7 @@ def do_list(arch):
 
         else:
             # list remote index
-            output, ret = remote.command(arch.remote, 'index %s' % vol)
+            output, ret = remote.command(arch.remote, 'index %s' % vol.remote_filename())
             if not ret:
                 return False
 

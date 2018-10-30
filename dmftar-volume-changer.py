@@ -8,7 +8,7 @@
 #   - writes the name of the next volume to TAR_FD
 #   - set TAR_FD=1 for debugging (write to stdout)
 #
-#   TAR_SUBCOMMAND is -c, -t, -x, --download, --verify
+#   TAR_SUBCOMMAND is -c, -t, -x
 #   TAR_ARCHIVE is the filename of the current volume
 #   TAR_VOLUME is the number of the next volume
 #   TAR_FD is file descriptor to write new name to
@@ -29,6 +29,7 @@ from dmftar.archive import Archive
 from dmftar.batch import Batch
 from dmftar.config import Config
 from dmftar.tar_env import TarEnv
+from dmftar.remotevolume import RemoteVolume
 # used for typing:
 from dmftar.volume import Volume
 
@@ -57,6 +58,11 @@ def tell_tar(tar_fd, vol):
     # write name to tar_fd
     # I do it like this because os.write() may return a short write count
     # (which never goes wrong really, but hey)
+    # FIXME bad coding style, but OK for now
+    if isinstance(vol, RemoteVolume):
+        tarfile = vol.cache_filename()
+    else:
+        tarfile = str(vol)
     try:
         f = os.fdopen(tar_fd, 'wb')
     except OSError as err:
@@ -64,7 +70,7 @@ def tell_tar(tar_fd, vol):
         return False
 
     with f:
-        f.write('%s' % vol)
+        f.write(tarfile)
 
     return True
 
@@ -101,9 +107,15 @@ def change_volume():
             fatal('invalid volume seq number: %d' % (env.tar_volume - 1))
         assert vol is not None  # this helps mypy
 
+        # FIXME so much for OOP
+        if isinstance(vol, RemoteVolume):
+            batch_dir = os.path.dirname(vol.cache_dir)
+        else:
+            batch_dir = str(arch)
+
         # dmget the next-next batch of files
         # DMF is running ahead of tar
-        batch = Batch('%s' % arch, conf)    # use archive directory
+        batch = Batch(batch_dir, conf)    # use archive directory
         batch.dmget(env.tar_volume + 1)
 
         # store files
@@ -114,43 +126,17 @@ def change_volume():
 
         vol.lock_previous_directory()
 
-    elif env.tar_subcommand in ('-t', '-x', '--download', '--verify'):
+    elif env.tar_subcommand in ('-t', '-x'):
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
         if vol is not None:
-            missing_checksum_is_error = env.tar_subcommand == '--verify'
-            if not vol.stage(missing_checksum_is_error):
-                return False
-
-        if env.tar_subcommand == '--download':
-            # after download, do not call cleanup_cache()
-            # but do lock the local cache dir
-            if vol is not None:
-                vol.lock_previous_cache()
-        else:
-            # on success, cleanup local cache
-            vol = arch.volume_bynumber(env.tar_volume - 1)
-            if vol is not None:
-                vol.cleanup_cache()
-
-    elif env.tar_subcommand == '--regen':
-        # get volume
-        vol = arch.volume_bynumber(env.tar_volume)
-        if vol is not None:
-            vol.unlock_directory()
-
             if not vol.stage():
                 return False
 
-            if conf.regen_index:
-                if not vol.recreate_index():
-                    return False
-
-            if conf.regen_checksum:
-                if not vol.recreate_chksum():
-                    return False
-
-            vol.lock_previous_directory()
+        # on success, cleanup local cache
+        vol = arch.volume_bynumber(env.tar_volume - 1)
+        if vol is not None:
+            vol.cleanup_cache()
 
     else:
         fatal('invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)

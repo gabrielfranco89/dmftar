@@ -8,14 +8,11 @@
 # this code is really an extension of class Archive,
 # rewritten as simple function
 
-import sys
-import subprocess
-
-from dmftar.stdio import stdout, error, debug
-from dmftar.tar_env import TarEnv
+from dmftar.stdio import stdout, error
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
+from dmftar.remotevolume import RemoteVolume
 
 
 def download(arch):
@@ -32,57 +29,26 @@ def download(arch):
     if not arch.count_volumes():
         return False
 
-    stdout('downloading %d volumes to %s' % (arch.num_volumes, arch))
-
-    # bring first volume online
     vol = arch.volume_bynumber(1)
-    assert vol is not None
+    assert isinstance(vol, RemoteVolume)    # this helps mypy
+    stdout('downloading %d volumes to %s' % (arch.num_volumes, vol.cache_dir))
 
-    if not vol.stage():
-        return False
-
-    env = TarEnv()
-    ret = 0
     volnum = 1
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
-
         assert vol is not None
 
-        # unlock the cache dir
-        # Note: if we get an error in the process, then
-        # the dir will remain writeable
-        # This is acceptable considering that further action
-        # or cleaning up is required anyway
-        vol.unlock_cache()
-
-        # put params in environment variables
-        env.tar_subcommand = '--download'
-        env.tar_archive = '%s' % vol
-        env.tar_volume = volnum + 1
-        env.tar_fd = -1
-        env.putenv()
-
-        # run volume-changer to stage index file
-        debug('running volume-changer to stage #%d' % volnum)
-        sys.stdout.flush()
-        try:
-            ret = subprocess.call([arch.config.volume_changer,], shell=False)
-        except OSError as err:
-            error('failed to run %s: %s' % (arch.config.volume_changer,
-                                            err.strerror))
-            return False
-
-        if ret != 0:
+        if not vol.stage():
+            # leave cache dir in place
             return False
 
         volnum += 1
 
-    # after download, do not call cleanup_cache()
-    # but do lock the local cache dir
-    if vol is not None:
-        vol.lock_cache()
+    stdout('%s download finished' % arch.name)
 
+    # this will move the cache to destination dir
+    arch.config.keep_cache = True
+    vol.cleanup_cachedir()
     return True
 
 # EOB

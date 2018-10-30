@@ -88,6 +88,7 @@ class Config(object):
         self.checksumming = True
         self.algorithm = Config.DEFAULT_ALGORITHM
 
+        # these command must be present on PATH
         try:
             self.tar_binary = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
             self.volume_changer = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)

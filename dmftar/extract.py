@@ -18,6 +18,7 @@ except ImportError:
 
 from dmftar.stdio import stdout, debug, error, warning
 from dmftar.lib import make_cmd_arr
+from dmftar.remotevolume import RemoteVolume
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -66,10 +67,17 @@ def extract(arch, patterns=None):
     else:
         from_file = ''
 
+    # FIXME well this is bad coding style
+    # FIXME problem is that remotevolumes have 2 paths: local & remote
+    if isinstance(vol, RemoteVolume):
+        tarfile = vol.cache_filename()
+    else:
+        tarfile = str(vol)
+
     cmd_arr = make_cmd_arr(CMD_TAR_EXTRACT,
                            {'$TAR_BINARY': arch.config.tar_binary,
                             '$VERBOSE': verbose,
-                            '$FIRST_VOLUME': '%s' % vol,
+                            '$FIRST_VOLUME': tarfile,
                             '$FORCE_LOCAL': force_local,
                             '$FROM_FILE': from_file,
                             '$TAR_OPTIONS': arch.config.tar_options,
