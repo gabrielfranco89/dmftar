@@ -89,9 +89,8 @@ def extract(arch, patterns=None):
         cmd_arr.insert(1, '--no-unquote')
         cmd_arr.insert(2, '--null')
 
-    if patterns is not None:
-        if len(patterns) > 0:
-            cmd_arr.extend(patterns)
+    if patterns:
+        cmd_arr.extend(patterns)
 
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
