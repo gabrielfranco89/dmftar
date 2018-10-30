@@ -580,8 +580,7 @@ def resolv_path(archive, path):
 
     # "if not path" really depends on what it is you want to do;
     # and should be handled by the calling code, not here
-    assert path is not None
-    assert len(path) > 0
+    assert path
 
     # collapse double slashes
     while '//' in path:
@@ -835,11 +834,11 @@ def cmd_ls(archive, argv):
         else:
             files.append(entry)
 
-    if len(files) > 0:
+    if files:
         first = False
         listdir_files(files, options)
 
-    if len(dirs) > 0:
+    if dirs:
         if not first:
             out('')
         else:
@@ -1261,7 +1260,7 @@ def cmd_extract(arch, argv):
         out('usage: extract [-h]')
         return True
 
-    if not len(EXTRACT):
+    if not EXTRACT:
         out('no files selected for extraction yet')
         return True
 
