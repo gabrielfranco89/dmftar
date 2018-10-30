@@ -83,16 +83,6 @@ def create(arch, patterns):
         _cleanup_broken_archive(archive_dir)
         return False
 
-    if arch.remote is not None:
-        # remote mkdir -p
-        # because the destination dir has to exist
-        first_dir = os.path.dirname('%s' % vol)
-        _, ret_rc = remote.command(arch.remote, 'mkdir ' + first_dir)
-        if not ret_rc:
-            # error message already printed
-            _cleanup_broken_archive(archive_dir)
-            return False
-
     # bring files online
     # make a batch of files and dmget them
     batch = Batch(batch_dir, arch.config)
