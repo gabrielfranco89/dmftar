@@ -24,7 +24,6 @@ from dmftar.lib import make_cmd_arr
 from dmftar.tar_env import TarEnv
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
-from dmftar import remote
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
