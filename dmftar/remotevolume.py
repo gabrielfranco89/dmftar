@@ -7,6 +7,7 @@
 
 import os
 import errno
+import shutil
 
 try:
     from typing import Optional # pylint: disable=I0011,W0611
@@ -132,7 +133,6 @@ class RemoteVolume(Volume):
         Returns True on success
         '''
 
-        # FIXME TODO all this stuff should work on local cache
         self.make_readonly()
 
         if not self.create_index():
@@ -362,14 +362,9 @@ class RemoteVolume(Volume):
             # silently ignore any errors
             pass
 
-        # try cleanup directory
-        try:
-            os.rmdir(os.path.dirname(filename))
-        except OSError:
-            # silently ignore if dir can't be removed now
-            pass
-        else:
-            debug('cleanup cache: rmdir %s' % os.path.dirname(filename))
+        # Note that the numbered subdir still exists
+        # we may still need it;
+        # it will finally be cleaned up by cleanup_cachedir()
 
     def cleanup_cachedir(self):
         # type: () -> None
@@ -386,24 +381,20 @@ class RemoteVolume(Volume):
                       (self.cache_dir, self.archive.name, err.strerror))
                 return
 
-            # remove left-behind toplevel cachedir
-            cache_dir = os.path.dirname(self.cache_dir)
+            # the toplevel cache_dir is still there
+            # we will remove that next
+
+        # remove cache_dir and everything under it
+        # this is a little scary so we do an extra safety check
+        cache_dir = os.path.dirname(self.cache_dir)
+        if (cache_dir.startswith('dmftar-cache.') and
+                os.path.isdir(cache_dir)):
             try:
                 debug('rmdir %s' % cache_dir)
-                os.rmdir(cache_dir)
+                shutil.rmtree(cache_dir)
             except OSError as err:
-                warning('failed to cleanup %s/' % cache_dir)
-        else:
-            # try cleanup directories;
-            # the cache_dir is "dmftar-cache.$pid/$archive_name"
-            debug('cleanup cache: rmdir %s' % self.cache_dir)
-            try:
-                os.rmdir(self.cache_dir)
-                os.rmdir(os.path.dirname(self.cache_dir))
-            except OSError as err:
-                # silently ignore if dir can't be removed
-                debug('failed to remove %s: %s' %
-                      (self.cache_dir, err.strerror))
+                warning('failed to cleanup %s/ : %s' %
+                        (cache_dir, err.strerror))
 
     def lock_directory(self):
         # type: () -> None
