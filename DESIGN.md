@@ -147,6 +147,9 @@ The mindbender in this process is that `dmftar` has an instance of Archive
 that has a Volume, and `dmftar-volume-changer` also has an instance of
 Archive with a Volume. [Is this the current or next Volume?]
 
+Some actions do not need `tar`, so then the volume-changer is not used
+(for example, the `--download` function).
+
 
 
 dmftar-server
