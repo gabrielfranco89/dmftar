@@ -279,16 +279,43 @@ TarEnv:			dmftar/tar_env.py
 
 
 Batch:			dmftar/batch.py
-
++ path			temp directory
++ config		reference to Config
++ volnum		current volume we're working on
++ size			size of current batch
++ filelist[]	list of files in this batch
+* make()		make set of batch files
+* sync()		write filelist to a 'batch' file
+* dmget()		issue dmget to bring online batch
+* cleanup()		remove temp file + dir
 
 
 IndexEntry:		dmftar/index.py
-
-
++ mode				unix permission bits as string
++ owner				username string
++ group				groupname string
++ size				filesize
++ mtime				unix time
++ path				full path as it appears in a tar archive
++ linkdest			symbolic link destination (often: None)
++ name				basename of path
++ imode				file permissions as integer
++ ifmt				file type as integer
+* isdir()
+* isfile()
+* islink()
+* ishardlink()
+* parse()			parse line from index file into this IndexEntry
 
 
 Checksum:		dmftar/checksum.py
-
++ filename
++ algorithm
++ sum				hex digest
+* __eq__()			compare two checksums
+* calc()			calculate checksum
+* load()			read .chksum file
+* save()			write .chksum file
 
 
 DirEntry(IndexEntry):		dmftar/interactive.py
