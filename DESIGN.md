@@ -264,8 +264,19 @@ Volume:			dmftar/volume.py
 
 
 RemoteVolume(Volume):	dmftar/remotevolume.py
-
-
++ cached			remotevolume content is on local disk
++ cache_dir			path to local dir
+* __str__()			local (cached) path of volume file
+* cache_filename()	same as __str__()
+* remote_filename()	remote path of volume file on the serverside
+* getsize()			gets volume size from the server
+* stage()			copy file from server to local
+					This also does remote pre-staging
+* store()			copy file to server and issue remote dmput
+* verify_chksum()	verify volume against .chksum file
+* cleanup_cache()	delete cached files
+* lock_directory()		mark remote volume read-only
+* unlock_directory()	mark remote dir read-write
 
 
 TarEnv:			dmftar/tar_env.py
