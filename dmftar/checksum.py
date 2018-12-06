@@ -28,12 +28,11 @@ class Checksum(object):
         # type: (str, Optional[str]) -> None
         '''initialise object'''
 
+        self.filename = filename
         # Note that algorithm can be None
         self.algorithm = algorithm
-
         # 'sum' is the hex digest string
         self.sum = None # type: Optional[str]
-        self.filename = filename
 
     def __str__(self):
         # type: () -> str
