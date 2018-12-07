@@ -237,6 +237,7 @@ Volume:			dmftar/volume.py
 + archive				reference to current Archive
 + number				volume number
 + __str__()				returns path + filename of volume
+						eg. '$archive.path/0000/$archive.name-$volnum'
 + getsize()				returns filesize
 + stage()				bring volume online. Also prefetch next volumes,
 						and verify the checksum
@@ -266,9 +267,12 @@ Volume:			dmftar/volume.py
 RemoteVolume(Volume):	dmftar/remotevolume.py
 + cached			remotevolume content is on local disk
 + cache_dir			path to local dir
+					eg. 'dmftar-cache.$pid'
 * __str__()			local (cached) path of volume file
+					eg. '$cache_dir/$archive.name/0000/$archive.name-$volnum'
 * cache_filename()	same as __str__()
 * remote_filename()	remote path of volume file on the serverside
+					eg. '$archive.path/0000/$archive.name-$volnum'
 * getsize()			gets volume size from the server
 * stage()			copy file from server to local
 					This also does remote pre-staging
@@ -354,8 +358,10 @@ Order-preserving dictionary, used by LRUCache.
 
 
 ServerCommand:	dmftar-server.py
-
-
++ cmd			string
++ func			reference to command function
++ help_text		string
+* invoke(*args)	run command function with arguments
 
 
 
