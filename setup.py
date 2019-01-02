@@ -47,7 +47,6 @@ def get_version_number(filename='dmftar_main.py'):
 VERSION = get_version_number()
 
 INSTALL_PREFIX = None
-INSTALL_LIB = None
 INSTALL_PYTHONPATH = None
 
 
@@ -59,32 +58,41 @@ class MyInstall(Install):
     def finalize_options(self):
         '''set all options'''
 
-        global INSTALL_PREFIX, INSTALL_LIB, INSTALL_PYTHONPATH
+        global INSTALL_PREFIX, INSTALL_PYTHONPATH
 
         # distutils has old-style classes; no super()
         Install.finalize_options(self)
-
-        INSTALL_PREFIX = self.prefix
-        INSTALL_LIB = self.install_libbase
-        INSTALL_PYTHONPATH = self.install_libbase[len(self.root):]
 
         # debug stuff
         '''
         print
         print 'TD self.prefix ==', self.prefix
-        print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
         print 'TD self.prefix ==', self.prefix
         print 'TD self.exec_prefix ==', self.exec_prefix
         print 'TD home ==', self.home
         print 'TD root ==', self.root
         print 'TD install_libbase ==', self.install_libbase
         print 'TD install_lib ==', self.install_lib
-        print 'TD INSTALL_LIB ==', INSTALL_LIB
-        print 'TD INSTALL_PYTHONPATH ==', INSTALL_PYTHONPATH
         print 'TD build_base ==', self.build_base
         print 'TD build_lib ==', self.build_lib
         print 'TD self.record ==', self.record
-        print 'TD self.record_rpm ==', self.record_rpm
+        if hasattr(self, 'record_rpm'):
+            print 'TD self.record_rpm ==', self.record_rpm
+        if hasattr(self, 'record_deb'):
+            print 'TD self.record_deb ==', self.record_deb
+        '''
+
+        INSTALL_PREFIX = self.prefix
+        if self.root is not None:
+            INSTALL_PYTHONPATH = self.install_libbase[len(self.root):]
+        else:
+            INSTALL_PYTHONPATH = self.install_libbase
+
+        # debug stuff
+        '''
+        print
+        print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
+        print 'TD INSTALL_PYTHONPATH ==', INSTALL_PYTHONPATH
         print
         '''
 
@@ -193,7 +201,7 @@ class MyInstall(Install):
         '''
 
         cmd_gzip = MyInstall.locate('gzip')
-        subprocess.call([cmd_gzip, filename], shell=False)
+        subprocess.call([cmd_gzip, '-f', filename], shell=False)
 
     @staticmethod
     def locate(command):
@@ -241,7 +249,7 @@ class MyInstallScripts(install_scripts):
 #        print 'TD patching %s: prefix ==' % filename, prefix
         data = data.replace('PREFIX=/usr/local', 'PREFIX=' + prefix)
 
-        if INSTALL_LIB is not None:
+        if INSTALL_PYTHONPATH is not None:
             data = data.replace('PYTHONPATH=$PREFIX/lib/python',
                                 'PYTHONPATH=' + INSTALL_PYTHONPATH)
         try:
