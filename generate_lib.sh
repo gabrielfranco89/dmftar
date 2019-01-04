@@ -205,9 +205,15 @@ gen_topdirs() {
 }
 
 gen_rblock() {
+	if [ $(uname) == "Linux" ]
+	then
+		BS="1M"
+	else
+		BS="1m"
+	fi
 	# regenerate the random block files
-	dd if=/dev/urandom of=$RBLOCK bs=1M count=1 >/dev/null 2>&1
-	dd if=/dev/urandom of=$RBLOCK10 bs=1M count=10 >/dev/null 2>&1
+	dd if=/dev/urandom of=$RBLOCK bs=$BS count=1 >/dev/null 2>&1
+	dd if=/dev/urandom of=$RBLOCK10 bs=$BS count=10 >/dev/null 2>&1
 }
 
 make_index() {
