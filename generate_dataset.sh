@@ -3,7 +3,7 @@
 #	generate_dataset.sh	WJ118
 #
 
-PATH=/bin:/usr/bin:/sbin:/usr/sbin
+#PATH=/bin:/usr/bin:/sbin:/usr/sbin
 
 LIBDIR=`dirname $0`
 if [ -z "$LIBDIR" ]
