@@ -57,7 +57,10 @@ class LRUCache(object):
         '''expire items from cache'''
 
         while len(self.contents) >= self.maxsize:
-            _key, _value = self.contents.popitem(False)
+            # pop the first item (FIFO manner)
+            i = self.contents.iterkeys()
+            key = i.next()
+            _value = self.contents.pop(key)
 
     def __delitem__(self, key):
         # type: (str) -> None
