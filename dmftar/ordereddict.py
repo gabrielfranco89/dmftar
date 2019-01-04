@@ -1,184 +1,364 @@
-# Copyright (c) 2009 Raymond Hettinger
 #
-# Permission is hereby granted, free of charge, to any person
-# obtaining a copy of this software and associated documentation files
-# (the "Software"), to deal in the Software without restriction,
-# including without limitation the rights to use, copy, modify, merge,
-# publish, distribute, sublicense, and/or sell copies of the Software,
-# and to permit persons to whom the Software is furnished to do so,
-# subject to the following conditions:
+#   dmftar ordereddict.py   WJ119
+#   Copyright 2019 SURFsara
 #
-#     The above copyright notice and this permission notice shall be
-#     included in all copies or substantial portions of the Software.
-#
-#     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-#     EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-#     OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-#     NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-#     HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-#     WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-#     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-#     OTHER DEALINGS IN THE SOFTWARE.
 
-'''implements OrderedDict, which is an order-preserving Dictionary'''
+'''implements OrderedDict, which is an order-preserving dictionary'''
 
 try:
-    from typing import List, Dict, Tuple, Iterable, Callable, Union, Optional, Any # pylint: disable=I0011,W0611
+    from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Type, Union    # pylint: disable=I0011,W0611
 except ImportError:
     pass
 
-from UserDict import DictMixin
 
-
-class OrderedDict(dict, DictMixin):     # type: ignore # mypy issue with built-in types
+class OrderedDict(object):              # pylint: disable=I0011,E0012,R0205
     '''order-preserving dictionary'''
 
-    def __init__(self, *args, **kwds):
-        # type: (*str, **str) -> None
-        '''initialize instance'''
+    # Note: type of key can be Any, really (as long as it's hashable)
+    # but I prefer to use str anyway
 
-        if len(args) > 1:
-            raise TypeError('expected at most 1 arguments, got %d' % len(args))
+    def __init__(self, **kwargs):
+        # type: (**str) -> None
+        '''initialize instance
 
-        super(OrderedDict, self).__init__(*args, **kwds)    # type: ignore
+        Note: kwargs is _un_ordered
+        so when you initialize using kwargs, the order of items
+        does not appear in the order of the listed arguments
+        '''
 
-        try:
-            self.__end
-        except AttributeError:
-            self.clear()
-        self.update(*args, **kwds)
+        self._dict = dict(kwargs)           # type: Dict[str, Any]
+        self._keys = [x for x in kwargs]    # type: List[str]
 
-    def clear(self):
-        # type: () -> None
-        '''reset to empty dictionary'''
+    def __lt__(self, other):
+        # type: (Any) -> bool
+        '''Returns True if this dictionary is less than other'''
 
-        self.__end = end = []           # type: List[Any]
-        end += [None, end, end]         # sentinel node for doubly linked list
-        self.__map = {}                 # type: Dict[str, List[Any]] # key --> [key, prev, next]
-        dict.clear(self)
+        return self._dict < other
 
-    def __setitem__(self, key, value):
-        # type: (str, Any) -> None
-        '''put item into dictionary by key'''
+    def __le__(self, other):
+        # type: (Any) -> bool
+        '''Returns True if this dictionary is less than or equal to other'''
 
-        if key not in self:
-            end = self.__end
-            curr = end[1]
-            curr[2] = end[1] = self.__map[key] = [key, curr, end]
-        dict.__setitem__(self, key, value)
+        return self._dict <= other
+
+    def __eq__(self, other):
+        # type: (Any) -> bool
+        '''Returns True if this dictionary is equal to other'''
+
+        return self._dict == other
+
+    def __ne__(self, other):
+        # type: (Any) -> bool
+        '''Returns True if this dictionary is not equal to other'''
+
+        return self._dict != other
+
+    def __gt__(self, other):
+        # type: (Any) -> bool
+        '''Returns True if this dictionary is greater than other'''
+
+        return self._dict > other
+
+    def __ge__(self, other):
+        # type: (Any) -> bool
+        '''Returns True if this dictionary is greater than or equal to other'''
+
+        return self._dict >= other
+
+    def __contains__(self, key):
+        # type: (str) -> bool
+        '''Returns True if key in dict'''
+
+        return key in self._dict
 
     def __delitem__(self, key):
         # type: (str) -> None
-        '''delete item from dictionary by key'''
+        '''delete item from dict'''
 
-        dict.__delitem__(self, key)
-        key, prev_elem, next_elem = self.__map.pop(key)
-        prev_elem[2] = next_elem
-        next_elem[1] = prev_elem
+        self._keys.remove(key)
+        del self._dict[key]
+
+    def __getitem__(self, key):
+        # type: (str) -> Any
+        '''Returns value for given key'''
+
+        return self._dict[key]
 
     def __iter__(self):
-        # type: () -> Any
-        '''iterate in-order over dictionary'''
+        # type: () -> Iterator[Tuple[str, Any]]
+        '''Returns dictionary item iterator'''
 
-        end = self.__end
-        curr = end[2]
-        while curr is not end:
-            yield curr[0]
-            curr = curr[2]
+        return OrderedDictItemIterator(self)
 
-    def __reversed__(self):
-        # type: () -> Any
-        '''iterate in-order reversed over dictionary'''
+    def __len__(self):
+        # type: () -> int
+        '''Returns number of items stored in dictionary'''
 
-        end = self.__end
-        curr = end[1]
-        while curr is not end:
-            yield curr[0]
-            curr = curr[1]
+        return len(self._dict)
 
-    def popitem(self, last=True):
-        # type: (Optional[bool]) -> Any
-        '''pop lastly added value'''
+    def __missing__(self, key):
+        # type: (str) -> Union[Any, None]
+        '''Gets invoked when key is missing from dictionary'''
 
-        if not self:
-            raise KeyError('dictionary is empty')
-        if last:
-            key = reversed(self).next()
-        else:
-            key = iter(self).next()
-        value = self.pop(key)
-        return key, value
-
-    def __reduce__(self):
-        # type: () -> Union[Tuple[type, Tuple[Any, ...], Dict[str, Any]], Tuple[type, Tuple[Any, ...]]]
-        '''called during pickling
-        Returns tuple: (class, (items,))
-        '''
-
-        items = [[k, self[k]] for k in self]
-        tmp = self.__map, self.__end
-        del self.__map, self.__end
-        inst_dict = vars(self).copy()
-        self.__map, self.__end = tmp    # pylint: disable=I0011,W0201
-        if inst_dict:
-            return (self.__class__, (items,), inst_dict)
-        return self.__class__, (items,)
-
-    def keys(self):
-        # type: () -> List[str]
-        '''Returns list of keys'''
-
-        return list(self)
-
-    setdefault = DictMixin.setdefault   # type: ignore # Callable[something]
-    update = DictMixin.update           # type: ignore # Callable[something]
-    pop = DictMixin.pop                 # type: ignore # Callable[something]
-    values = DictMixin.values           # type: ignore # Callable[something]
-    items = DictMixin.items             # type: ignore # Callable[something]
-    iterkeys = DictMixin.iterkeys       # type: ignore # Callable[something]
-    itervalues = DictMixin.itervalues   # type: ignore # Callable[something]
-    iteritems = DictMixin.iteritems     # type: ignore # Callable[something]
+        return self._dict.__missing__(key)  # type: ignore  # pylint: disable=I0011,E1101
 
     def __repr__(self):
         # type: () -> str
         '''Returns string representation'''
 
-        if not self:
-            return '%s()' % (self.__class__.__name__,)
-        return '%s(%r)' % (self.__class__.__name__, self.items())
+        return repr(self._dict)
+
+    def __setitem__(self, key, value):
+        # type: (str, Any) -> None
+        '''Store value by key'''
+
+        if key not in self._dict:
+            self._keys.append(key)
+        self._dict[key] = value
+
+    def __str__(self):
+        # type: () -> str
+        '''Returns string'''
+
+        return str(self._dict)
+
+    def clear(self):
+        # type: () -> None
+        '''Clear the dictionary, resetting it to empty'''
+
+        self._dict = {}
+        self._keys = []
 
     def copy(self):
         # type: () -> OrderedDict
-        '''Returns copy'''
+        '''Returns copy of this dictionary'''
 
-        return self.__class__(self)
+        od = OrderedDict()
+        od._dict = self._dict.copy()    # pylint: disable=I0011,W0212
+        od._keys = self._keys[:]        # pylint: disable=I0011,W0212
+        return od
 
     @classmethod
-    def fromkeys(cls, iterable, value=None):
-        # type: (type, Iterable, Optional[Any]) -> OrderedDict
-        '''Returns new instance from iterable keys,
-        all initialized with value'''
+    def fromkeys(cls, keys, value=None):
+        # type: (Type[OrderedDict], List[str], Optional[Any]) -> OrderedDict
+        '''Create dictionary from given keys
+        Each item gets assigned the value (if passed, else None)
+        '''
 
-        d = cls()
-        for key in iterable:
-            d[key] = value
-        return d
+        od = OrderedDict()
+        od._keys = keys                 # pylint: disable=I0011,W0212
+        for x in keys:
+            od._dict[x] = value         # pylint: disable=I0011,W0212
+        return od
 
-    def __eq__(self, other):
-        # type: (Any) -> bool
-        '''Returns True if equal to other'''
+    def get(self, key, default=None):
+        # type: (str, Optional[Any]) -> Any
+        '''Returns value for given key, or default if key is not present'''
 
-        if isinstance(other, OrderedDict):
-            if len(self) != len(other):
-                return False
-            for p, q in  zip(self.items(), other.items()):
-                if p != q:
-                    return False
-            return True
-        return dict.__eq__(self, other)
+        try:
+            return self._dict[key]
+        except KeyError:
+            return default
 
-    def __ne__(self, other):
-        # type: (Any) -> bool
-        '''Returns True if not equal to other'''
+    def has_key(self, key):
+        # type: (str) -> bool
+        '''Returns True if key is present in dictionary'''
 
-        return not self == other
+        return self._dict.has_key(key)
+
+    def items(self):
+        # type: () -> List[Tuple[str, Any]]
+        '''Returns list of key, value pairs stored in dictionary'''
+
+        return [(x, self._dict[x]) for x in self._keys]
+
+    def iteritems(self):
+        # type: () -> Iterator[Tuple[str, Any]]
+        '''Returns iterator over dictionary items (which are key, value pairs)'''
+
+        return self.__iter__()
+
+    def iterkeys(self):
+        # type: () -> Iterator[str]
+        '''Returns iterator over dictionary keys'''
+
+        return iter(self._keys)
+
+    def itervalues(self):
+        # type: () -> Iterator[Any]
+        '''Returns iterator over dictionary values'''
+
+        return OrderedDictValueIterator(self)
+
+    def keys(self):
+        # type: () -> List[str]
+        '''Returns a copy of the list of dictionary keys'''
+
+        return self._keys[:]
+
+    def pop(self, key, default=None):
+        # type: (str, Optional[Any]) -> Any
+        '''Remove item from dictionary and return its value
+        or default if key is not present in dictionary
+        '''
+
+        if default is None:
+            item = self._dict.pop(key)
+            try:
+                self._keys.remove(key)
+            except ValueError:
+                raise KeyError(key)
+            return item
+
+        #else:
+        item = self._dict.pop(key, default)
+        try:
+            self._keys.remove(key)
+        except ValueError:
+            pass
+        return item
+
+    def popitem(self):
+        # type: () -> Tuple[str, Any]
+        '''Remove and return the last added item'''
+
+        try:
+            key = self._keys.pop()
+        except IndexError:
+            raise KeyError('popitem(): dictionary is empty')
+
+        return (key, self._dict.pop(key))
+
+    def setdefault(self, key, default=None):
+        # type: (str, Optional[Any]) -> Any
+        '''Return dictionary value for key,
+        or set it to default if key is not present in dictionary
+        '''
+
+        try:
+            return self._dict[key]
+        except KeyError:
+            self._dict[key] = default
+            return default
+
+    def update(self, other=None):
+        # type: (Iterable[Tuple[str, Any]]) -> None
+        '''Put all key, value pairs present in other into this dictionary'''
+
+        # Note: in Python 2.7 dict.update() also supports kwargs
+        # which is not implemented here
+
+        if other is None:
+            return
+
+        for key, value in other:
+            if key not in self._dict:
+                self._keys.append(key)
+            self._dict[key] = value
+
+    def values(self):
+        # type: () -> List[Any]
+        '''Return list of stored values'''
+
+        return [self._dict[x] for x in self._keys]
+
+    def viewitems(self):
+        # type: () -> None
+        '''not implemented'''
+
+        raise NotImplementedError('OrderedDict.viewitems() is not implemented')
+
+    def viewkeys(self):
+        # type: () -> None
+        '''not implemented'''
+
+        raise NotImplementedError('OrderedDict.viewkeys() is not implemented')
+
+    def viewvalues(self):
+        # type: () -> None
+        '''not implemented'''
+
+        raise NotImplementedError('OrderedDict.viewvalues() is not implemented')
+
+
+
+class OrderedDictItemIterator(object):      # pylint: disable=I0011,E0012,R0205
+    '''Iterator over OrderedDict items
+
+    Use OrderedDict.iteritems() to instantiate
+
+    Each item is a (key, value) tuple
+    The items appear in-order
+    '''
+
+    def __init__(self, orddict):
+        # type: (OrderedDict) -> None
+        '''initialize instance'''
+
+        self._orddict = orddict
+        self._pos = 0
+
+    def next(self):
+        # type: () -> Tuple[str, Any]
+        '''Returns the next item in the dictionary'''
+
+        if self._pos >= len(self._orddict):
+            raise StopIteration
+
+        key = self._orddict._keys[self._pos]    # pylint: disable=I0011,W0212
+        self._pos += 1
+        return (key, self._orddict[key])
+
+    def __next__(self):
+        # type: () -> Tuple[str, Any]
+        '''Returns the next item in the dictionary'''
+
+        return self.next()
+
+    def __iter__(self):
+        # type: () -> Iterator[Tuple[str, Any]]
+        '''Returns the iterator itself'''
+
+        return self
+
+
+
+class OrderedDictValueIterator(object):     # pylint: disable=I0011,E0012,R0205
+    '''Iterator over OrderedDict values
+
+    Use OrderedDict.itervalues() to instantiate
+
+    The values appear in-order
+    '''
+
+    def __init__(self, orddict):
+        # type: (OrderedDict) -> None
+        '''initialize instance'''
+
+        self._orddict = orddict
+        self._pos = 0
+
+    def next(self):
+        # type: () -> Any
+        '''Returns the next value in the dictionary'''
+
+        if self._pos >= len(self._orddict):
+            raise StopIteration
+
+        key = self._orddict._keys[self._pos]    # pylint: disable=I0011,W0212
+        self._pos += 1
+        return self._orddict[key]
+
+    def __next__(self):
+        # type: () -> Any
+        '''Returns the next value in the dictionary'''
+
+        return self.next()
+
+    def __iter__(self):
+        # type: () -> Iterator[Any]
+        '''Returns the iterator itself'''
+
+        return self
+
+# EOB
