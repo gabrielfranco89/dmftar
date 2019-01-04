@@ -80,7 +80,7 @@ class MyInstall(Install):
             print 'TD self.record_rpm ==', self.record_rpm
         if hasattr(self, 'record_deb'):
             print 'TD self.record_deb ==', self.record_deb
-        '''
+        '''     # pylint: disable=I0011,W0105
 
         INSTALL_PREFIX = self.prefix
         if self.root is not None:
@@ -94,13 +94,16 @@ class MyInstall(Install):
         print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
         print 'TD INSTALL_PYTHONPATH ==', INSTALL_PYTHONPATH
         print
-        '''
+        '''     # pylint: disable=I0011,W0105
 
     def run(self):
         '''run the install'''
 
         # distutils has old-style classes; no super()
         Install.run(self)
+
+        # pylint: disable=I0011,W0201
+        # pylint says: attributes defined outside __init__()
 
         if self.prefix == '/usr':
             self.config_dir = '/etc'
