@@ -190,7 +190,16 @@ def create_final_volume(arch):
 #   this cleanup is run by the final volume-changer
 #    vol.cleanup_cache()
     vol.cleanup_cachedir()
-    vol.lock_directory()
+
+    # volume-changer potentially leaves behind an empty volume subdir
+    # if so, clean it up
+    subdir = os.path.dirname(str(vol))
+    try:
+        os.rmdir(subdir)
+    except OSError:
+        pass
+    if os.path.exists(subdir):
+        vol.lock_directory()
 
     return ret == 0
 

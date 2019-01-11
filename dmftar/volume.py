@@ -421,27 +421,6 @@ class Volume(object):
                 warning('failed to set directory %s read-only: %s' %
                         (path, err.strerror))
 
-    def lock_previous_directory(self):
-        # type: () -> None
-        '''sets the directory of the previous volume as read-only'''
-
-        if self.number % 1000 != 0:
-            return
-
-        path = os.path.join(str(self.archive),
-                            '%04d' % ((self.number - 1) / 1000))
-        try:
-            statbuf = os.lstat(path)
-            mode = stat.S_IMODE(statbuf.st_mode)
-            if mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH) != 0:
-                # clear write access bits
-                mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
-                debug('chmod %04o %s' % (mode, path))
-                os.chmod(path, mode)
-        except OSError as err:
-            warning('failed to set directory %s read-only: %s' %
-                    (path, err.strerror))
-
     def unlock_directory(self):
         # type: () -> None
         '''sets the directory as writeable (by user)'''

@@ -124,7 +124,19 @@ def change_volume():
 
         # Note: remote store volume will call cleanup_cache()
 
-        vol.lock_previous_directory()
+        # create new volume subdir if we have to
+        old_subdir_number = (env.tar_volume - 1) / 1000
+        next_subdir_number = env.tar_volume / 1000
+        if old_subdir_number != next_subdir_number:
+            # we are switching volume subdir
+            # lock the previous subdir
+            vol.lock_directory()
+            # make new subdir
+            # note that this potentially leaves behind an empty subdir
+            # which needs to be cleaned up by dmftar
+            next_vol = arch.volume_bynumber(env.tar_volume)
+            if not next_vol.mkdir():
+                return False
 
     elif env.tar_subcommand in ('-t', '-x'):
         # get volume

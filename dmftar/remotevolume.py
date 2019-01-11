@@ -406,22 +406,6 @@ class RemoteVolume(Volume):
         if not ok:
             warning('failed to set remote directory %s read-only' % path)
 
-    def lock_previous_directory(self):
-        # type: () -> None
-        '''locks remote directory of previous volume'''
-
-        if self.number % 1000 != 0:
-            return
-
-        # get path of the previous volume; my volume number minus 1
-        previous_vol = RemoteVolume(self.archive)
-        previous_vol.number = self.number - 1
-        path = os.path.dirname(previous_vol.remote_filename())
-
-        _, ok = remote.command(self.archive.remote, 'lock %s' % path)
-        if not ok:
-            warning('failed to set remote directory %s read-only' % path)
-
     def unlock_directory(self):
         # type: () -> None
         '''unlocks remote directory'''
