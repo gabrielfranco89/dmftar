@@ -45,65 +45,63 @@ Functionality
 
 Actions available for both local and remote archives:
 
-create			: create archive from directory
-list			: list archive content
-extract			: extract archive to local filesystem
-verify			: verify archive checksums
-regen-index		: recreate index files
-regen-checksum	: recreate checksum files
-delete-archive	: delete archive (volumes are marked as read-only)
-
+	create			: create archive from directory
+	list			: list archive content
+	extract			: extract archive to local filesystem
+	verify			: verify archive checksums
+	regen-index		: recreate index files
+	regen-checksum	: recreate checksum files
+	delete-archive	: delete archive (volumes are marked as read-only)
 
 dmftar functionality available only for local archives:
 
-verify-content	: check archive content against local directory tree
-interactive		: interactively browse file tree like in a UNIX shell
-				  mark files for extraction, and extract
-
+	verify-content	: check archive content against local directory tree
+	interactive		: interactively browse file tree like in a UNIX shell
+					  mark files for extraction, and extract
 
 dmftar functionality available only for remote archives:
 
-download		: download remote archive
+	download		: download remote archive
 
 
 dmftar options:
 
-force-local		: not a remote address; for archive filenames that
-				  contain colon ':'
-keep-cache		: do not delete downloaded volumes (for remote archives)
-no-checksum		: skip checksumming
-files-from		: extract members given in file
-files-from0		: extract null-terminated members given in file
+	force-local		: not a remote address; for archive filenames that
+					contain colon ':'
+	keep-cache		: do not delete downloaded volumes (for remote archives)
+	no-checksum		: skip checksumming
+	files-from		: extract members given in file
+	files-from0		: extract null-terminated members given in file
 
 and the usual verbose/quiet/debug options and `--version` command.
 
 
 dmftar parameters:
 
-config file		: defines bunch of parameters
-volume_size		: size of a single volume file (tar "tape-length")
-volbatch_size	: size of batch of files to bring online
-algorithm		: checksum algorithm (default: MD5)
-tar_binary		: path to GNU tar executable
-tar_options		: alternate tar options to include
-cmd_rsh			: ssh command used for remote server
-cmd_rcp			: scp command used for data transfer
-cmd_dmget		: dmget command used to bring online data
-cmd_dmput		: dmput command used to store data
-pipe_cmd_dmget_batch : command used to dmget batches of files
-cmd_find_batch	: command used to create batches
+	config file		: defines bunch of parameters
+	volume_size		: size of a single volume file (tar "tape-length")
+	volbatch_size	: size of batch of files to bring online
+	algorithm		: checksum algorithm (default: MD5)
+	tar_binary		: path to GNU tar executable
+	tar_options		: alternate tar options to include
+	cmd_rsh			: ssh command used for remote server
+	cmd_rcp			: scp command used for data transfer
+	cmd_dmget		: dmget command used to bring online data
+	cmd_dmput		: dmput command used to store data
+	pipe_cmd_dmget_batch : command used to dmget batches of files
+	cmd_find_batch	: command used to create batches
 
 
 The dmftar-volume-changer uses the following environment variables:
 
-TAR_SUBCOMMAND	: set by `tar`; will be `-c`, `-t`, `-x`
-TAR_ARCHIVE		: name of current volume
-TAR_VOLUME		: number of next volume
-TAR_FD			: file descriptor to write name of new volume to
-DMFTAR_TMPFILE	: file with parameters and temp variables to be passed
-				  to volume-changer
-DMFTAR_NUMVOLS	: total number of volumes in archive
-DMFTAR_CACHEDIR : path where to store local cache copy of remote volume
+	TAR_SUBCOMMAND	: set by `tar`; will be `-c`, `-t`, `-x`
+	TAR_ARCHIVE		: name of current volume
+	TAR_VOLUME		: number of next volume
+	TAR_FD			: file descriptor to write name of new volume to
+	DMFTAR_TMPFILE	: file with parameters and temp variables to be passed
+					to volume-changer
+	DMFTAR_NUMVOLS	: total number of volumes in archive
+	DMFTAR_CACHEDIR : path where to store local cache copy of remote volume
 
 
 
@@ -163,6 +161,23 @@ via ssh and runs as a regular program in the context of the user.
 
 dmftar-server commands:
 
+	help						Display this information
+	list archive				List volumes in archive
+	list0 archive				List volumes in machine-readable format
+	exists archive				Check if archive directory exists
+	count archive				Get volume count of archive
+	index volume				Display volume index file
+	chksum volume				Display volume checksum file
+	size volume					Query volume file size
+	mkdir archive				Make archive directory
+	prefetch start+num+archive	Pre-stage volumes
+	dmget volume.tar			Request get volume from tape
+	dmput volume.tar			Request put volume on tape
+	lock directory				Set volume directory as read-only
+	unlock directory			Set volume directory write permission
+	delete archive				Delete archive (no questions asked)
+	version						Display version number
+	quit						Exit program
 
 
 
@@ -184,8 +199,19 @@ memory-hungry.
 
 Interactive mode commands:
 
+	help			Show this information
+	ls				Show directory listing
+	cd				Change directory
+	pwd				Show current directory
+	add				Add entries to extraction list
+	remove			Remove entries from extraction list
+	show			Display the extraction list
+	extract			Extract selected files and directories
+	exit, quit		Exit the dmftar shell
 
+dmftar shell can pipe command output, for example:
 
+	ls -l |more
 
 
 
