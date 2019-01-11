@@ -214,6 +214,15 @@ dmftar shell can pipe command output, for example:
 	ls -l |more
 
 
+The interactive mode code uses DirEntry instances, which are like vnodes.
+These are cached in a DCACHE (for directories) and FCACHE (for file entries).
+The cache expires in an LRU fashion.
+
++ listdir_archive(archive, entry) returns a list of DirEntry objects
++ find_dentry(archive, parent, name) returns DirEntry of name under parent dir
++ resolv_path(archive, path) return a DirEntry for given path
+
+
 
 Classes
 -------
@@ -374,7 +383,6 @@ LRUCache:		dmftar/lrucache.py
 
 Fixed size key-value store that expires oldest entry when full.
 Used by interactive mode to cache DirEntry nodes.
-There is an FCACHE for files and a DCACHE for directories.
 
 
 OrderedDict:	dmftar/ordereddict.py
