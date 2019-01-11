@@ -640,24 +640,6 @@ def resolv_path(archive, path):
     return d
 
 
-def get_dirlist(archive, path, no_contents=False):
-    # type: (dmftar.archive.Archive, str, bool) -> List[DirEntry]
-    '''returns dirlist for path'''
-
-    if not path:
-        entry = CWD
-    else:
-        entry = resolv_path(archive, path)
-        if entry is None:
-            return []
-
-    assert entry is not None
-    if entry.isdir() and not no_contents:
-        return listdir_archive(archive, entry)
-    else:
-        return [entry,]
-
-
 def get_cwd():
     # type: () -> str
     '''returns current fullpath'''
@@ -1653,18 +1635,10 @@ def shell(archive):
         elif cmd == 'cd':
             if cmd_cd(archive, args):
                 pass
-#                dirlist = get_dirlist(archive, None)
-#                filenames = [x.name for x in dirlist]
-#                readline.set_completer(Completer(filenames).complete)
-#                readline.parse_and_bind('tab: complete')
 
         elif cmd == '..':
             if cmd_cd(archive, ['..',]):
                 pass
-#                dirlist = get_dirlist(archive, None)
-#                filenames = [x.name for x in dirlist]
-#                readline.set_completer(Completer(filenames).complete)
-#                readline.parse_and_bind('tab: complete')
 
         elif cmd == 'pwd':
             cmd_pwd()
