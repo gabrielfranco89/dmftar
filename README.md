@@ -31,6 +31,32 @@ or:
 ```
 
 
+Running the test-suite
+----------------------
+
+To create a dataset, run `generate_dataset.sh`.
+The dataset is randomized, but will be around 900 MB in size.
+Note that the dataset will be created in a directory named `dataset1`
+under the _current working_ directory.
+
+```
+$ ./generate_dataset.sh
+```
+
+Multiple datasets may be generated, they will be numbered in sequence.
+
+
+You should run test suite from within the dir where the dataset dir is.
+
+```
+$ ./runtests.sh
+```
+
+* set env var `DMFTAR` to pass an alternate dmftar command
+* set env var `DATASET` to pass an alternate dataset
+
+
 'dmftar' was made by SURFsara's Data Services group.
 
 Copyright (c) 2014 SURFsara
+
