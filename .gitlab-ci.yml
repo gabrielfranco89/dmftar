@@ -43,10 +43,11 @@ rpmbuild:
     - /^release-.*$/
   script:
     - cd /tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
-    - ./setup.py bdist_rpm
     - VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
-    - cp dist/dmftar-${VERSION}-*.noarch.rpm /home/gitlab-runner/rpmbuild/RPMS/noarch/
-    - cp dist/dmftar-${VERSION}-*.src.rpm /home/gitlab-runner/rpmbuild/SRPMS/
+    - RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
+    - ./setup.py bdist_rpm --release $RELEASE
+    - cp dist/dmftar-${VERSION}-${RELEASE}.noarch.rpm /home/gitlab-runner/rpmbuild/RPMS/noarch/
+    - cp dist/dmftar-${VERSION}-${RELEASE}.src.rpm /home/gitlab-runner/rpmbuild/SRPMS/
 
 cleanup:
   stage: cleanup
