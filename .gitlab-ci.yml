@@ -47,7 +47,6 @@ rpmbuild:
     - VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
     - cp dist/dmftar-${VERSION}-*.noarch.rpm /home/gitlab-runner/rpmbuild/RPMS/noarch/
     - cp dist/dmftar-${VERSION}-*.src.rpm /home/gitlab-runner/rpmbuild/SRPMS/
-    - cp dist/dmftar-${VERSION}-*.tar.gz /home/gitlab-runner/rpmbuild/SOURCES/
 
 cleanup:
   stage: cleanup
