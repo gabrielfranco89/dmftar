@@ -40,6 +40,7 @@ Note that the dataset will be created in a directory named `dataset1`
 under the _current working_ directory.
 
 ```
+$ cd /path/to/testdir
 $ ./generate_dataset.sh
 ```
 
