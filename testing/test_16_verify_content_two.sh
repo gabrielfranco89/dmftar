@@ -19,7 +19,7 @@ test_content() {
 
 	local entry=0
 
-	tar tvf "$1" 2>/dev/null |awk '{ print $3 " " $NF }' |while read T_SIZE T_FILE
+	$TAR tvf "$1" 2>/dev/null |awk '{ print $3 " " $NF }' |while read T_SIZE T_FILE
 	do
 #		echo "TD testing  $T_SIZE  $T_FILE"
 
@@ -59,7 +59,8 @@ test_content() {
 			return 1
 		fi
 
-		ORIG_SIZE=$(stat --printf="%s" $T_FILE)
+#		ORIG_SIZE=$(stat --printf="%s" $T_FILE)
+		ORIG_SIZE=$($FILESIZE $T_FILE)
 		if [ $ORIG_SIZE -ne $T_SIZE ]
 		then
 			echo "fail: size mismatch for $T_FILE"
@@ -89,7 +90,7 @@ TEST_INDEX="$TMPDIR/test_index"
 
 for volume in ${DATASET}.dmftar/0000/*.tar*
 do
-	tar tf $volume 2>/dev/null >>"$TEST_INDEX"
+	$TAR tf $volume 2>/dev/null >>"$TEST_INDEX"
 done
 
 test_against_index() {

@@ -41,6 +41,17 @@ DMFTAR=${DMFTAR:-dmftar}
 DMFTAR="$DMFTAR --debug"	# turn on debugging
 export DMFTAR
 
+# quick n dirty way of doing BSD compatibility
+if [[ $(uname) == "Linux" ]]
+then
+	TAR=tar
+	FILESIZE="stat --printf=%s"
+else
+	TAR=gtar
+	FILESIZE="stat -f %z"
+fi
+export TAR FILESIZE
+
 
 split_debug_output() {
 	# split output into ouput.debug and normal output

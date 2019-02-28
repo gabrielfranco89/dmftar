@@ -104,7 +104,7 @@ test_volume_size() {
 
 	VOLUME="${DATASET}.dmftar/0000/${DATASET}.dmftar.tar$VOL_EXT"
 
-	VOLUME_SIZE=$(stat --printf="%s" $VOLUME)
+	VOLUME_SIZE=$($FILESIZE $VOLUME)
 
 	# tar file must be at least 200 MB in size, but not too large
 	if [ $VOLUME_SIZE -le 200000000 -o $VOLUME_SIZE -ge 201000000 ]
