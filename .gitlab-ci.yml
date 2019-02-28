@@ -46,6 +46,7 @@ functest:
   stage: test
   only:
     - /^(test.*|release-.+)$/
+  script:
     - SRCDIR=/tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
     - TESTDIR=/var/cache/dmftar-testing
     - test -d $TESTDIR
