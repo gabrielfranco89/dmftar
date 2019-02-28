@@ -57,6 +57,17 @@ $ /otherpath/runtests.sh
 * set env var `DATASET` to pass an alternate dataset
 
 
+
+gitlab CI/CD
+------------
+
+gitlab CI/CD is supported;
+
+* runs build test on every tag
+* runs a functionality test on tag `test*` and/or `release-*`
+* builds a .rpm file on tag `release-*`
+
+
 'dmftar' was made by SURFsara's Data Services group.
 
 Copyright (c) 2014 SURFsara
