@@ -3,35 +3,15 @@
 #
 
 stages:
-  - clone
   - build
   - test
   - rpmbuild
-  - cleanup
-
-git_clone:
-  stage: clone
-  only:
-    - tags
-  script:
-    - echo debug
-    - pwd
-    - ls
-    - git status
-    - echo debug end
-    - mkdir -p /tmp/$CI_PIPELINE_ID
-    - cd /tmp/$CI_PIPELINE_ID
-    - rm -rf /tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
-    - git clone $CI_REPOSITORY_URL $CI_PROJECT_NAME
-    - cd /tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
-    - git checkout tags/$CI_COMMIT_TAG
 
 build:
   stage: build
   only:
     - tags
   script:
-    - cd /tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
     - ./setup.py build
 
 #unittest:
@@ -47,7 +27,7 @@ functest:
   only:
     - /^(test.*|release-.+)$/
   script:
-    - SRCDIR=/tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
+    - SRCDIR=$CI_PROJECT_DIR
     - TESTDIR=/var/cache/dmftar-testing
     - test -d $TESTDIR
     - if [ ! -d $TESTDIR/dataset1 ]; then cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh ; fi
@@ -63,19 +43,11 @@ rpmbuild:
   only:
     - /^release-.*$/
   script:
-    - cd /tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
+    - cd $CI_PROJECT_DIR
     - VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
     - RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
     - ./setup.py bdist_rpm --release $RELEASE
     - cp dist/dmftar-${VERSION}-${RELEASE}.noarch.rpm /home/gitlab-runner/rpmbuild/RPMS/noarch/
     - cp dist/dmftar-${VERSION}-${RELEASE}.src.rpm /home/gitlab-runner/rpmbuild/SRPMS/
-
-cleanup:
-  stage: cleanup
-  only:
-    - tags
-  script:
-    - rm -rf /tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
-  when: always
 
 # EOB
