@@ -17,7 +17,7 @@ then
 fi
 export LIBDIR
 
-TMPDIR=/tmp/dmftar-testing
+TMPDIR=/tmp/dmftar-testing.$USER
 export TMPDIR
 mkdir -p -m 750 $TMPDIR
 
