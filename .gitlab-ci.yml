@@ -5,7 +5,7 @@
 stages:
   - clone
   - build
-#  - test
+  - test
   - rpmbuild
   - cleanup
 
@@ -36,6 +36,21 @@ build:
 #  script:
 #    - cd /tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
 #    - PYTHONPATH=/tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME/dmftar python -m unittest test_dmftar.py
+
+functest:
+  stage: test
+  only:
+    - /^(test|release)-.*$/
+    - SRCDIR=/tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
+    - TESTDIR=/var/cache/dmftar-testing
+    - test -d $TESTDIR
+    - if [ ! -d $TESTDIR/dataset1 ]; then cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh ; fi
+    - rm -rf $TESTDIR/sw
+    - mkdir -p $TESTDIR/sw
+    - cd $SRCDIR
+    - ./setup.py install --prefix=$TESTDIR/sw
+    - cd $TESTDIR
+    - DMFTAR=$TESTDIR/sw/bin/dmftar $SRCDIR/testing/runtests.sh
 
 rpmbuild:
   stage: rpmbuild
