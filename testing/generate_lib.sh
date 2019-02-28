@@ -137,75 +137,82 @@ gen_small_file() {
 
 gen_files() {
 	# $1 is directory where to put files
-	local i
 
-	for i in `seq 1 $NUM_SMALL`
+	local i=0
+	while [[ $i < $NUM_SMALL ]]
 	do
 		gen_small_file $1 $i
+		((i++))
 	done
 
-	for i in `seq 1 $NUM_MEDIUM`
+	i=0
+	while [[ $i < $NUM_MEDIUM ]]
 	do
 		gen_medium_file $1 $i
+		((i++))
 	done
 
-	for i in `seq 1 $NUM_LARGE`
+	i=0
+	while [[ $i < $NUM_LARGE ]]
 	do
 		gen_large_file $1 $i
+		((i++))
 	done
 }
 
 gen_subdirs() {
 	# $1 is directory where to put subdirs
 	local dname
-	local i
 
-	for i in `seq 1 $NUM_SUB_DIRS`
+	local i=0
+	while [[ $i < $NUM_SUB_DIRS ]]
 	do
 		dname="$1/sub-${DIRLEVEL}.$i"
 		mkdir -p $dname
-		DIRLEVEL=$((DIRLEVEL + 1))
+		((DIRLEVEL++))
 
 		# TD print current dir
 		echo "$dname/"
 
-		if [ $DIRLEVEL -lt $DIR_DEPTH ]
+		if [[ $DIRLEVEL < $DIR_DEPTH ]]
 		then
 			gen_subdirs $dname
 		fi
 
 		gen_files $dname
 
-		DIRLEVEL=$((DIRLEVEL - 1))
+		((DIRLEVEL--))
+		((i++))
 	done
 }
 
 gen_topdirs() {
 	local dname
-	local i
 
-	for i in `seq 1 $NUM_TOP_DIRS`
+	local i=0
+	while [[ $i < $NUM_TOP_DIRS ]]
 	do
 		dname="top-$i"
 		mkdir -p $dname
-		DIRLEVEL=$((DIRLEVEL + 1))
+		((DIRLEVEL++))
 
 		# TD print current dir
 		echo "$dname/"
 
-		if [ $DIRLEVEL -lt $DIR_DEPTH ]
+		if [[ $DIRLEVEL < $DIR_DEPTH ]]
 		then
 			gen_subdirs $dname
 		fi
 
 		gen_files $dname
 
-		DIRLEVEL=$((DIRLEVEL - 1))
+		((DIRLEVEL--))
+		((i++))
 	done
 }
 
 gen_rblock() {
-	if [ $(uname) == "Linux" ]
+	if [[ $(uname) == "Linux" ]]
 	then
 		BS="1M"
 	else
