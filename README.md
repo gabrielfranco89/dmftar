@@ -41,7 +41,7 @@ under the _current working_ directory.
 
 ```
 $ cd /path/to/testdir
-$ ./generate_dataset.sh
+$ /otherpath/generate_dataset.sh
 ```
 
 Multiple datasets may be generated, they will be numbered in sequence.
@@ -50,7 +50,7 @@ Multiple datasets may be generated, they will be numbered in sequence.
 You should run test suite from within the dir where the dataset dir is.
 
 ```
-$ ./runtests.sh
+$ /otherpath/runtests.sh
 ```
 
 * set env var `DMFTAR` to pass an alternate dmftar command
