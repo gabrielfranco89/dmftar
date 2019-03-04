@@ -51,8 +51,7 @@ rpmbuild:
     - cp dist/dmftar-${VERSION}-${RELEASE}.src.rpm /home/gitlab-runner/rpmbuild/SRPMS/
   artifacts:
     paths:
-      - dist/dmftar-*.noarch.rpm
-      - dist/dmftar-*.src.rpm
+      - dist/dmftar-*.rpm
     expire_in: 1 week
 
 # EOB
