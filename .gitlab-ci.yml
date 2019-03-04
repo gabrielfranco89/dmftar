@@ -49,5 +49,10 @@ rpmbuild:
     - ./setup.py bdist_rpm --release $RELEASE
     - cp dist/dmftar-${VERSION}-${RELEASE}.noarch.rpm /home/gitlab-runner/rpmbuild/RPMS/noarch/
     - cp dist/dmftar-${VERSION}-${RELEASE}.src.rpm /home/gitlab-runner/rpmbuild/SRPMS/
+  artifacts:
+    paths:
+      - /home/gitlab-runner/rpmbuild/RPMS/noarch/dmftar-${VERSION}-${RELEASE}.noarch.rpm
+      - /home/gitlab-runner/rpmbuild/SRPMS/dmftar-${VERSION}-${RELEASE}.src.rpm
+    expire_in: 1 week
 
 # EOB
