@@ -171,8 +171,7 @@ Supported checksum algorithms are:''' %
                 sys.exit(0)
 
         # load the config file
-        if not conf.load(cfg_filename, hard_fail=cfg_filename is not None):
-            return False
+        conf.load(cfg_filename, hard_fail=cfg_filename is not None)
 
         # parse all other options
         for opt, optarg in opts:
@@ -576,5 +575,8 @@ if __name__ == '__main__':
     except EnvironmentError as _err:
         error(_err.strerror)
         sys.exit(-1)
+    except KeyboardInterrupt:   # user hit Ctrl-C
+        print
+        sys.exit(127)
 
 # EOB

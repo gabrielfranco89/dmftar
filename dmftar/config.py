@@ -155,82 +155,80 @@ class Config(object):
             Config.find_config()
 
     def load(self, filename=None, hard_fail=False, pure=True):
-        # type: (str, bool, bool) -> bool
+        # type: (str, bool, bool) -> None
         '''load config file
-        if hard_fail returns False on error
+        if not hard_fail then certain exceptions are ignored
         if pure then only 'true' configurables are loaded,
         else it also loads parameters passed between main program
         and the volume-changer
+
+        May raise IOError, RuntimeError
         '''
 
         if filename is None:
-            if not self.load(Config.DEFAULT_CONFIG):
-                return False
+            self.load(Config.DEFAULT_CONFIG)
 
+            # "overload" user config
             try:
                 home = os.environ['HOME']
             except KeyError:
-                return True
+                # no HOME dir; ignore loading ~/.configrc
+                return
 
             # load ~/.configrc
-            if not self.load(os.path.join(home, Config.DEFAULT_RC)):
-                return False
-
-            return True
+            self.load(os.path.join(home, Config.DEFAULT_RC))
+            return
 
         debug('reading config %s' % filename)
         try:
             f = open(filename)
         except IOError as err:
             if hard_fail:
-                error('failed to open %s: %s' % (filename, err.strerror))
-                return False
+                # re-raise the IOError
+                raise err
 
             # it is not a hard error
             debug('failed to open %s: %s' % (filename, err.strerror))
-            return True
+            return
 
         errors = 0
-        try:
-            with f:
-                lineno = 0
-                for line in f:
-                    lineno += 1
-                    line = line.strip()
-                    if not line:
-                        continue
+        with f:
+            lineno = 0
+            for line in f:
+                lineno += 1
+                line = line.strip()
+                if not line:
+                    continue
 
-                    if line[0] == '#':
-                        # skip comments
-                        continue
+                if line[0] == '#':
+                    # skip comments
+                    continue
 
-                    try:
-                        key, value = line.split('=', 1)
-                    except ValueError:
-                        error('%s:%d: syntax error' % (filename, lineno))
-                        errors += 1
-                        continue
+                try:
+                    key, value = line.split('=', 1)
+                except ValueError:
+                    error('%s:%d: syntax error' % (filename, lineno))
+                    errors += 1
+                    continue
 
-                    key = key.strip()
-                    if not key:
-                        error('%s:%d: syntax error' % (filename, lineno))
-                        errors += 1
-                        continue
+                key = key.strip()
+                if not key:
+                    error('%s:%d: syntax error' % (filename, lineno))
+                    errors += 1
+                    continue
 
-                    value = value.strip()
-                    if not self.set_value(key, value, filename, lineno, pure):
-                        errors += 1
-        except IOError as err:
-            error('read error: %s: %s' % (filename, err.strerror))
-            return False
+                value = value.strip()
+                if not self.set_value(key, value, filename, lineno, pure):
+                    errors += 1
 
-        return errors == 0
+        if errors:
+            raise RuntimeError('failed to load config %s' % filename)
 
     def load_params(self, filename):
-        # type: (str) -> bool
+        # type: (str) -> None
         '''load parameters'''
 
-        return self.load(filename, hard_fail=True, pure=False)
+        self.load(filename, hard_fail=True, pure=False)
 
     def set_value(self, var, val, filename=None, lineno=-1, pure=True):
         # type: (str, Union[str, bool], str, int, bool) -> bool
@@ -615,8 +613,7 @@ class Config(object):
         if not filename:
             raise EnvironmentError(errno.EINVAL, 'environment variable DMFTAR_TMPFILE is not set')
 
-        if not self.load_params(filename):
-            sys.exit(-1)
+        self.load_params(filename)
 
         self.tmpfile = filename
 
