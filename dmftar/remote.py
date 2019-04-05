@@ -15,7 +15,7 @@ except ImportError:
     pass
 
 from dmftar import stdio
-from dmftar.stdio import error, fatal, debug
+from dmftar.stdio import error, debug
 
 # Note: these commands must be set via init_cmd_rsh|rcp()
 CMD_RSH = None
@@ -52,11 +52,13 @@ def command(remote_addr, cmd):
     The command is handled by dmftar-server
 
     Returns pair: output, ok_boolean
+
+    May raise ValueError
     '''
 
     debug('issue remote cmd: ' + cmd)
     if remote_addr is None:
-        fatal('remote_addr is None')
+        raise ValueError('remote_addr is None')
     assert remote_addr is not None  # this helps mypy
 
     assert CMD_RSH is not None
