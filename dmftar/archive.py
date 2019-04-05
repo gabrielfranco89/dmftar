@@ -8,6 +8,7 @@
 import os
 import sys
 import subprocess
+import errno
 import re
 
 try:
@@ -15,7 +16,7 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import error, fatal, debug
+from dmftar.stdio import error, debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
 from dmftar import lib, remote, filesystem, bytesize
@@ -77,7 +78,7 @@ class Archive(object):
         assert env.tar_archive is not None
         arr = env.tar_archive.split(os.sep)
         if len(arr) < 3:
-            fatal('invalid path in TAR_ARCHIVE environment variable')
+            raise EnvironmentError(errno.EINVAL, 'invalid path in TAR_ARCHIVE environment variable')
 
 # NOTE we get the archive.path and archive.name from config
 #
@@ -90,7 +91,7 @@ class Archive(object):
 #        try:
 #            _ = int(numbered_dir)
 #        except ValueError:
-#            fatal('invalid path in TAR_ARCHIVE environment variable')
+#            raise EnvironmentError(errno.EINVAL, 'invalid path in TAR_ARCHIVE environment variable')
 #
 #        self.path = os.sep.join(arr)
         debug('archive.path = %s' % self.path)
@@ -103,8 +104,7 @@ class Archive(object):
             try:
                 self.num_volumes = int(os.environ['DMFTAR_NUMVOLS'])
             except ValueError:
-                fatal("invalid value for DMFTAR_NUMVOLS: '%s'" %
-                      os.environ['DMFTAR_NUMVOLS'])
+                raise EnvironmentError(errno.EINVAL, "invalid value for DMFTAR_NUMVOLS: '%s'" % os.environ['DMFTAR_NUMVOLS'])
         else:
             self.num_volumes = 0
         debug('archive.num_volumes = %d' % self.num_volumes)

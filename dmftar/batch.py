@@ -16,7 +16,7 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import stdout, error, fatal, debug
+from dmftar.stdio import stdout, error, debug
 from dmftar.filesystem import dmf_capable
 from dmftar import lib
 
@@ -135,10 +135,12 @@ class Batch(object):
         # type: (str) -> bool
         '''add filename to filelist, splitting the volume as appropriate
         Returns True on success, False on error
+
+        May raise ValueError
         '''
 
         if self.config.volume_size < 0:
-            fatal('illegal volume size: %d' % self.config.volume_size)
+            raise ValueError('illegal volume size: %d' % self.config.volume_size)
 
         # Note: it's sufficient to put only offline (OFL) files on this list
         # but getting the migration state in Python is not efficient

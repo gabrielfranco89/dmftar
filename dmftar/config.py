@@ -8,6 +8,7 @@
 import os
 import sys
 import subprocess
+import errno
 import tempfile
 import hashlib
 
@@ -17,7 +18,7 @@ except ImportError:
     pass
 
 from dmftar import bytesize, lib, remote, stdio
-from dmftar.stdio import error, fatal, debug
+from dmftar.stdio import error, debug
 
 
 class Config(object):
@@ -76,7 +77,9 @@ class Config(object):
 
     def __init__(self):
         # type: () -> None
-        '''initialise instance'''
+        '''initialise instance
+        May raise ValueError
+        '''
 
         self.verbose = False
         self.quiet = False
@@ -89,12 +92,10 @@ class Config(object):
         self.algorithm = Config.DEFAULT_ALGORITHM
 
         # these command must be present on PATH
-        try:
-            self.tar_binary = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
-            self.volume_changer = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
-            self.cmd_find_batch = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
-        except ValueError as err:
-            fatal(str(err))
+        # May raise ValueError
+        self.tar_binary = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
+        self.volume_changer = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
+        self.cmd_find_batch = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
 
         # these are not fatal
         try:
@@ -128,7 +129,8 @@ class Config(object):
         except ValueError as err:
             # only fatal if we do have dmget
             if self.cmd_dmget is not None:
-                fatal(str(err))
+                # re-raise ValueError
+                raise err
             else:
                 self.pipe_cmd_dmget_batch = None
 
@@ -602,16 +604,16 @@ class Config(object):
         # type: () -> None
         '''get config + parameters via tempfile
         temp filename is in environment variable DMFTAR_TMPFILE
-        Exits the program on error
+        May raise EnvironmentError
         '''
 
         try:
             filename = os.environ['DMFTAR_TMPFILE']
         except KeyError:
-            fatal('environment variable DMFTAR_TMPFILE is not set')
+            raise EnvironmentError(errno.EINVAL, 'environment variable DMFTAR_TMPFILE is not set')
 
         if not filename:
-            fatal('environment variable DMFTAR_TMPFILE is not set')
+            raise EnvironmentError(errno.EINVAL, 'environment variable DMFTAR_TMPFILE is not set')
 
         if not self.load_params(filename):
             sys.exit(-1)
@@ -725,25 +727,22 @@ archive_dir = %s
     def require_gnu_tar(self):
         # type: () -> None
         '''verify that we have GNU tar
-        Exit on error
+        May raise OSError, RuntimeError
         '''
 
         debug('running %s --version' % self.tar_binary)
         sys.stdout.flush()
-        try:
-            f = subprocess.Popen([self.tar_binary, '--version'],    # type: ignore
-                                 bufsize=-1, shell=False,
-                                 stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT).stdout
-        except OSError as err:
-            error('%s: %s' % (self.tar_binary, err.strerror))
-            sys.exit(-1)
+        # this may raise OSError (no such file)
+        f = subprocess.Popen([self.tar_binary, '--version'],    # type: ignore
+                             bufsize=-1, shell=False,
+                             stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT).stdout
 
         with f:             # type: ignore
             for line in f:  # type: ignore
                 if 'GNU ' in line:
                     return
 
-        fatal('%s requires GNU tar' % stdio.PROG)
+        raise RuntimeError('%s requires GNU tar' % stdio.PROG)
 
 # EOB

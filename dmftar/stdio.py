@@ -51,14 +51,6 @@ def error(msg):
     stderr(PROG + ': error: ' + msg)
 
 
-def fatal(msg):
-    # type: (str) -> None
-    '''print fatal error message and exit'''
-
-    stderr('\n\n' + PROG + ': fatal: ' + msg + '\n')
-    sys.exit(-1)
-
-
 def debug(msg):
     # type: (str) -> None
     '''print debug message'''

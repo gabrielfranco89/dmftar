@@ -18,7 +18,7 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import stdout, error, debug, fatal, warning
+from dmftar.stdio import stdout, error, debug, warning
 from dmftar.batch import Batch
 from dmftar.lib import make_cmd_arr
 from dmftar.tar_env import TarEnv
@@ -163,7 +163,7 @@ def create_final_volume(arch):
 
     vol = arch.volume_bynumber(arch.num_volumes)
     if vol is None:
-        fatal('unexpected error: volume is None')
+        raise RuntimeError('unexpected error: volume is None')
     assert vol is not None  # this helps mypy
 
     # put params in environment variables

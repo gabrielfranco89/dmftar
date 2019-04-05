@@ -869,6 +869,9 @@ if __name__ == '__main__':
     except EnvironmentError as _err:
         error(_err.strerror)
         sys.exit(-1)
+    except KeyboardInterrupt:   # user hit Ctrl-C
+        print
+        sys.exit(127)
 
 #   sys.exit(0)
 

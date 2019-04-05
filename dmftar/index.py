@@ -19,7 +19,7 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import stdout, warning, error, fatal, debug
+from dmftar.stdio import stdout, warning, error, debug
 from dmftar import lib, remote
 
 # only used for typing:
@@ -260,11 +260,13 @@ def create(arch, volnum):
     # type: (dmftar.archive.Archive, int) -> bool
     '''create index for volume
     Returns True on success, False on error
+
+    May raise RuntimeError
     '''
 
     vol = arch.volume_bynumber(volnum)
     if vol is None:
-        fatal('unexpected error: volume is None')
+        raise RuntimeError('unexpected error: volume is None')
 
     # FIXME so much for OOP
     if arch.remote is None:
