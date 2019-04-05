@@ -34,7 +34,7 @@ except ImportError:
     pass
 
 from dmftar import stdio, lib
-from dmftar.stdio import stdout, error, fatal, debug
+from dmftar.stdio import stdout, error, debug
 from dmftar.archive import Archive
 from dmftar.config import Config
 from dmftar.volume import Volume
@@ -753,11 +753,12 @@ def volume_bynumber(volume, volnum):
     # type: (str, int) -> str
     '''Return volume name with seq number #volnum
     Note that the file may not actually exist
+    May raise ValueError
     '''
 
     arr = volume.split(os.sep)
     if len(arr) < 3:
-        fatal('invalid volume path: %s' % volume)
+        raise ValueError('invalid volume path: %s' % volume)
 
     filename = arr.pop()
 
@@ -768,7 +769,7 @@ def volume_bynumber(volume, volnum):
         _ = int(numbered_dir)
     except ValueError:
         # it's not a number
-        fatal("invalid volume '%s' (no numbered dir found)" % volume)
+        raise ValueError("invalid volume '%s' (no numbered dir found)" % volume)
 
     arr.append('%04d' % (volnum / 1000))
 
@@ -776,7 +777,7 @@ def volume_bynumber(volume, volnum):
     try:
         archive, _ = filename.rsplit('.tar')
     except ValueError:
-        fatal('invalid volume name: %s' % volume)
+        raise ValueError('invalid volume name: %s' % volume)
 
     if volnum <= 1:
         arr.append(archive + '.tar')
@@ -788,11 +789,13 @@ def volume_bynumber(volume, volnum):
 
 def volume_number(volume):
     # type: (str) -> int
-    '''Return seq number of volume'''
+    '''Return seq number of volume
+    May raise ValueError
+    '''
 
     m = re.search(REGEX_VOLUME, volume)
     if not m:
-        fatal('invalid volume name: %s' % volume)
+        raise ValueError('invalid volume name: %s' % volume)
     assert m is not None    # this helps mypy
 
     num_str = m.groups()[1]
@@ -803,7 +806,7 @@ def volume_number(volume):
         volnum = int(num_str)
     except ValueError:
         # shouldn't happen, regex has pattern \d+
-        fatal('invalid volume number: %s' % volume)
+        raise ValueError('invalid volume number: %s' % volume)
 
     return volnum
 
@@ -845,13 +848,27 @@ def get_options():
 
 
 if __name__ == '__main__':
-    _ = Config()        # only to initialize the Config class
-    get_options()
-    init_cmd_table()
-    if not server():
-        # error return
-        # note that exit code -1 means ssh could not connect to server
-        sys.exit(20)
+    try:
+        _ = Config()        # only to initialize the Config class
+        get_options()
+        init_cmd_table()
+        if not server():
+            # error return
+            # note that exit code -1 means ssh could not connect to server
+            sys.exit(20)
+
+    except (RuntimeError, ValueError) as _err:
+        error(str(_err))
+        sys.exit(-1)
+    except (IOError, OSError) as _err:
+        if hasattr(_err, 'filename') and _err.filename is not None:
+            error('%s: %s' % (_err.filename, _err.strerror))
+        else:
+            error(_err.strerror)
+        sys.exit(-1)
+    except EnvironmentError as _err:
+        error(_err.strerror)
+        sys.exit(-1)
 
 #   sys.exit(0)
 
