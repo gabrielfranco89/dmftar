@@ -460,8 +460,7 @@ def main():
         conf.require_gnu_tar()
 
         # put certain settings in environment for volume-changer
-        if not conf.putenv():
-            sys.exit(-1)
+        conf.putenv()
 
         # make archive object
         arch = Archive(conf)

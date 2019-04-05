@@ -545,25 +545,24 @@ class Config(object):
         self.tmpfile = filename
 
     def putenv(self):
-        # type: () -> bool
+        # type: () -> None
         '''put config settings + params in a temp file
         The temp filename is published in
         environment variable DMFTAR_TMPFILE
+
+        May raise RuntimeError, OSError, IOError
         '''
 
         if self.tmpfile is None:
             # make temp file
             fd, filename = tempfile.mkstemp(suffix='.tmp', prefix='dmftar-')
             if fd < 0 or filename is None:
-                error('failed to create temp file')
-                return False
+                raise RuntimeError('failed to create temp file')
 
             # make file object
             try:
                 f = os.fdopen(fd, 'w+b')
             except OSError as err:
-                error('failed to make temp file: %s' % err.strerror)
-
                 try:
                     os.close(fd)
                 except OSError:
@@ -573,17 +572,12 @@ class Config(object):
                     os.unlink(filename)
                 except OSError:
                     pass
-                return False
+                raise RuntimeError('failed to make temp file: %s: %s' % (filename, err.strerror))
 
         else:
             # we already have a temp file; rewrite it
             filename = self.tmpfile
-            try:
-                f = open(filename, 'w+b')
-            except IOError as err:
-                error('failed to write tempfile %s: %s' % (filename,
-                                                           err.strerror))
-                return False
+            f = open(filename, 'w+b')
 
         remote_addr = self.remote
         if remote_addr is None:
@@ -625,7 +619,6 @@ archive_dir = %s
 
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename
-        return True
 
     def cleanup(self):
         # type: () -> None
