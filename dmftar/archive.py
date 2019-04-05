@@ -172,8 +172,9 @@ class Archive(object):
         '''
 
         # find out how many volumes there are
-        output, ret = remote.command(self.remote, 'count %s' % self)
-        if not ret:
+        try:
+            output = remote.command(self.remote, 'count %s' % self)
+        except remote.RemoteError:
             # error message should already have been printed
             return False
         assert output is not None

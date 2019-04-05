@@ -431,14 +431,8 @@ Supported checksum algorithms are:''' %
 
         else:
             # check whether remote archive already exists
-            output, ok = remote.command(self.remote, ('exists ' +
-                                                      self.archive_dir))
-            if not ok:
-                # remote error encountered
-                debug('remote error encountered')
-                raise RuntimeError('remote error encountered')
-
-            assert output is not None # this helps mypy
+            output = remote.command(self.remote, 'exists ' + self.archive_dir)
+            assert output is not None   # this helps mypy
             output = output.strip()
             if output == 'OK':
                 # do not overwrite remote archive

@@ -334,7 +334,6 @@ def do_list(arch):
             return False
 
     volnum = 1
-    ret = 0
     while volnum <= arch.num_volumes:
         # cat the index
         stdout('volume #%d' % volnum)
@@ -353,8 +352,9 @@ def do_list(arch):
 
         else:
             # list remote index
-            output, ret = remote.command(arch.remote, 'index %s' % vol.remote_filename())
-            if not ret:
+            try:
+                output = remote.command(arch.remote, 'index %s' % vol.remote_filename())
+            except remote.RemoteError:
                 return False
 
             if output is not None:

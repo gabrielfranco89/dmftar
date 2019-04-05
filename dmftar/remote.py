@@ -15,7 +15,7 @@ except ImportError:
     pass
 
 from dmftar import stdio
-from dmftar.stdio import error, debug
+from dmftar.stdio import debug
 
 # Note: these commands must be set via init_cmd_rsh|rcp()
 CMD_RSH = None
@@ -53,13 +53,12 @@ def init_cmd_rcp(cmd_rcp):
 
 
 def command(remote_addr, cmd):
-    # type: (Optional[str], str) -> Tuple[Optional[str], bool]
+    # type: (Optional[str], str) -> str
     '''issue a remote command
     The command is handled by dmftar-server
+    Returns output
 
-    Returns pair: output, ok_boolean
-
-    May raise ValueError
+    May raise RemoteError, ValueError
     '''
 
     debug('issue remote cmd: ' + cmd)
@@ -82,8 +81,7 @@ def command(remote_addr, cmd):
                                 stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE)
     except OSError as err:
-        error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-        return None, False
+        raise RemoteError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
     # URI encode the command argument (if any)
     arr = cmd.split(' ', 1)
@@ -112,21 +110,19 @@ def command(remote_addr, cmd):
     arr = greeting.split(' ', 1)
     if arr[0] != SERVER_IDENT:
         debug('server responded: ' + greeting)
-        error('invalid server response')
-        return None, False
+        raise RemoteError('invalid server response')
 
     if proc.returncode != 0:
         # error message will have been printed
-        return output, False
+        raise RemoteError('%s: returncode %d' % (cmd_arr[0], proc.returncode))
 
-    return output, True
+    return output
 
 
 def test_rsh(remote_addr):
     # type: (str) -> None
     '''test if the remote shell is clean
-
-    May raise RemoteError, OSError
+    May raise RemoteError
     '''
 
     if remote_addr is None:
@@ -144,8 +140,7 @@ def test_rsh(remote_addr):
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
     except OSError as err:
-        err.filename = cmd_arr[0]
-        raise err
+        raise RemoteError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
     output, errput = proc.communicate()
 

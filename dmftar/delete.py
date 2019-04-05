@@ -137,9 +137,9 @@ def delete_remote(arch):
     assert arch.remote is not None
 
     archive_dir = str(arch)
-    output, ok = remote.command(arch.remote, ('delete-archive %s' %
-                                              archive_dir))
-    if not ok:
+    try:
+        output = remote.command(arch.remote, 'delete-archive %s' % archive_dir)
+    except remote.RemoteError:
         return False
 
     # workaround; stdout() will add an extra newline

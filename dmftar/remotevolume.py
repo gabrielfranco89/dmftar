@@ -99,9 +99,9 @@ class RemoteVolume(Volume):
         or -1 on error
         '''
 
-        output, ok = remote.command(self.archive.remote, 'size %s' %
-                                    self.remote_filename())
-        if not ok:
+        try:
+            output = remote.command(self.archive.remote, 'size %s' % self.remote_filename())
+        except remote.RemoteError:
             return -1
 
         assert output is not None
@@ -160,9 +160,9 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmget
-        _, ret = remote.command(self.archive.remote, 'dmget %s' %
-                                self.remote_filename())
-        if not ret:
+        try:
+            remote.command(self.archive.remote, 'dmget %s' % self.remote_filename())
+        except remote.RemoteError:
             return False
 
         return True
@@ -175,9 +175,12 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmput
-        _, ret = remote.command(self.archive.remote, 'dmput %s' %
-                                self.remote_filename())
-        return ret
+        try:
+            remote.command(self.archive.remote, 'dmput %s' % self.remote_filename())
+        except remote.RemoteError:
+            return False
+
+        return True
 
     def dmget_idx(self):
         # type: () -> bool
@@ -218,8 +221,10 @@ class RemoteVolume(Volume):
         num_plus_archivedir = '%d+%d+%s' % (start_number, num,
                                             str(self.archive))
         # return value is ignored (don't care)
-        _, _ = remote.command(self.archive.remote,
-                              'prefetch ' + num_plus_archivedir)
+        try:
+            remote.command(self.archive.remote, 'prefetch ' + num_plus_archivedir)
+        except remote.RemoteError:
+            pass
 
     def remote_copy_stage(self):
         # type: () -> bool
@@ -277,8 +282,9 @@ class RemoteVolume(Volume):
         dstdir = os.path.dirname(self.remote_filename())
         # remote mkdir -p
         # because the remote destination dir has to exist
-        _, ret = remote.command(self.archive.remote, 'mkdir ' + dstdir)
-        if not ret:
+        try:
+            remote.command(self.archive.remote, 'mkdir ' + dstdir)
+        except remote.RemoteError:
             # error message already printed
             return False
 
@@ -402,8 +408,9 @@ class RemoteVolume(Volume):
         '''locks remote directory'''
 
         path = os.path.dirname(self.remote_filename())
-        _, ok = remote.command(self.archive.remote, 'lock %s' % path)
-        if not ok:
+        try:
+            remote.command(self.archive.remote, 'lock %s' % path)
+        except remote.RemoteError:
             warning('failed to set remote directory %s read-only' % path)
 
     def unlock_directory(self):
@@ -411,8 +418,9 @@ class RemoteVolume(Volume):
         '''unlocks remote directory'''
 
         path = os.path.dirname(self.remote_filename())
-        _, ok = remote.command(self.archive.remote, 'unlock %s' % path)
-        if not ok:
+        try:
+            remote.command(self.archive.remote, 'unlock %s' % path)
+        except remote.RemoteError:
             warning('failed to set write access on directory %s' % path)
 
 # EOB
