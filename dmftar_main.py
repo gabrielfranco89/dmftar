@@ -29,7 +29,7 @@ except ImportError:
     pass
 
 from dmftar import bytesize, remote, verify_content, interactive
-from dmftar.stdio import warning, error, debug, fatal
+from dmftar.stdio import warning, error, debug
 from dmftar.archive import Archive
 from dmftar.checksum import Checksum
 from dmftar.config import Config
@@ -491,7 +491,7 @@ Supported checksum algorithms are:''' %
 
             if output != 'NACK':
                 debug('server output = %s' % output)
-                fatal('unexpected message from server')
+                raise ValueError('unexpected message from server')
 
         # it does not yet exist
         return True
