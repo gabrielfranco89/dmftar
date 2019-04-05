@@ -187,6 +187,8 @@ class Batch(object):
         # type: () -> bool
         '''write filelist to (temp) file
         Returns True on success, False on error
+
+        May raise OSError, RuntimeError
         '''
 
         debug('creating batch #%d' % self.volnum)
@@ -195,8 +197,7 @@ class Batch(object):
 
         # make directory
         dirname = os.path.dirname(filename)
-        if not lib.mkdir_p(dirname):
-            return False
+        lib.mkdir_p(dirname)
 
         # write the file
         try:

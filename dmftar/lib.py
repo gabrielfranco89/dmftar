@@ -7,6 +7,7 @@
 
 import os
 import sys
+import errno
 import re
 
 try:
@@ -67,29 +68,25 @@ def make_cmd_arr(cmd, symbols):
 
 
 def mkdir_p(dirname, mode=0750):
-    # type: (str, int) -> bool
+    # type: (str, int) -> None
     '''make directory, like mkdir -p
-    Returns True on success, False on error
+    May raise OSError, RuntimeError
     '''
 
     if os.path.isdir(dirname):
         # already exists
         # it's OK
-        return True
+        return
 
     # path already exists as file?
     if os.path.exists(dirname):
-        error('%s: not a directory' % dirname)
-        return False
+        raise OSError(errno.ENOTDIR, 'Not a directory', dirname)
 
     # make dir + leading dirs
     try:
         os.makedirs(dirname, mode)
     except OSError as err:
-        error('failed to make directory %s: %s' % (dirname, err.strerror))
-        return False
-
-    return True
+        raise RuntimeError('failed to make directory %s: %s' % (dirname, err.strerror))
 
 
 def search_path(cmd):

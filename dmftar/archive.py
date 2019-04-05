@@ -110,13 +110,13 @@ class Archive(object):
         debug('archive.num_volumes = %d' % self.num_volumes)
 
     def mkdir(self):
-        # type: () -> bool
+        # type: () -> None
         '''make archive directory
-        Returns True on success
+        May raise OSError
         '''
 
         dstdir = '%s' % self
-        return lib.mkdir_p(dstdir)
+        lib.mkdir_p(dstdir)
 
     def volume_bynumber(self, num, local=False):
         # type: (int, bool) -> Optional[Union[Volume, RemoteVolume]]
