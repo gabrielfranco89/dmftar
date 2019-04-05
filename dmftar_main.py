@@ -560,8 +560,21 @@ if __name__ == '__main__':
         # turn off debug color codes
         dmftar.stdio.DEBUG_COLORS = False
 
-    # note: I don't like this coding style of using main(), but
-    # it does scope local vars nicely
-    main()
+    try:
+        # note: I don't like this coding style of using main(), but
+        # it does scope local vars nicely
+        main()
+    except (RuntimeError, ValueError) as _err:
+        error(str(_err))
+        sys.exit(-1)
+    except (IOError, OSError) as _err:
+        if hasattr(_err, 'filename') and _err.filename is not None:
+            error('%s: %s' % (_err.filename, _err.strerror))
+        else:
+            error(_err.strerror)
+        sys.exit(-1)
+    except EnvironmentError as _err:
+        error(_err.strerror)
+        sys.exit(-1)
 
 # EOB
