@@ -187,50 +187,50 @@ Supported checksum algorithms are:''' %
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-c'
                 elif self.tar_subcommand != '-c':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt in ('-t', '--list'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-t'
                 elif self.tar_subcommand != '-t':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt in ('-x', '--extract'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-x'
                 elif self.tar_subcommand != '-x':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt in ('-d', '--download'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--download'
                 elif self.tar_subcommand != '--download':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt in ('-V', '--verify'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--verify'
                 elif self.tar_subcommand != '--verify':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt == '--verify-content':
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--verify-content'
                 elif self.tar_subcommand != '--verify-content':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt in ('-i', '--interactive'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--interactive'
                 elif self.tar_subcommand != '--interactive':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt == '--regen-index':
                 # we need to pass this to the volume-changer
@@ -241,8 +241,8 @@ Supported checksum algorithms are:''' %
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--regen'
                 elif self.tar_subcommand != '--regen':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt == '--regen-checksum':
                 # we need to pass this to the volume-changer
@@ -253,19 +253,19 @@ Supported checksum algorithms are:''' %
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--regen'
                 elif self.tar_subcommand != '--regen':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt == '--delete-archive':
                 if '--delete-archive' not in sys.argv:
-                    raise OptionError("%s: You must type '--delete-archive' out full "
-                                      "if you wish to delete an archive" % PROG)
+                    raise OptionError("You must type '--delete-archive' out full "
+                                      "if you wish to delete an archive")
 
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--delete-archive'
                 elif self.tar_subcommand != '--delete-archive':
-                    raise OptionError("%s: options '%s' and '%s' can not be combined" %
-                                      (PROG, opt, self.tar_subcommand))
+                    raise OptionError("options '%s' and '%s' can not be combined" %
+                                      (opt, self.tar_subcommand))
 
             elif opt in ('-f', '--archive'):
                 self.archive_dir = optarg
@@ -310,11 +310,13 @@ Supported checksum algorithms are:''' %
 
         # check that an action was given
         if self.tar_subcommand is None:
-            raise ValueError('%s: you must select an action, such as '
-                             '--create, --list, --extract' % PROG)
+            self.short_usage()
+            sys.exit(1)
+#            raise OptionError('you must select an action, such as '
+#                              '--create, --list, --extract')
 
         if self.archive_dir is None:
-            raise ValueError("%s: no archive directory given (use option '-f')" % PROG)
+            raise OptionError("no archive directory given (use option '-f')")
 
         self.check_args(args)
 
@@ -369,7 +371,7 @@ Supported checksum algorithms are:''' %
                                             '--interactive',
                                             '--regen',
                                             '--delete-archive'):
-            raise ValueError('too many command-line arguments given')
+            raise OptionError('too many command-line arguments given')
 
         if self.tar_subcommand == '-c':
             if not args:
