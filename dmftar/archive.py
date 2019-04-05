@@ -137,7 +137,6 @@ class Archive(object):
         # of type Volume or RemoteVolume
         # But it's object-oriented programming;
         # a RemoteVolume is also a Volume
-        # pylint: disable=I0011,R0204
         if local or self.remote is None:
             v = Volume(self)
         else:
