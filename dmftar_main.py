@@ -310,10 +310,10 @@ Supported checksum algorithms are:''' %
 
         # check that an action was given
         if self.tar_subcommand is None:
-            self.short_usage()
-            sys.exit(1)
 #            raise OptionError('you must select an action, such as '
 #                              '--create, --list, --extract')
+            self.short_usage()
+            sys.exit(1)
 
         if self.archive_dir is None:
             raise OptionError("no archive directory given (use option '-f')")
@@ -344,9 +344,7 @@ Supported checksum algorithms are:''' %
                 remote.init_cmd_rcp(conf.cmd_rcp)
 
             # check that rsh to remote address is working
-            if not remote.test_rsh(self.remote):
-                # TODO let remote.test_rsh() raise the exception
-                raise RuntimeError('remote connection is not functioning')
+            remote.test_rsh(self.remote)
 
         # 'propagate' variables
         conf.remote = self.remote
@@ -519,7 +517,7 @@ if __name__ == '__main__':
         # note: I don't like this coding style of using main(), but
         # it does scope local vars nicely
         main()
-    except (RuntimeError, ValueError) as _err:
+    except (RuntimeError, ValueError, remote.RemoteError) as _err:
         error(str(_err))
         sys.exit(-1)
     except (IOError, OSError) as _err:

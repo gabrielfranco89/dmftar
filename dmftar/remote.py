@@ -28,6 +28,12 @@ RSH_TEST_MSG = 'remote shell test'
 CMD_RSH_TEST = 'echo ' + RSH_TEST_MSG
 
 
+class RemoteError(Exception):
+    '''errors related to remote functionality'''
+    pass
+
+
+
 def init_cmd_rsh(cmd_rsh):
     # type: (str) -> None
     '''initialize module global'''
@@ -117,14 +123,15 @@ def command(remote_addr, cmd):
 
 
 def test_rsh(remote_addr):
-    # type: (str) -> bool
+    # type: (str) -> None
     '''test if the remote shell is clean
-    Returns True on success
+
+    May raise RemoteError, OSError
     '''
 
     if remote_addr is None:
         # we are not going remote
-        return True
+        return
 
     assert CMD_RSH is not None
 
@@ -137,8 +144,8 @@ def test_rsh(remote_addr):
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
     except OSError as err:
-        error('%s: %s' % (cmd_arr[0], err.strerror))
-        sys.exit(-1)
+        err.filename = cmd_arr[0]
+        raise err
 
     output, errput = proc.communicate()
 
@@ -151,14 +158,10 @@ def test_rsh(remote_addr):
     proc.wait()
 
     if proc.returncode != 0:
-        error('remote shell exited with error code %d' % proc.returncode)
-        return False
+        raise RemoteError('remote shell exited with error code %d' % proc.returncode)
 
     if output != RSH_TEST_MSG:
-        error('remote shell is not clean')
-        return False
-
-    return True
+        raise RemoteError('remote shell is not clean')
 
 
 def copy_stage(remote_addr, filelist, dstdir):
