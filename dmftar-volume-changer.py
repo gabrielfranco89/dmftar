@@ -18,13 +18,14 @@
 
 import os
 import sys
+import errno
 
 try:
     from typing import Optional # pylint: disable=I0011,W0611
 except ImportError:
     pass
 
-from dmftar.stdio import stdout, error, fatal, debug
+from dmftar.stdio import stdout, error, debug
 from dmftar.archive import Archive
 from dmftar.batch import Batch
 from dmftar.config import Config
@@ -104,7 +105,7 @@ def change_volume():
         # note that the TAR_VOLUME number is always 1 ahead
         vol = arch.volume_bynumber(env.tar_volume - 1)
         if vol is None:
-            fatal('invalid volume seq number: %d' % (env.tar_volume - 1))
+            raise ValueError('invalid volume seq number: %d' % (env.tar_volume - 1))
         assert vol is not None  # this helps mypy
 
         # FIXME so much for OOP
@@ -151,7 +152,7 @@ def change_volume():
             vol.cleanup_cache()
 
     else:
-        fatal('invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)
+        raise EnvironmentError(errno.EINVAL, 'invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)
 
     # tell 'tar' name of next volume
     vol = arch.volume_bynumber(env.tar_volume)
@@ -174,6 +175,18 @@ if __name__ == '__main__':
             debug('volume-changer: end: error status')
             sys.exit(-1)
 
+    except (RuntimeError, ValueError) as _err:
+        error(str(_err))
+        sys.exit(-1)
+    except (IOError, OSError) as _err:
+        if hasattr(_err, 'filename') and _err.filename is not None:
+            error('%s: %s' % (_err.filename, _err.strerror))
+        else:
+            error(_err.strerror)
+        sys.exit(-1)
+    except EnvironmentError as _err:
+        error(_err.strerror)
+        sys.exit(-1)
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
         sys.exit(127)
