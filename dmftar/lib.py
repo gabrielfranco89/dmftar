@@ -88,31 +88,31 @@ def mkdir_p(dirname, mode=0750):
 
 
 def search_path(cmd):
-    # type: (str) -> Optional[str]
+    # type: (str) -> str
     '''search the PATH for the location of cmd
-    Returns fullpath, or None when not found
+    Returns fullpath
+    Raises ValueError if cmd not found
     '''
 
-    # maybe a full path was given
-    path, _ = os.path.split(cmd)
-    if path and os.path.isfile(cmd) and os.access(cmd, os.X_OK):
-        return cmd
+    try:
+        # maybe a full path was given
+        path, _ = os.path.split(cmd)
+        if path and os.path.isfile(cmd) and os.access(cmd, os.X_OK):
+            return cmd
 
-    # search the PATH environment variable
-    if 'PATH' not in os.environ:
-        return None
+        # search the PATH environment variable
+        # (this may raise KeyError)
+        env_path = os.environ['PATH']
+        for path in env_path.split(os.pathsep):
+            fullpath = os.path.join(path, cmd)
+            # check that the command is an executable file
+            if os.path.isfile(fullpath) and os.access(fullpath, os.X_OK):
+                return fullpath
 
-    env_path = os.environ['PATH']
-    if not env_path:
-        return None
-
-    for path in env_path.split(os.pathsep):
-        fullpath = os.path.join(path, cmd)
-        # check that the command is an executable file
-        if os.path.isfile(fullpath) and os.access(fullpath, os.X_OK):
-            return fullpath
-
-    return None
+    except (OSError, KeyError):
+        # fallthrough to raise ValueError
+        pass
+    raise ValueError('%s: command not found on PATH' % cmd)
 
 
 def expand_cmd(cmd_str):
@@ -130,9 +130,6 @@ def expand_cmd(cmd_str):
 
         cmd = m.groups()[0]
         fullpath = search_path(cmd)
-        if fullpath is None:
-            raise ValueError('%s: command not found in PATH' % cmd)
-
         cmd_var = '${%s}' % cmd
         cmd_str = cmd_str.replace(cmd_var, fullpath)
 

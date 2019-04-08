@@ -275,8 +275,9 @@ class Config(object):
                 except ValueError as err:
                     raise ValueError('invalid tar binary: %s; %s' % (val, err))
 
-            self.tar_binary = lib.search_path(val)  # type: ignore  # Optional[str]
-            if self.tar_binary is None:
+            try:
+                self.tar_binary = lib.search_path(val)
+            except ValueError:
                 raise ValueError('invalid tar binary: %s' % val)
 
             debug('config.tar_binary = %s' % self.tar_binary)
@@ -348,8 +349,9 @@ class Config(object):
                 except ValueError as err:
                     raise ValueError('invalid volume changer: %s; %s' % (val, err))
 
-            self.volume_changer = lib.search_path(val)  # type: ignore  # Optional[str]
-            if self.volume_changer is None:
+            try:
+                self.volume_changer = lib.search_path(val)
+            except ValueError:
                 raise ValueError('invalid volume changer: %s' % val)
 
             debug('config.volume_changer = %s' % self.volume_changer)
