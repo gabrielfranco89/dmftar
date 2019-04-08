@@ -47,18 +47,20 @@ class Volume(object):
                             self.archive.name + '.tar-%d' % self.number)
 
     def mkdir(self):
-        # type: () -> bool
-        '''make directory where to put this volume'''
+        # type: () -> None
+        '''make directory where to put this volume
+        May raise OSError, RuntimeError
+        '''
 
         dstdir = os.path.dirname(str(self))
         try:
             os.makedirs(dstdir, 0750)
         except OSError as err:
-            if err.errno != errno.EEXIST:
-                error('failed to create dir %s: %s' % (dstdir, err.strerror))
-                return False
+            if err.errno == errno.EEXIST:
+                # already exists (which is fine)
+                return
 
-        return True
+            raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
 
     def getsize(self):
         # type: () -> int

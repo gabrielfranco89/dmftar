@@ -41,18 +41,19 @@ def create(arch, patterns):
 
     # first, define a local cleanup function
     def _cleanup_broken_archive(archive_path):
-        # type: (str) -> bool
+        # type: (str) -> None
         '''delete (broken) archive
         This will delete the entire archive directory
-        Returns False on error
+
+        May print error message, but these errors are considered non-fatal
         '''
 
         if not os.path.isdir(archive_path):
-            return True
+            return
 
         if archive_path == '/' or archive_path == '.':
             error("cowardly refusing to delete '%s'" % arch.path)
-            return False
+            return
 
         # delete entire tree
         debug('deleting broken archive: %s' % archive_path)
@@ -60,9 +61,9 @@ def create(arch, patterns):
             shutil.rmtree(archive_path)
         except OSError as err:
             error(err.strerror)
-            return False
+            return
 
-        return True
+        #return (local func ends here)
 
     debug('creating archive: %s' % arch)
 
@@ -78,9 +79,12 @@ def create(arch, patterns):
         tarvolume_filename = vol.cache_filename()
         archive_dir = vol.cache_dir
         batch_dir = os.path.dirname(vol.cache_dir)
-    if not vol.mkdir():
+    try:
+        vol.mkdir()
+    except (OSError, RuntimeError) as err:
         _cleanup_broken_archive(archive_dir)
-        return False
+        # re-raise the exception
+        raise err
 
     # bring files online
     # make a batch of files and dmget them

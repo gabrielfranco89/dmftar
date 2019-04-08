@@ -80,18 +80,20 @@ class RemoteVolume(Volume):
         return super(RemoteVolume, self).__str__()
 
     def mkdir(self):
-        # type: () -> bool
-        '''make cache directory where to put this volume'''
+        # type: () -> None
+        '''make cache directory where to put this volume
+        May raise RuntimeError, OSError
+        '''
 
         dstdir = os.path.dirname(self.cache_filename())
         try:
             os.makedirs(dstdir, 0750)
         except OSError as err:
-            if err.errno != errno.EEXIST:
-                error('failed to create dir %s: %s' % (dstdir, err.strerror))
-                return False
+            if err.errno == errno.EEXIST:
+                # already exists, ignore
+                return
 
-        return True
+            raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
 
     def getsize(self):
         # type: () -> int

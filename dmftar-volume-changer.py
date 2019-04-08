@@ -131,8 +131,7 @@ def change_volume():
             # note that this potentially leaves behind an empty subdir
             # which needs to be cleaned up by dmftar
             next_vol = arch.volume_bynumber(env.tar_volume)
-            if not next_vol.mkdir():
-                return False
+            next_vol.mkdir()
 
     elif env.tar_subcommand in ('-t', '-x'):
         # get volume
