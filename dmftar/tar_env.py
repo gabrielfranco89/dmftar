@@ -26,21 +26,26 @@ class TarEnv(object):
         self.tar_fd = fd
 
     def check(self):
-        # type: () -> bool
+        # type: () -> None
         '''only checks if the environment vars are present at all
-        Returns True on success
+        May raise EnvironmentError
         '''
 
-        errs = 0
+        err_msgs = []
         for var in TarEnv.VARS:
-            if var not in os.environ:
-                error('environment variable %s not set' % var)
-                errs += 1
-            elif not os.environ[var]:
-                error('environment variable %s is empty' % var)
-                errs += 1
+            try:
+                if not os.environ[var]:
+                    err_msgs.append('environment variable %s is empty' % var)
 
-        return errs == 0
+            except KeyError:
+                err_msgs.append('environment variable %s not set' % var)
+
+        if err_msgs:
+            last_msg = err_msgs.pop()
+            # print all error messages
+            for msg in err_msgs:
+                error(msg)
+            raise EnvironmentError(last_msg)
 
     def getenv(self):
         # type: () -> None

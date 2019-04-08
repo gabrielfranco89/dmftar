@@ -91,9 +91,7 @@ def change_volume():
 
     # get TAR_xxx environment variables
     env = TarEnv()
-    if not env.check():
-        return False
-
+    env.check()
     env.getenv()
 
     # make archive object and initialise it from environment vars
