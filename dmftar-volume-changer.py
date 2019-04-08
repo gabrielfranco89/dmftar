@@ -39,20 +39,20 @@ dmftar.stdio.PROG = 'dmftar-volume-changer'
 
 
 def tell_tar(tar_fd, vol):
-    # type: (int, Optional[Volume]) -> bool
+    # type: (int, Optional[Volume]) -> None
     '''tell tar name of next volume
-    Returns True on success
+    May raise RuntimeError, OSError, IOError
     '''
 
     if vol is None:
         # this is not an error;
         # can happen at the end of a run, no more volumes
-        return True
+        return
 
     if tar_fd < 0:
         # no running tar, probably dmftar is just using us
         # it's OK
-        return True
+        return
 
     stdout('switching to volume #%d' % vol.number)
 
@@ -67,13 +67,10 @@ def tell_tar(tar_fd, vol):
     try:
         f = os.fdopen(tar_fd, 'wb')
     except OSError as err:
-        error('failed to open TAR_FD %d: %s' % (tar_fd, err.strerror))
-        return False
+        raise RuntimeError('failed to open TAR_FD %d: %s' % (tar_fd, err.strerror))
 
     with f:
         f.write(tarfile)
-
-    return True
 
 
 # main program
@@ -155,8 +152,7 @@ def change_volume():
     # tell 'tar' name of next volume
     vol = arch.volume_bynumber(env.tar_volume)
     assert vol is None or isinstance(vol, Volume)
-    if not tell_tar(env.tar_fd, vol):
-        return False
+    tell_tar(env.tar_fd, vol)
 
     return True
 
