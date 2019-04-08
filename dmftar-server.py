@@ -641,9 +641,7 @@ def cmd_mkdir(archive):
     if not sane_path(archive):
         return False
 
-    if not lib.mkdir_p(archive):
-        return False
-
+    lib.mkdir_p(archive)
     return True
 
 
@@ -861,16 +859,16 @@ if __name__ == '__main__':
 
     except (RuntimeError, ValueError) as _err:
         error(str(_err))
-        sys.exit(-1)
+        sys.exit(20)
     except (IOError, OSError) as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
             error('%s: %s' % (_err.filename, _err.strerror))
         else:
             error(_err.strerror)
-        sys.exit(-1)
+        sys.exit(21)
     except EnvironmentError as _err:
         error(_err.strerror)
-        sys.exit(-1)
+        sys.exit(22)
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
         sys.exit(127)
