@@ -347,8 +347,7 @@ def do_list(arch):
                     if not next_vol.dmget_idx():
                         return False
 
-            if not lib.cat_file('%s.idx' % vol):
-                return False
+            lib.cat_file('%s.idx' % vol)
 
         else:
             # list remote index

@@ -15,8 +15,6 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import error
-
 # matches "${cmd}" syntax
 REGEX_EXPAND_CMD = re.compile(r'\$\{([a-zA-Z0-9_+-]+)\}')
 
@@ -142,36 +140,23 @@ def expand_cmd(cmd_str):
 
 
 def cat_file(filename):
-    # type: (str) -> bool
+    # type: (str) -> None
     '''display file contents
-    Returns True on success, False on error
+    May raise OSError, IOError
     '''
 
     if not os.path.isfile(filename):
-        error('%s: no such file' % filename)
-        return False
+        raise OSError(errno.ENOENT, 'No such file', filename)
 
-    try:
-        f = open(filename, 'rb')
-    except IOError as err:
-        error('failed to open %s: %s' % (filename, err.strerror))
-        return False
-
+    f = open(filename, 'rb')
     with f:
         while True:
-            try:
-                data = f.read(64 * 1024)
-            except IOError as err:
-                sys.stdout.flush()
-                error('read error: %s: %s' % (filename, err.strerror))
-                return False
-
+            data = f.read(64 * 1024)
             if not data:
                 break
 
             sys.stdout.write(data)
 
     sys.stdout.flush()
-    return True
 
 # EOB

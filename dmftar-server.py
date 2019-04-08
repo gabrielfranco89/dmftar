@@ -581,7 +581,8 @@ def cmd_index(volume):
         debug('dmget next volume index: %s.idx' % next_volume)
         do_dmget_idx(next_volume)
 
-    return lib.cat_file(volume + '.idx')
+    lib.cat_file(volume + '.idx')
+    return True
 
 
 def cmd_chksum(volume):
@@ -590,7 +591,8 @@ def cmd_chksum(volume):
     if not sane_path(volume):
         return False
 
-    return lib.cat_file(volume + '.chksum')
+    lib.cat_file(volume + '.chksum')
+    return True
 
 
 def cmd_size(volume):
