@@ -78,10 +78,9 @@ def tell_tar(tar_fd, vol):
 # main program
 # Note: putting it in a separate function scopes the local vars
 def change_volume():
-    # type: () -> bool
+    # type: () -> None
     '''main program for volume-changer
     Tell tar the name of the next volume
-    Returns True on success
     '''
 
     conf = Config()
@@ -117,8 +116,7 @@ def change_volume():
         batch.dmget(env.tar_volume + 1)
 
         # store files
-        if not vol.store():
-            return False
+        vol.store()
 
         # Note: remote store volume will call cleanup_cache()
 
@@ -155,8 +153,6 @@ def change_volume():
     assert vol is None or isinstance(vol, Volume)
     tell_tar(env.tar_fd, vol)
 
-    return True
-
 
 
 if __name__ == '__main__':
@@ -166,9 +162,7 @@ if __name__ == '__main__':
             # turn off debug color codes
             dmftar.stdio.DEBUG_COLORS = False
 
-        if not change_volume():
-            debug('volume-changer: end: error status')
-            sys.exit(-1)
+        change_volume()
 
     except (RuntimeError, ValueError, ChecksumError, RemoteError) as _err:
         error(str(_err))

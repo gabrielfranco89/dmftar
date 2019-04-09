@@ -19,7 +19,7 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import stdout, warning, error, debug
+from dmftar.stdio import stdout, warning, debug
 from dmftar import lib, remote
 
 # only used for typing:
@@ -257,16 +257,14 @@ class IndexEntry(object):
 
 
 def create(arch, volnum):
-    # type: (dmftar.archive.Archive, int) -> bool
+    # type: (dmftar.archive.Archive, int) -> None
     '''create index for volume
-    Returns True on success, False on error
-
-    May raise RuntimeError
+    May raise ValueError, IOError, OSError
     '''
 
     vol = arch.volume_bynumber(volnum)
     if vol is None:
-        raise RuntimeError('unexpected error: volume is None')
+        raise ValueError('volume is None')
 
     # FIXME so much for OOP
     if arch.remote is None:
@@ -278,18 +276,12 @@ def create(arch, volnum):
     debug('create index: %s' % index_file)
     try:
         f = open(index_file, 'w+b')
-    except IOError as err:
-        error('failed to write %s: %s' % (index_file, err.strerror))
-        return False
-
-    try:
         with f:
             stdout('indexing volume #%d' % volnum)
 
             f_devnull = open(os.devnull, 'w')
             with f_devnull:
-                cmd_arr = [arch.config.tar_binary, '-t', '-v', '-f',
-                           volume_filename]
+                cmd_arr = [arch.config.tar_binary, '-t', '-v', '-f', volume_filename]
 
                 if arch.config.force_local:
                     cmd_arr.append('--force-local')
@@ -300,18 +292,12 @@ def create(arch, volnum):
                     # redirect output of tar tvf into the index file
                     # redirect stderr to /dev/null; we ignore errors
                     # because tar always prints errors for multi-volumes
-                    subprocess.call(cmd_arr, shell=False, stdout=f,
-                                    stderr=f_devnull)
+                    subprocess.call(cmd_arr, shell=False, stdout=f, stderr=f_devnull)
                 except OSError as err:
-                    error('failed to run %s tvf: %s' %
-                          (arch.config.tar_binary, err.strerror))
-                    return False
-
+                    raise OSError(err.errno, ('failed to run %s tvf: %s' %
+                                              (arch.config.tar_binary, err.strerror)))
     except IOError as err:
-        error('write error: %s: %s' % (index_file, err.strerror))
-        return False
-
-    return True
+        raise IOError(err.errno, 'write error: %s' % err.strerror, index_file)
 
 
 def do_list(arch):

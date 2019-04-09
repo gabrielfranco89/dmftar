@@ -86,20 +86,16 @@ class Volume(object):
         self.verify_chksum(missing_checksum_is_error)
 
     def store(self):
-        # type: () -> bool
+        # type: () -> None
         '''put files on server
         Returns True on success
-        May raise IOError, ValueError, OSError
+        May raise OSError, IOError, ValueError
         '''
 
         self.make_readonly()
-
-        if not self.create_index():
-            return False
-
+        self.create_index()
         self.create_chksum()
         self.dmput()
-        return True
 
     def dmget(self):
         # type: () -> None
@@ -218,15 +214,13 @@ class Volume(object):
         pass
 
     def create_index(self):
-        # type: () -> bool
+        # type: () -> None
         '''create an index file for volume
-        Returns True on success
+        May raise OSError, IOError, ValueError
         '''
 
-        ret = dmftar.index.create(self.archive, self.number)
-        if ret:
-            self.make_index_readonly()
-        return ret
+        dmftar.index.create(self.archive, self.number)
+        self.make_index_readonly()
 
     def create_chksum(self):
         # type: () -> None
@@ -336,7 +330,9 @@ class Volume(object):
         '''re-create the volume index file'''
 
         self.make_index_writeable()
-        return self.create_index()
+        self.create_index()
+        # FIXME do not return bool
+        return True
 
     def make_index_writeable(self):
         # type: () -> None

@@ -120,34 +120,23 @@ class RemoteVolume(Volume):
 
         # issue remote pre-stage of list of volumes
         self.prefetch()
-
         # copy file to here
         self.remote_copy_stage()
-
         self.verify_chksum(missing_checksum_is_error)
 
     def store(self):
-        # type: () -> bool
+        # type: () -> None
         '''put files on server
-        Returns True on success
-        May raise IOError, ValueError
+        May raise OSError, IOError, ValueError, RemoteError
         '''
 
         self.make_readonly()
-
-        if not self.create_index():
-            return False
-
+        self.create_index()
         self.create_chksum()
-
         # copy files to server
-        if not self.remote_copy_store():
-            return False
-
+        self.remote_copy_store()
         # issue remote dmput
         self.dmput()
-
-        return True
 
     def dmget(self):
         # type: () -> None
@@ -239,15 +228,17 @@ class RemoteVolume(Volume):
         self.cached = True
 
     def remote_copy_store(self):
-        # type: () -> bool
+        # type: () -> None
         '''copy volume, index, and checksum files to remote server
-        Returns True on success
+        May raise OSError, RemoteError
         '''
 
         filename = self.cache_filename()
         filelist = []
-        if os.path.isfile(filename):
-            filelist.append(filename)
+        if not os.path.isfile(filename):
+            raise OSError(errno.ENOENT, 'No such file', filename)
+
+        filelist.append(filename)
 
         if os.path.isfile(filename + '.idx'):
             filelist.append(filename + '.idx')
@@ -255,31 +246,17 @@ class RemoteVolume(Volume):
         if os.path.isfile(filename + '.chksum'):
             filelist.append(filename + '.chksum')
 
-        if not filelist:
-            debug('Volume.remote_copy_store(): filelist is empty')
-            error('%s: no such file' % filename)
-            return False
-
         assert self.archive.remote is not None  # this helps mypy
 
         dstdir = os.path.dirname(self.remote_filename())
         # remote mkdir -p
         # because the remote destination dir has to exist
-        try:
-            remote.command(self.archive.remote, 'mkdir ' + dstdir)
-        except remote.RemoteError:
-            # error message already printed
-            return False
-
-        if not remote.copy_store(filelist, self.archive.remote, dstdir):
-            # error message already printed
-            return False
-
+        remote.command(self.archive.remote, 'mkdir ' + dstdir)
+        remote.copy_store(filelist, self.archive.remote, dstdir)
         # remote dmput will be issued later
 
         # on success, cleanup local cache
         self.cleanup_cache()
-        return True
 
     def verify_chksum(self, missing_is_error=False):
         # type: (bool) -> None
