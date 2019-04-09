@@ -30,7 +30,9 @@ from dmftar.archive import Archive
 from dmftar.batch import Batch
 from dmftar.config import Config
 from dmftar.tar_env import TarEnv
+from dmftar.checksum import ChecksumError
 from dmftar.remotevolume import RemoteVolume
+from dmftar.remote import RemoteError
 # used for typing:
 from dmftar.volume import Volume
 
@@ -131,14 +133,14 @@ def change_volume():
             # note that this potentially leaves behind an empty subdir
             # which needs to be cleaned up by dmftar
             next_vol = arch.volume_bynumber(env.tar_volume)
+            assert next_vol is not None     # this helps mypy
             next_vol.mkdir()
 
     elif env.tar_subcommand in ('-t', '-x'):
         # get volume
         vol = arch.volume_bynumber(env.tar_volume)
         if vol is not None:
-            if not vol.stage():
-                return False
+            vol.stage()
 
         # on success, cleanup local cache
         vol = arch.volume_bynumber(env.tar_volume - 1)
@@ -168,7 +170,7 @@ if __name__ == '__main__':
             debug('volume-changer: end: error status')
             sys.exit(-1)
 
-    except (RuntimeError, ValueError) as _err:
+    except (RuntimeError, ValueError, ChecksumError, RemoteError) as _err:
         error(str(_err))
         sys.exit(-1)
     except (IOError, OSError) as _err:

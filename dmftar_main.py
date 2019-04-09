@@ -31,7 +31,7 @@ except ImportError:
 from dmftar import bytesize, remote, verify_content, interactive
 from dmftar.stdio import warning, error, debug
 from dmftar.archive import Archive
-from dmftar.checksum import Checksum
+from dmftar.checksum import Checksum, ChecksumError
 from dmftar.config import Config
 
 import dmftar.stdio
@@ -510,7 +510,7 @@ if __name__ == '__main__':
         # note: I don't like this coding style of using main(), but
         # it does scope local vars nicely
         main()
-    except (RuntimeError, ValueError, remote.RemoteError) as _err:
+    except (RuntimeError, ValueError, ChecksumError, remote.RemoteError) as _err:
         error(str(_err))
         sys.exit(-1)
     except (IOError, OSError) as _err:

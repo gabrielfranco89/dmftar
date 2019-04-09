@@ -160,9 +160,9 @@ def test_rsh(remote_addr):
 
 
 def copy_stage(remote_addr, filelist, dstdir):
-    # type: (str, List[str], str) -> bool
+    # type: (str, List[str], str) -> None
     '''remote-copy filelist from server to local destination directory
-    Returns True on success
+    May raise OSError, RemoteError
     '''
 
     assert CMD_RCP is not None
@@ -187,10 +187,7 @@ def copy_stage(remote_addr, filelist, dstdir):
     ret = subprocess.call(cmd_arr, shell=False)
     if ret != 0:
         # scp will have printed a message about this
-        debug('remote-copy error code: %d' % ret)
-        return False
-
-    return True
+        raise RemoteError('remote-copy error code: %d' % ret)
 
 
 def copy_store(filelist, remote_addr, dstdir):

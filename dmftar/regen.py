@@ -9,6 +9,8 @@
 # rewritten as simple function
 
 from dmftar.stdio import stdout, error
+from dmftar.checksum import ChecksumError
+from dmftar.remote import RemoteError
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -46,9 +48,11 @@ def regenerate(arch):
 
         vol.unlock_directory()
 
-        if not vol.stage():
+        try:
+            vol.stage()
+        except (OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError) as err:
             vol.lock_directory()
-            return False
+            raise err
 
         if arch.config.regen_index:
             if not vol.recreate_index():

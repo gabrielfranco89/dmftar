@@ -47,8 +47,7 @@ def extract(arch, patterns=None):
 
     # stage the first volume
     # this will automatically dmget volume #2
-    if not vol.stage():
-        return False
+    vol.stage()
 
     stdout('extracting %s' % arch)
 

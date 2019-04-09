@@ -75,7 +75,7 @@ class Volume(object):
             return -1
 
     def stage(self, missing_checksum_is_error=False):
-        # type: (bool) -> bool
+        # type: (bool) -> None
         '''get files here
         May raise IOError, ValueError, ChecksumError
         '''
@@ -84,8 +84,6 @@ class Volume(object):
         self.prefetch()
 
         self.verify_chksum(missing_checksum_is_error)
-        # FIXME do not return bool
-        return True
 
     def store(self):
         # type: () -> bool

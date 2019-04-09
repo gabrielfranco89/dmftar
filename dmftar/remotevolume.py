@@ -113,21 +113,18 @@ class RemoteVolume(Volume):
             return -1
 
     def stage(self, missing_checksum_is_error=False):
-        # type: (bool) -> bool
+        # type: (bool) -> None
         '''get files here
-        May raise IOError, ValueError, ChecksumError
+        May raise IOError, ValueError, ChecksumError, RemoteError
         '''
 
         # issue remote pre-stage of list of volumes
         self.prefetch()
 
         # copy file to here
-        if not self.remote_copy_stage():
-            return False
+        self.remote_copy_stage()
 
         self.verify_chksum(missing_checksum_is_error)
-        # FIXME do not return bool
-        return True
 
     def store(self):
         # type: () -> bool
@@ -228,9 +225,9 @@ class RemoteVolume(Volume):
             pass
 
     def remote_copy_stage(self):
-        # type: () -> bool
+        # type: () -> None
         '''run remote-copy-cmd to copy remote files to here
-        Returns True on success
+        May raise RuntimeError, OSError, RemoteError
         '''
 
         filename = self.remote_filename()
@@ -243,18 +240,14 @@ class RemoteVolume(Volume):
             os.makedirs(dstdir, 0750)
         except OSError as err:
             if err.errno != errno.EEXIST:
-                error('failed to create dir %s: %s' % (dstdir, err.strerror))
-                return False
+                raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
 
         assert self.archive.remote is not None  # this helps mypy
 
-        if not remote.copy_stage(self.archive.remote, filelist, dstdir):
-            # error message already printed
-            return False
+        remote.copy_stage(self.archive.remote, filelist, dstdir)
 
         # this volume is now cached
         self.cached = True
-        return True
 
     def remote_copy_store(self):
         # type: () -> bool

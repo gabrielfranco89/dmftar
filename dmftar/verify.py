@@ -9,6 +9,8 @@
 # rewritten as simple function
 
 from dmftar.stdio import stdout
+from dmftar.checksum import ChecksumError
+from dmftar.remote import RemoteError
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -34,10 +36,12 @@ def verify(arch):
         assert vol is not None
 
         # the act of staging verifies the volume checksum
-        if not vol.stage(missing_checksum_is_error=True):
+        try:
+            vol.stage(missing_checksum_is_error=True)
+        except (OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError) as err:
             vol.cleanup_cache()
             vol.cleanup_cachedir()
-            return False
+            raise err
 
         # verify was done, cleanup the cached copy
         vol.cleanup_cache()

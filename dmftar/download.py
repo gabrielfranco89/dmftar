@@ -37,11 +37,7 @@ def download(arch):
     while volnum <= arch.num_volumes:
         vol = arch.volume_bynumber(volnum)
         assert vol is not None
-
-        if not vol.stage():
-            # leave cache dir in place
-            return False
-
+        vol.stage()
         volnum += 1
 
     stdout('%s download finished' % arch.name)
