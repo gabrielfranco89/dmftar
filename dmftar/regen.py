@@ -50,23 +50,17 @@ def regenerate(arch):
 
         try:
             vol.stage()
+
+            if arch.config.regen_index:
+                vol.recreate_index()
+
+            if arch.config.regen_checksum:
+                vol.recreate_chksum()
+
         except (OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError) as err:
             vol.lock_directory()
+            vol.cleanup_cache()
             raise err
-
-        if arch.config.regen_index:
-            if not vol.recreate_index():
-                vol.lock_directory()
-                vol.cleanup_cache()
-                return False
-
-        if arch.config.regen_checksum:
-            try:
-                vol.recreate_chksum()
-            except (IOError, ValueError) as err:
-                vol.lock_directory()
-                vol.cleanup_cache()
-                raise err
 
         vol.lock_directory()
         vol.cleanup_cache()

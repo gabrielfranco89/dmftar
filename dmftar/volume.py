@@ -68,6 +68,8 @@ class Volume(object):
         or -1 on error (probably no such volume or permission denied)
         '''
 
+        # FIXME let the exception fly?
+
         filename = str(self)
         try:
             return os.path.getsize(filename)
@@ -326,13 +328,11 @@ class Volume(object):
                     (self.number, err.strerror))
 
     def recreate_index(self):
-        # type: () -> bool
+        # type: () -> None
         '''re-create the volume index file'''
 
         self.make_index_writeable()
         self.create_index()
-        # FIXME do not return bool
-        return True
 
     def make_index_writeable(self):
         # type: () -> None
