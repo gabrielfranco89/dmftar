@@ -273,8 +273,6 @@ class Volume(object):
 
         stdout('verifying checksum for volume #%d' % self.number)
 
-        # FIXME make func checksum.verify(filename, sum_filename) ?
-        # FIXME because RemoteVolume.verify_chksum() is nearly the same
         chksum1 = Checksum(str(self))
         try:
             chksum1.load()
