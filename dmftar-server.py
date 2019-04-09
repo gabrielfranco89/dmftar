@@ -562,8 +562,7 @@ def do_dmget_idx(volume):
         return False
 
     # dmget the volume index
-    if not vol.dmget_idx():
-        return False
+    vol.dmget_idx()
 
     return True
 

@@ -330,8 +330,7 @@ def do_list(arch):
         # dmget first volume.idx
         vol = arch.volume_bynumber(1)
         assert vol is not None
-        if not vol.dmget_idx():
-            return False
+        vol.dmget_idx()
 
     volnum = 1
     while volnum <= arch.num_volumes:
@@ -344,8 +343,7 @@ def do_list(arch):
                 # dmget the next volume.idx
                 next_vol = arch.volume_bynumber(volnum + 1)
                 if next_vol is not None:
-                    if not next_vol.dmget_idx():
-                        return False
+                    next_vol.dmget_idx()
 
             lib.cat_file('%s.idx' % vol)
 

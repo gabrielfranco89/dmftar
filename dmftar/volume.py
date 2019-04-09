@@ -77,7 +77,7 @@ class Volume(object):
     def stage(self, missing_checksum_is_error=False):
         # type: (bool) -> None
         '''get files here
-        May raise IOError, ValueError, ChecksumError
+        May raise IOError, ValueError, ChecksumError, OSError
         '''
 
         # prefetch: dmget next bunch of volumes
@@ -89,7 +89,7 @@ class Volume(object):
         # type: () -> bool
         '''put files on server
         Returns True on success
-        May raise IOError, ValueError
+        May raise IOError, ValueError, OSError
         '''
 
         self.make_readonly()
@@ -98,56 +98,52 @@ class Volume(object):
             return False
 
         self.create_chksum()
-
-        if not self.dmput():
-            return False
-
+        self.dmput()
         return True
 
     def dmget(self):
-        # type: () -> bool
+        # type: () -> None
         '''get files from tape
-        Returns True on success
+        May raise OSError
         '''
 
-        return self._dmputget(self.archive.config.cmd_dmget)
+        self._dmputget(self.archive.config.cmd_dmget)
 
     def dmput(self):
-        # type: () -> bool
+        # type: () -> None
         '''put files to tape
-        Returns True on success
+        May raise OSError
         '''
 
-        return self._dmputget(self.archive.config.cmd_dmput)
+        self._dmputget(self.archive.config.cmd_dmput)
 
     def _dmputget(self, cmd_putget):
-        # type: (Optional[str]) -> bool
+        # type: (Optional[str]) -> None
         '''dmput or dmget a volume + index file
-        Returns True on success
+        May raise OSError
         '''
-
-        filename = str(self)
-        if not os.path.isfile(filename):
-            error('no such file: %s' % filename)
-            return False
 
         if cmd_putget is None:
             # no dmput/dmget command found on this system
-            return True
+            return
+
+        filename = str(self)
+        if not os.path.isfile(filename):
+            raise OSError(errno.ENOENT, 'No such file', filename)
 
         # is filename on a (r)DMF filesystem?
         if not dmf_capable(filename):
             # can not use dmput/dmget here
-            return True
+            return
 
         cmd_arr = cmd_putget.split()
         cmd_arr.append(filename)
 
         if not os.access(cmd_arr[0], os.X_OK):
             # dmget/dmput command not found
-            # pretend it's OK
+            # pretend it's OK; do not issue an error here
             debug('%s: command not found' % cmd_arr[0])
-            return True
+            return
 
         # the index file too
         filename_idx = filename + '.idx'
@@ -161,49 +157,43 @@ class Volume(object):
             # return code of dmget/dmput is ignored
             subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-            return False
-
-        return True
+            raise OSError(err.errno, 'failed to run command: %s' % err.strerror, cmd_arr[0])
 
     def dmget_idx(self):
-        # type: () -> bool
+        # type: () -> None
         '''dmget only the volume index
         This is used by do_list() to prefetch next index file
+        May raise OSError
         '''
 
         volume_idx = '%s.idx' % self
         if not os.path.isfile(volume_idx):
-            error('no such file: %s' % volume_idx)
-            return False
+            raise OSError(errno.ENOENT, 'No such file', volume_idx)
 
         if self.archive.config.cmd_dmget is None:
             # no dmget command on this system
-            return True
+            return
 
         # is volume_idx on a (r)DMF filesystem?
         if not dmf_capable(volume_idx):
             # can not use dmget here
-            return True
+            return
 
         cmd_arr = self.archive.config.cmd_dmget.split()
         cmd_arr.append(volume_idx)
 
         if not os.access(cmd_arr[0], os.X_OK):
             # dmget/dmput command not found
-            # pretend it's OK
+            # pretend it's OK; do not raise an error
             debug('%s: command not found' % cmd_arr[0])
-            return True
+            return
 
         debug('running %s' % ' '.join(cmd_arr))
         try:
             # return code of dmget/dmput is ignored
             subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            error('failed to run %s: %s' % (cmd_arr[0], err.strerror))
-            return False
-
-        return True
+            raise OSError(err.errno, 'failed to run command: %s' % err.strerror, cmd_arr[0])
 
     def prefetch(self):
         # type: () -> None

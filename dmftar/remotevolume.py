@@ -145,50 +145,39 @@ class RemoteVolume(Volume):
             return False
 
         # issue remote dmput
-        if not self.dmput():
-            return False
+        self.dmput()
 
         return True
 
     def dmget(self):
-        # type: () -> bool
+        # type: () -> None
         '''issue remote dmget command and
         copy the file over to local cache
-        Returns True on success
+        May raise OSError, RemoteError
         '''
 
         # issue remote dmget
-        try:
-            remote.command(self.archive.remote, 'dmget %s' % self.remote_filename())
-        except remote.RemoteError:
-            return False
-
-        return True
+        remote.command(self.archive.remote, 'dmget %s' % self.remote_filename())
 
     def dmput(self):
-        # type: () -> bool
+        # type: () -> None
         '''copy the file over to remote server and
         issue remote dmput command
-        Returns True on success
+        May raise OSError, RemoteError
         '''
 
         # issue remote dmput
-        try:
-            remote.command(self.archive.remote, 'dmput %s' % self.remote_filename())
-        except remote.RemoteError:
-            return False
-
-        return True
+        remote.command(self.archive.remote, 'dmput %s' % self.remote_filename())
 
     def dmget_idx(self):
-        # type: () -> bool
+        # type: () -> None
         '''dmget only the volume index'''
 
         # this is a no-op for remote volumes
         # There is no purpose in issueing a remote dmget just before
         # a remote index command. The server will prefetch any further
         # index files 'locally' on the remote side
-        return True
+        pass
 
     def prefetch(self):
         # type: () -> None
