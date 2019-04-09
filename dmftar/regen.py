@@ -61,10 +61,12 @@ def regenerate(arch):
                 return False
 
         if arch.config.regen_checksum:
-            if not vol.recreate_chksum():
+            try:
+                vol.recreate_chksum()
+            except (IOError, ValueError) as err:
                 vol.lock_directory()
                 vol.cleanup_cache()
-                return False
+                raise err
 
         vol.lock_directory()
         vol.cleanup_cache()

@@ -130,6 +130,7 @@ class RemoteVolume(Volume):
         # type: () -> bool
         '''put files on server
         Returns True on success
+        May raise IOError, ValueError
         '''
 
         self.make_readonly()
@@ -137,8 +138,7 @@ class RemoteVolume(Volume):
         if not self.create_index():
             return False
 
-        if not self.create_chksum():
-            return False
+        self.create_chksum()
 
         # copy files to server
         if not self.remote_copy_store():

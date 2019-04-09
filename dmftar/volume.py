@@ -89,6 +89,7 @@ class Volume(object):
         # type: () -> bool
         '''put files on server
         Returns True on success
+        May raise IOError, ValueError
         '''
 
         self.make_readonly()
@@ -96,8 +97,7 @@ class Volume(object):
         if not self.create_index():
             return False
 
-        if not self.create_chksum():
-            return False
+        self.create_chksum()
 
         if not self.dmput():
             return False
@@ -239,16 +239,15 @@ class Volume(object):
         return ret
 
     def create_chksum(self):
-        # type: () -> bool
+        # type: () -> None
         '''create a checksum file for volume
-        Returns True on success
-        May raise IOError
+        May raise IOError, ValueError
         '''
 
         if (not self.archive.config.checksumming and
                 not self.archive.config.regen_checksum):
             # skip checksumming because cmd-line option --no-chksum
-            return True
+            return
 
         stdout('checksumming volume #%d' % self.number)
 
@@ -256,8 +255,6 @@ class Volume(object):
         chksum.calc()
         chksum.save()
         self.make_checksum_readonly()
-        # FIXME don't return bool
-        return True
 
     def verify_chksum(self, missing_is_error=False):
         # type: (bool) -> None
@@ -371,11 +368,11 @@ class Volume(object):
                   '#%d : %s' % (self.number, err.strerror))
 
     def recreate_chksum(self):
-        # type: () -> bool
+        # type: () -> None
         '''re-create the volume checksum file'''
 
         self.make_checksum_writeable()
-        return self.create_chksum()
+        self.create_chksum()
 
     def make_checksum_writeable(self):
         # type: () -> None
