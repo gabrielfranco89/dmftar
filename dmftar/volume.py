@@ -16,7 +16,7 @@ except ImportError:
     pass
 
 from dmftar.stdio import stdout, warning, error, debug
-from dmftar.checksum import Checksum
+from dmftar.checksum import Checksum, ChecksumError
 from dmftar.filesystem import dmf_capable
 
 import dmftar.index
@@ -77,15 +77,14 @@ class Volume(object):
     def stage(self, missing_checksum_is_error=False):
         # type: (bool) -> bool
         '''get files here
-        Returns True on success
+        May raise IOError, ValueError, ChecksumError
         '''
 
         # prefetch: dmget next bunch of volumes
         self.prefetch()
 
-        if not self.verify_chksum(missing_checksum_is_error):
-            return False
-
+        self.verify_chksum(missing_checksum_is_error)
+        # FIXME do not return bool
         return True
 
     def store(self):
@@ -245,6 +244,7 @@ class Volume(object):
         # type: () -> bool
         '''create a checksum file for volume
         Returns True on success
+        May raise IOError
         '''
 
         if (not self.archive.config.checksumming and
@@ -255,48 +255,50 @@ class Volume(object):
         stdout('checksumming volume #%d' % self.number)
 
         chksum = Checksum(str(self), self.archive.config.algorithm)
-        if not chksum.calc():
-            # error message already printed
-            return False
-
-        if not chksum.save():
-            # error message already printed
-            return False
-
+        chksum.calc()
+        chksum.save()
         self.make_checksum_readonly()
+        # FIXME don't return bool
         return True
 
     def verify_chksum(self, missing_is_error=False):
-        # type: (bool) -> bool
+        # type: (bool) -> None
         '''verify volume data against .chksum file
-        Returns True if OK, or False on error
+        May raise IOError, ValueError, ChecksumError
         '''
 
         if not self.archive.config.checksumming:
             # skip checksumming because cmd-line option --no-chksum
-            return True
+            return
 
         stdout('verifying checksum for volume #%d' % self.number)
 
+        # FIXME make func checksum.verify(filename, sum_filename) ?
+        # FIXME because RemoteVolume.verify_chksum() is nearly the same
         chksum1 = Checksum(str(self))
-        if not chksum1.load():
+        try:
+            chksum1.load()
+        except (IOError, ValueError) as err:
             if missing_is_error:
-                error('unable to verify checksum: %s' % self)
-                return False
+                raise err
             else:
+                # print the error message
+                if isinstance(err, IOError):
+                    if hasattr(err, 'filename') and err.filename is not None:
+                        error('%s: %s' % (err.filename, err.strerror))
+                    else:
+                        error('%s: %s' % (self, err.strerror))
+                else:
+                    error(str(err))
+
                 warning('unable to verify checksum: %s' % self)
-                return True
+                # ignore error; return here
+                return
 
         chksum2 = Checksum(str(self), chksum1.algorithm)
-        if not chksum2.calc():
-            # error message already printed
-            return False
-
+        chksum2.calc()
         if chksum1 != chksum2:
-            error('checksum failure: %s' % self)
-            return False
-
-        return True
+            raise ChecksumError('checksum failure: %s' % self)
 
     def make_readonly(self):
         # type: () -> None

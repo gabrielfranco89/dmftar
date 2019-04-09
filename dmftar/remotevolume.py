@@ -16,7 +16,7 @@ except ImportError:
 
 from dmftar.stdio import stdout, error, warning, debug
 from dmftar.volume import Volume
-from dmftar.checksum import Checksum
+from dmftar.checksum import Checksum, ChecksumError
 from dmftar import remote
 
 # only used for typing:
@@ -115,7 +115,7 @@ class RemoteVolume(Volume):
     def stage(self, missing_checksum_is_error=False):
         # type: (bool) -> bool
         '''get files here
-        Returns True on success
+        May raise IOError, ValueError, ChecksumError
         '''
 
         # issue remote pre-stage of list of volumes
@@ -125,9 +125,8 @@ class RemoteVolume(Volume):
         if not self.remote_copy_stage():
             return False
 
-        if not self.verify_chksum(missing_checksum_is_error):
-            return False
-
+        self.verify_chksum(missing_checksum_is_error)
+        # FIXME do not return bool
         return True
 
     def store(self):
@@ -301,9 +300,9 @@ class RemoteVolume(Volume):
         return True
 
     def verify_chksum(self, missing_is_error=False):
-        # type: (bool) -> bool
+        # type: (bool) -> None
         '''verify volume data against .chksum file
-        Returns True if OK, or False on error
+        May raise IOError, ValueError, ChecksumError
         '''
 
         # can only work on cache
@@ -311,7 +310,7 @@ class RemoteVolume(Volume):
 
         if not self.archive.config.checksumming:
             # skip checksumming because cmd-line option --no-chksum
-            return True
+            return
 
         stdout('verifying checksum for volume #%d' % self.number)
 
@@ -319,24 +318,29 @@ class RemoteVolume(Volume):
         filename = self.cache_filename()
 
         chksum1 = Checksum(filename)
-        if not chksum1.load():
+        try:
+            chksum1.load()
+        except (IOError, ValueError) as err:
             if missing_is_error:
-                error('unable to verify checksum: %s' % filename)
-                return False
+                raise err
             else:
-                warning('unable to verify checksum: %s' % filename)
-                return True
+                # print the error message
+                if isinstance(err, IOError):
+                    if hasattr(err, 'filename') and err.filename is not None:
+                        error('%s: %s' % (err.filename, err.strerror))
+                    else:
+                        error('%s: %s' % (self, err.strerror))
+                else:
+                    error(str(err))
+
+                warning('unable to verify checksum: %s' % self)
+                # ignore error; return here
+                return
 
         chksum2 = Checksum(filename, chksum1.algorithm)
-        if not chksum2.calc():
-            # error message already printed
-            return False
-
+        chksum2.calc()
         if chksum1 != chksum2:
-            error('checksum failure: %s' % filename)
-            return False
-
-        return True
+            raise ChecksumError('checksum failure: %s' % self)
 
     def cleanup_cache(self):
         # type: () -> None

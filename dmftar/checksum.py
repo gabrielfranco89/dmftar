@@ -13,7 +13,13 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import error, warning, debug
+from dmftar.stdio import warning, debug
+
+
+class ChecksumError(Exception):
+    '''represents a checksum mismatch'''
+    pass
+
 
 
 class Checksum(object):
@@ -88,9 +94,9 @@ class Checksum(object):
         return tuple(arr)
 
     def calc(self):
-        # type: () -> bool
+        # type: () -> None
         '''Calculate checksum of file data
-        Returns True on success, or False on error
+        May raise IOError, ValueError
         '''
 
         debug('checksumming %s' % self.filename)
@@ -100,28 +106,16 @@ class Checksum(object):
         try:
             chksum = hashlib.new(self.algorithm)
         except ValueError:
-            error('unsupported checksum algorithm: %s' % self.algorithm)
-            return False
+            raise ValueError('unsupported checksum algorithm: %s' % self.algorithm)
 
         self.sum = None # type: Optional[str]
 
         # open file
-        try:
-            f = open(self.filename, 'rb')
-        except IOError as err:
-            error('failed to open %s: %s' % (self.filename, err.strerror))
-            return False
-
+        f = open(self.filename, 'rb')
         with f:
             # read file data
             while True:
-                try:
-                    data = f.read(Checksum.IOSIZE)
-                except IOError as err:
-                    error('error reading %s: %s' % (self.filename,
-                                                    err.strerror))
-                    return False
-
+                data = f.read(Checksum.IOSIZE)
                 if not data:
                     break
 
@@ -130,93 +124,65 @@ class Checksum(object):
 
         # get the hex digest
         self.sum = chksum.hexdigest()
-        return True
 
     def load(self):
-        # type: () -> bool
+        # type: () -> None
         '''load checksum file
-        Returns True on success, or False on error
+        May raise IOError, ValueError
         '''
 
         checksum_file = self.filename + '.chksum'
         debug('loading checksum from %s' % checksum_file)
 
-        try:
-            f = open(checksum_file, 'rb')
-        except IOError as err:
-            error('failed to open %s: %s' % (checksum_file, err.strerror))
-            return False
+        f = open(checksum_file, 'rb')
+        with f:
+            line = f.readline()
+            if not line:
+                raise ValueError('no data in checksum file: %s' % checksum_file)
 
-        try:
-            with f:
-                line = f.readline()
-                if not line:
-                    error('no data in checksum file: %s' % checksum_file)
-                    return False
+            # strip only the last newline
+            # filename field might end with whitespace
+            if line[-1] == '\n':
+                line = line[:-1]
 
-                # strip only the last newline
-                # filename field might end with whitespace
-                if line[-1] == '\n':
-                    line = line[:-1]
+            if not line:
+                raise ValueError('invalid checksum file format: %s' % checksum_file)
 
-                if not line:
-                    error('invalid checksum file format: %s' % checksum_file)
-                    return False
+            # line should be like "md5 abcdef00 volume"
+            arr = line.split(' ', 2)
+            if len(arr) != 3:
+                raise ValueError('invalid checksum file format: %s' % checksum_file)
 
-                # line should be like "md5 abcdef00 volume"
-                arr = line.split(' ', 2)
-                if len(arr) != 3:
-                    error('invalid checksum file format: %s' % checksum_file)
-                    return False
+            logged_filename = os.path.basename(arr[2])
+            if logged_filename != os.path.basename(self.filename):
+                warning('filename mismatch in checksum file: %s' %
+                        checksum_file)
 
-                logged_filename = os.path.basename(arr[2])
-                if logged_filename != os.path.basename(self.filename):
-                    warning('filename mismatch in checksum file: %s' %
-                            checksum_file)
+            algorithm = arr[0]
+            # check if the algorithm is known
+            try:
+                _ = hashlib.new(algorithm)
+            except ValueError:
+                raise ValueError('unsupported checksum algorithm: %s' % algorithm)
+            else:
+                self.algorithm = algorithm
 
-                algorithm = arr[0]
-                # check if the algorithm is known
-                try:
-                    _ = hashlib.new(algorithm)
-                except ValueError:
-                    error('unsupported checksum algorithm: %s' % algorithm)
-                    return False
-                else:
-                    self.algorithm = algorithm
-
-                self.sum = arr[1]
-        except IOError as err:
-            error('read error: %s: %s' % (self.filename, err.strerror))
-            return False
-
-        return True
+            self.sum = arr[1]
 
     def save(self):
-        # type: () -> bool
+        # type: () -> None
         '''save checksum file
-        Returns True on success, or False on error
+        May raise IOError, ValueError
         '''
 
         checksum_file = self.filename + '.chksum'
         debug('saving checksum as %s' % checksum_file)
 
         if self.sum is None:
-            error('checksum is None, not saving it')
-            return False
+            raise ValueError('checksum is None, not saving it')
 
-        try:
-            f = open(checksum_file, 'w+b')
-        except IOError as err:
-            error('failed to create %s: %s' % (checksum_file, err.strerror))
-            return False
-
-        try:
-            with f:
-                f.write('%s\n' % self)
-        except IOError as err:
-            error('write error: %s: %s' % (checksum_file, err.strerror))
-            return False
-
-        return True
+        f = open(checksum_file, 'w+b')
+        with f:
+            f.write('%s\n' % self)
 
 # EOB
