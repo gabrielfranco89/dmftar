@@ -259,17 +259,16 @@ def do_list(archive, human_readable=True):
     '''list volumes in archive
     in either human_readable format or not;
     machine-readable format is: ascii_size<space>url_quoted_filename<nul>
+    May raise OSError, ValueError
     '''
 
     check_path(archive)
 
     if not os.path.isdir(archive):
-        error('%s: no such directory' % archive)
-        return False
+        raise OSError(errno.ENOENT, 'No such directory', archive)
 
     if not os.path.isdir(os.path.join(archive, '0000')):
-        error('%s: not an archive directory' % archive)
-        return False
+        raise ValueError('%s: not an archive directory' % archive)
 
     sub = 0
     while True:
@@ -281,23 +280,20 @@ def do_list(archive, human_readable=True):
         try:
             files = os.listdir(archive_subdir)
         except OSError as err:
-            error('failed to list %s: %s' % (archive_subdir, err.strerror))
-            return False
+            raise OSError(err.errno, 'listdir failed: %s' % err.strerror, archive_subdir)
 
         for filename in files:
             fullpath = os.path.join(archive_subdir, filename)
             try:
                 statbuf = os.stat(fullpath)
             except OSError as err:
-                error('stat() failed on %s: %s' % (fullpath, err.strerror))
-                return False
+                raise OSError(err.errno, 'stat failed: %s' % err.strerror, fullpath)
 
             # print size + filename
             if human_readable:
                 stdout('%16d  %s' % (statbuf.st_size, fullpath))
             else:
-                sys.stdout.write('%d %s\x00' % (statbuf.st_size,
-                                                urllib.quote(fullpath)))
+                sys.stdout.write('%d %s\x00' % (statbuf.st_size, urllib.quote(fullpath)))
 
         sub += 1
 
@@ -305,26 +301,25 @@ def do_list(archive, human_readable=True):
 
 
 def cmd_exists(archive):
-    '''check whether archive directory exists'''
+    '''check whether archive directory exists
+    May raise OSError, ValueError
+    '''
 
     check_path(archive)
 
     try:
         if os.path.exists(archive):
             if not os.path.isdir(archive):
-                error('%s: not a directory' % archive)
-                return False
+                raise OSError(errno.ENOTDIR, 'Not a directory', archive)
 
             if not os.path.isdir(os.path.join(archive, '0000')):
-                error('%s: not an archive directory' % archive)
-                return False
+                raise ValueError('%s: not an archive directory' % archive)
 
             # it exists and looks like a valid archive directory
             stdout('OK')
             return True
     except OSError as err:
-        error('stat failed %s: %s' % (archive, err.strerror))
-        return False
+        raise OSError(err.errno, 'stat failed: %s' % err.strerror, archive)
 
     # a negative ack means that the archive dir does not exist
     # This is not an error; it just doesn't exist
@@ -333,7 +328,9 @@ def cmd_exists(archive):
 
 
 def cmd_lock(volume_dir):
-    '''Locks given directory'''
+    '''Locks given directory
+    May raise OSError, ValueError
+    '''
 
     archive_dir = archive_path_for_volume_dir(volume_dir)
     check_path(archive_dir)
@@ -341,8 +338,7 @@ def cmd_lock(volume_dir):
     try:
         statbuf = os.lstat(volume_dir)
     except OSError as err:
-        error('%s: %s' % (volume_dir, err.strerror))
-        return False
+        raise OSError(err.errno, 'stat failed: %s' % err.strerror, volume_dir)
 
     mode = stat.S_IMODE(statbuf.st_mode)
     if mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH) != 0:
@@ -352,9 +348,7 @@ def cmd_lock(volume_dir):
             debug('chmod %04o %s' % (mode, volume_dir))
             os.chmod(volume_dir, mode)
         except OSError as err:
-            error('failed to lock directory %s: %s' % (volume_dir,
-                                                       err.strerror))
-            return False
+            raise OSError(err.errno, 'failed to lock directory: %s' % err.strerror, volume_dir)
 
     stdout('OK')
     return True
@@ -369,8 +363,7 @@ def cmd_unlock(volume_dir):
     try:
         statbuf = os.lstat(volume_dir)
     except OSError as err:
-        error('%s: %s' % (volume_dir, err.strerror))
-        return False
+        raise OSError(err.errno, 'stat failed: %s' % err.strerror, volume_dir)
 
     mode = stat.S_IMODE(statbuf.st_mode)
     if mode & stat.S_IWUSR == 0:
@@ -380,9 +373,7 @@ def cmd_unlock(volume_dir):
             debug('chmod %04o %s' % (mode, volume_dir))
             os.chmod(volume_dir, mode)
         except OSError as err:
-            error('failed to unlock directory %s: %s' % (volume_dir,
-                                                         err.strerror))
-            return False
+            raise OSError(err.errno, 'failed to unlock directory: %s' % err.strerror, volume_dir)
 
     stdout('OK')
     return True
@@ -417,18 +408,15 @@ def cmd_prefetch(num_plus_archive):
         if num <= 0:
             raise ValueError
     except ValueError:
-        error('%s: invalid argument' % num_plus_archive)
-        return False
+        raise ValueError('%s: invalid argument' % num_plus_archive)
 
     check_path(archive)
 
     if not os.path.isdir(archive):
-        error('%s: no such directory' % archive)
-        return False
+        raise OSError(errno.ENOENT, 'No such directory', archive)
 
     if not os.path.isdir(os.path.join(archive, '0000')):
-        error('%s: not an archive directory' % archive)
-        return False
+        raise ValueError('%s: not an archive directory' % archive)
 
     # make archive object
     conf = Config()
@@ -456,12 +444,10 @@ def cmd_dmget(volume):
     check_path(volume)
 
     if not os.path.isfile(volume):
-        error('%s: no such file' % volume)
-        return False
+        raise OSError(errno.ENOENT, 'No such file', volume)
 
     if not os.access(volume, os.R_OK):
-        error('%s: permission denied' % volume)
-        return False
+        raise OSError(errno.EACCES, 'Permission denied', volume)
 
     path = archive_path_for_volume(volume)
 
@@ -484,12 +470,10 @@ def cmd_dmput(volume):
     check_path(volume)
 
     if not os.path.isfile(volume):
-        error('%s: no such file' % volume)
-        return False
+        raise OSError(errno.ENOENT, 'No such file', volume)
 
     if not os.access(volume, os.R_OK):
-        error('%s: permission denied' % volume)
-        return False
+        raise OSError(errno.EACCES, 'Permission denied', volume)
 
     path = archive_path_for_volume(volume)
 
@@ -531,7 +515,7 @@ def do_dmget_idx(volume):
         raise OSError(errno.ENOENT, 'No such file', idx_filename)
 
     if not os.access(idx_filename, os.R_OK):
-        raise OSError(errno.EACCES, 'No such file', volume)
+        raise OSError(errno.EACCES, 'Permission denied', volume)
 
     # dmget the volume index
     vol.dmget_idx()
@@ -570,8 +554,7 @@ def cmd_size(volume):
     try:
         size = os.path.getsize(volume)
     except OSError as err:
-        error('%s: %s' % (volume, err.strerror))
-        return False
+        raise OSError(err.errno, err.strerror, volume)
 
     stdout('%d' % size)
     return True
@@ -583,12 +566,10 @@ def cmd_count(archive_dir):
     check_path(archive_dir)
 
     if not os.path.isdir(archive_dir):
-        error('%s: no such directory' % archive_dir)
-        return False
+        raise OSError(errno.ENOENT, 'No such directory', archive_dir)
 
     if not os.path.isdir(os.path.join(archive_dir, '0000')):
-        error('%s: not an archive directory' % archive_dir)
-        return False
+        raise ValueError('%s: not an archive directory' % archive_dir)
 
     # make archive object, and count the number of volumes
     conf = Config()
@@ -617,12 +598,10 @@ def cmd_delete_archive(archive):
     check_path(archive)
 
     if not os.path.isdir(archive):
-        error('%s: no such directory' % archive)
-        return False
+        raise OSError(errno.ENOENT, 'No such directory', archive)
 
     if not os.path.isdir(os.path.join(archive, '0000')):
-        error('%s: not an archive directory' % archive)
-        return False
+        raise ValueError('%s: not an archive directory' % archive)
 
     # make archive object
     conf = Config()
