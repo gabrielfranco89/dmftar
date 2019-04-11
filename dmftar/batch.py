@@ -10,13 +10,14 @@ staged online with dmget before they can be tarred
 import os
 import sys
 import subprocess
+import errno
 
 try:
     from typing import List # pylint: disable=I0011,W0611
 except ImportError:
     pass
 
-from dmftar.stdio import stdout, error, debug
+from dmftar.stdio import stdout, debug
 from dmftar.filesystem import dmf_capable
 from dmftar import lib
 
@@ -51,6 +52,7 @@ class Batch(object):
         # type: (List[str]) -> bool
         '''make set of 'batch' files
         These are file lists, needed for dmget to get to work
+        May raise RuntimeError
         Returns True on success, False on error
         '''
 
@@ -58,17 +60,15 @@ class Batch(object):
 
         for pattern in patterns:
             # exec find -print0
-            cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch, {'$SRCDIR':
-                                                                    pattern})
+            cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch,
+                                       {'$SRCDIR': pattern})
             debug('running ' + ' '.join(cmd_arr))
             sys.stdout.flush()
             try:
                 proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
                                         stdout=subprocess.PIPE)
             except OSError as err:
-                error('failed to run command: %s: %s' % (cmd_arr[0],
-                                                         err.strerror))
-                return False
+                raise RuntimeError('failed to run command: %s: %s' % (cmd_arr[0], err.strerror))
 
             access_errors = 0
 
@@ -85,15 +85,15 @@ class Batch(object):
                     if not filename:
                         continue
 
-                    if not self.access(filename):
+                    try:
+                        self.check_access(filename)
+                    except OSError as err:
                         # register error, but continue for now
                         access_errors += 1
 
-                    if not self.add(filename):
-                        return False
+                    self.add(filename)
 
-                if not self.sync():
-                    return False
+                self.sync()
 
             proc.wait()
 
@@ -107,18 +107,20 @@ class Batch(object):
 
         return True
 
-    def access(self, filename):
-        # type: (str) -> bool
+    def check_access(self, filename):
+        # type: (str) -> None
         '''check access to file or directory
-        Returns True if OK, or False on error
+        May raise OSError
         '''
+
+        # FIXME if file not exist then ENOENT translates to EACCES ?
 
         # check readability of the file
         # No access to a file or directory is an error
         if os.path.isdir(filename):
             if not os.access(filename, os.R_OK|os.X_OK):
-                error('%s: Permission denied' % filename)
-                return False
+                raise OSError(errno.EACCES, 'Permission denied', filename)
+
         elif os.path.islink(filename):
             # ignore mode on symbolic links
             # In Linux, the mode of the symlink is always 0777
@@ -126,17 +128,12 @@ class Batch(object):
             pass
         else:
             if not os.access(filename, os.R_OK):
-                error('%s: Permission denied' % filename)
-                return False
-
-        return True
+                raise OSError(errno.EACCES, 'Permission denied', filename)
 
     def add(self, filename):
-        # type: (str) -> bool
+        # type: (str) -> None
         '''add filename to filelist, splitting the volume as appropriate
-        Returns True on success, False on error
-
-        May raise ValueError
+        May raise ValueError, OSError, IOError, RuntimeError
         '''
 
         if self.config.volume_size < 0:
@@ -156,8 +153,7 @@ class Batch(object):
         # it is a very large file
         self.size += size
         while self.size >= self.config.volume_size:
-            if not self.sync():
-                return False
+            self.sync()
 
             # remaining size
             size = self.size - self.config.volume_size
@@ -181,20 +177,15 @@ class Batch(object):
             # because DMF will already dmget it
             self.filelist = []
 
-        return True
-
     def sync(self):
-        # type: () -> bool
+        # type: () -> None
         '''write filelist to (temp) file
-        Returns True on success, False on error
-
-        May raise OSError, RuntimeError
+        May raise OSError, IOError, RuntimeError
         '''
 
         debug('creating batch #%d' % self.volnum)
 
         filename = str(self)
-
         # make directory
         dirname = os.path.dirname(filename)
         lib.mkdir_p(dirname)
@@ -202,22 +193,20 @@ class Batch(object):
         # write the file
         try:
             f = open(filename, 'w+b')
-        except OSError as err:
-            error('failed to write %s: %s' % (filename, err.strerror))
-            return False
+            with f:
+                for line in self.filelist:
+                    if not dmf_capable(line):
+                        # no need to run dmget for this file
+                        continue
 
-        with f:
-            for line in self.filelist:
-                if not dmf_capable(line):
-                    # no need to run dmget for this file
-                    continue
+                    # write nul-terminated filenames to file
+                    f.write(line + '\x00')
 
-                # write nul-terminated filenames to file
-                f.write(line + '\x00')
+        except IOError as err:
+            raise IOError('write failed: %s' % err.strerror, filename)
 
         # no need to keep this in memory
         self.filelist = []
-        return True
 
     def dmget(self, volnum):
         # type: (int) -> bool
@@ -232,6 +221,7 @@ class Batch(object):
         # the reason for a local function is that it ensures that cleanup()
         # is always called, whether dmget returns early or not
         def _do_dmget(self):
+            # type: () -> bool
             '''dmget a batch of files'''
 
             if self.config.cmd_dmget is None:
@@ -273,8 +263,7 @@ class Batch(object):
             try:
                 f = open(filename, 'rb')
             except IOError as err:
-                error('failed to open %s: %s' % (filename, err.strerror))
-                return False
+                raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
 
             with f:
                 # go run xargs -0 dmget
@@ -290,9 +279,7 @@ class Batch(object):
                     proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
                                             stdin=subprocess.PIPE)
                 except OSError as err:
-                    error('failed to start %s: %s' % (cmd_xargs[0],
-                                                      err.strerror))
-                    return False
+                    raise OSError(err.errno, 'failed to start: %s' % err.strerror, cmd_xargs[0])
 
                 while True:
                     # copy data from batch file to xargs -0
@@ -300,15 +287,14 @@ class Batch(object):
                     try:
                         data = f.read(4096)
                     except IOError as err:
-                        error('read error %s: %s' % (filename, err.strerror))
-                        return False
+                        raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
 
                     if not data:
                         break
 
-                    proc.stdin.write(data)
+                    proc.stdin.write(data)  # type: ignore
 
-                proc.stdin.close()
+                proc.stdin.close()          # type: ignore
                 proc.wait()
                 return proc.returncode == 0
 
@@ -361,7 +347,7 @@ def tarred_size(filename):
         try:
             size = os.path.getsize(filename)
         except OSError as err:
-            error('%s: %s' % (filename, err.strerror))
+            raise OSError(err.errno, err.strerror, filename)
 
     # tar uses blocks
     if size % 1024 > 0:
