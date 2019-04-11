@@ -186,9 +186,7 @@ def create_final_volume(arch):
     try:
         ret = subprocess.call([arch.config.volume_changer,], shell=False)
     except OSError as err:
-        error('failed to run %s: %s' % (arch.config.volume_changer,
-                                        err.strerror))
-        return False
+        raise OSError(err.errno, 'failed to run command: %s' % err.strerror, arch.config.volume_changer)
 
 #   this cleanup is run by the final volume-changer
 #    vol.cleanup_cache()
