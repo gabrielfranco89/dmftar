@@ -24,6 +24,7 @@ import os
 import sys
 import getopt
 import urllib
+import errno
 import signal
 import stat
 import re
@@ -260,8 +261,7 @@ def do_list(archive, human_readable=True):
     machine-readable format is: ascii_size<space>url_quoted_filename<nul>
     '''
 
-    if not sane_path(archive):
-        return False
+    check_path(archive)
 
     if not os.path.isdir(archive):
         error('%s: no such directory' % archive)
@@ -307,8 +307,7 @@ def do_list(archive, human_readable=True):
 def cmd_exists(archive):
     '''check whether archive directory exists'''
 
-    if not sane_path(archive):
-        return False
+    check_path(archive)
 
     try:
         if os.path.exists(archive):
@@ -337,13 +336,7 @@ def cmd_lock(volume_dir):
     '''Locks given directory'''
 
     archive_dir = archive_path_for_volume_dir(volume_dir)
-    if archive_dir is None:
-        # error message already printed
-        return False
-
-    if not sane_path(archive_dir):
-        # error message already printed
-        return False
+    check_path(archive_dir)
 
     try:
         statbuf = os.lstat(volume_dir)
@@ -371,13 +364,7 @@ def cmd_unlock(volume_dir):
     '''Unlocks given directory'''
 
     archive_dir = archive_path_for_volume_dir(volume_dir)
-    if archive_dir is None:
-        # error message already printed
-        return False
-
-    if not sane_path(archive_dir):
-        # error message already printed
-        return False
+    check_path(archive_dir)
 
     try:
         statbuf = os.lstat(volume_dir)
@@ -433,8 +420,7 @@ def cmd_prefetch(num_plus_archive):
         error('%s: invalid argument' % num_plus_archive)
         return False
 
-    if not sane_path(archive):
-        return False
+    check_path(archive)
 
     if not os.path.isdir(archive):
         error('%s: no such directory' % archive)
@@ -467,8 +453,7 @@ def cmd_prefetch(num_plus_archive):
 def cmd_dmget(volume):
     '''issue dmget request to get file from tape'''
 
-    if not sane_path(volume):
-        return False
+    check_path(volume)
 
     if not os.path.isfile(volume):
         error('%s: no such file' % volume)
@@ -479,8 +464,6 @@ def cmd_dmget(volume):
         return False
 
     path = archive_path_for_volume(volume)
-    if path is None:
-        return False
 
     # make archive object
     conf = Config()
@@ -490,8 +473,7 @@ def cmd_dmget(volume):
     vol.number = volume_number(volume)
 
     # dmget the volume
-    if not vol.dmget():
-        return False
+    vol.dmget()
 
     return True
 
@@ -499,8 +481,7 @@ def cmd_dmget(volume):
 def cmd_dmput(volume):
     '''issue dmput request to put file on tape'''
 
-    if not sane_path(volume):
-        return False
+    check_path(volume)
 
     if not os.path.isfile(volume):
         error('%s: no such file' % volume)
@@ -511,8 +492,6 @@ def cmd_dmput(volume):
         return False
 
     path = archive_path_for_volume(volume)
-    if path is None:
-        return False
 
     # make archive object
     conf = Config()
@@ -522,28 +501,23 @@ def cmd_dmput(volume):
     vol.number = volume_number(volume)
 
     # dmput the volume
-    if not vol.dmput():
-        return False
+    vol.dmput()
 
     return True
 
 
 def do_dmget_idx(volume):
-    # type: (str) -> bool
+    # type: (str) -> None
     '''run dmget index for a given volume filename
     This is used by the 'index' command to prefetch next index file
     '''
 
-    if not sane_path(volume):
-        return False
+    check_path(volume)
 
     if not os.path.isfile(volume):
-        error('%s: no such file' % volume)
-        return False
+        raise OSError(errno.ENOENT, 'No such file', volume)
 
     path = archive_path_for_volume(volume)
-    if path is None:
-        return False
 
     # make archive object, and count the number of volumes
     conf = Config()
@@ -554,24 +528,19 @@ def do_dmget_idx(volume):
 
     idx_filename = str(volume) + '.idx'
     if not os.path.isfile(idx_filename):
-        error('%s: no such file' % idx_filename)
-        return False
+        raise OSError(errno.ENOENT, 'No such file', idx_filename)
 
     if not os.access(idx_filename, os.R_OK):
-        error('%s: permission denied' % idx_filename)
-        return False
+        raise OSError(errno.EACCES, 'No such file', volume)
 
     # dmget the volume index
     vol.dmget_idx()
-
-    return True
 
 
 def cmd_index(volume):
     '''display index file'''
 
-    if not sane_path(volume):
-        return False
+    check_path(volume)
 
     # issue dmget for next volume.idx file
     volnum = volume_number(volume)
@@ -587,8 +556,7 @@ def cmd_index(volume):
 def cmd_chksum(volume):
     '''display chksum file'''
 
-    if not sane_path(volume):
-        return False
+    check_path(volume)
 
     lib.cat_file(volume + '.chksum')
     return True
@@ -597,8 +565,7 @@ def cmd_chksum(volume):
 def cmd_size(volume):
     '''display size of file'''
 
-    if not sane_path(volume):
-        return False
+    check_path(volume)
 
     try:
         size = os.path.getsize(volume)
@@ -613,8 +580,7 @@ def cmd_size(volume):
 def cmd_count(archive_dir):
     '''display volume count for archive'''
 
-    if not sane_path(archive_dir):
-        return False
+    check_path(archive_dir)
 
     if not os.path.isdir(archive_dir):
         error('%s: no such directory' % archive_dir)
@@ -637,8 +603,7 @@ def cmd_count(archive_dir):
 def cmd_mkdir(archive):
     '''make archive directory'''
 
-    if not sane_path(archive):
-        return False
+    check_path(archive)
 
     lib.mkdir_p(archive)
     return True
@@ -649,8 +614,7 @@ def cmd_delete_archive(archive):
     Returns True on success
     '''
 
-    if not sane_path(archive):
-        return False
+    check_path(archive)
 
     if not os.path.isdir(archive):
         error('%s: no such directory' % archive)
@@ -667,42 +631,35 @@ def cmd_delete_archive(archive):
     return delete.delete_local(arch)
 
 
-def sane_path(path):
-    # type: (str) -> bool
+def check_path(path):
+    # type: (str) -> None
     '''check path for illegal constructs
-    Returns True if path is OK
+    May raise ValueError
     '''
 
     if not path:
-        error('no valid path given')
-        return False
+        raise ValueError('no valid path given')
 
     if path[0] == os.sep:
-        error('absolute paths are not allowed')
-        return False
+        raise ValueError('absolute paths are not allowed')
 
     arr = os.path.split(path)
     if os.pardir in arr:
-        error("illegal path component '..'")
-        return False
+        raise ValueError("illegal path component '..'")
 
     if path[0] == '~':
-        error("invalid character '~' in path")
-        return False
-
-    return True
+        raise ValueError("invalid character '~' in path")
 
 
 def archive_path_for_volume(volume):
-    # type: (str) -> Optional[str]
+    # type: (str) -> str
     '''Returns archive path for a full volume filename
-    or None on error
+    May raise ValueError
     '''
 
     arr = volume.split(os.sep)
     if len(arr) < 3:
-        error('invalid volume path: %s' % volume)
-        return None
+        raise ValueError('invalid volume path: %s' % volume)
 
     arr.pop()
 
@@ -713,8 +670,7 @@ def archive_path_for_volume(volume):
         _ = int(numbered_dir)
     except ValueError:
         # it's not a number
-        error("invalid volume '%s' (no numbered dir found)" % volume)
-        return None
+        raise ValueError("invalid volume '%s' (no numbered dir found)" % volume)
 
     path = os.sep.join(arr)
     debug('archive path = %s' % path)
@@ -722,15 +678,14 @@ def archive_path_for_volume(volume):
 
 
 def archive_path_for_volume_dir(volume_dir):
-    # type: (str) -> Optional[str]
+    # type: (str) -> str
     '''Returns archive path for a volume directory
-    or None on error
+    May raise ValueError
     '''
 
     arr = volume_dir.split(os.sep)
     if len(arr) < 2:
-        error('invalid volume directory: %s' % volume_dir)
-        return None
+        raise ValueError('invalid volume directory: %s' % volume_dir)
 
     # we don't need the numbered dir path component,
     # but check that it's there
@@ -739,9 +694,7 @@ def archive_path_for_volume_dir(volume_dir):
         _ = int(numbered_dir)
     except ValueError:
         # it's not a number
-        error("invalid volume directory '%s' (no numbered dir found)" %
-              volume_dir)
-        return None
+        raise ValueError("invalid volume directory '%s' (no numbered dir found)" % volume_dir)
 
     path = os.sep.join(arr)
     debug('archive path = %s' % path)
