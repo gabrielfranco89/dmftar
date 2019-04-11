@@ -307,8 +307,7 @@ def do_list(arch):
     '''
 
     # first find out how many volumes or index files there are
-    if not arch.count_volumes():
-        return False
+    arch.count_volumes()
 
     # cat index files
 

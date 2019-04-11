@@ -26,8 +26,7 @@ def download(arch):
         return False
 
     # first find out how many volumes there are
-    if not arch.count_volumes():
-        return False
+    arch.count_volumes()
 
     vol = arch.volume_bynumber(1)
     assert isinstance(vol, RemoteVolume)    # this helps mypy

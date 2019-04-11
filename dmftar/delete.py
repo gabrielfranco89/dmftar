@@ -58,8 +58,7 @@ def delete_local(arch):
         return True
 
     # first find out how many volumes there are
-    if not arch.count_volumes():
-        return False
+    arch.count_volumes()
 
     unlock_dir = True
 

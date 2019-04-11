@@ -38,8 +38,7 @@ def extract(arch, patterns=None):
     debug('extracting archive: %s' % arch)
 
     # first find out how many volumes there are
-    if not arch.count_volumes():
-        return False
+    arch.count_volumes()
 
     # start by bringing volume online
     vol = arch.volume_bynumber(1)

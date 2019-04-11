@@ -146,54 +146,44 @@ class Archive(object):
         return v
 
     def count_volumes(self, count_local=False):
-        # type: (bool) -> bool
+        # type: (bool) -> None
         '''get number of volumes
         This initialises self.num_volumes
-        Returns True on success
+        May raise OSError, ValueError, RemoteError
         '''
 
         if count_local or self.remote is None:
-            if not self._local_count():
-                return False
+            self._local_count()
         else:
-            if not self._remote_count():
-                return False
+            self._remote_count()
 
         debug('archive.num_volumes = %d' % self.num_volumes)
 
         # put into environment for volume-changer
         os.environ['DMFTAR_NUMVOLS'] = '%d' % self.num_volumes
-        return True
 
     def _remote_count(self):
-        # type: () -> bool
+        # type: () -> None
         '''get the number of remote volumes stored on the server
-        Returns True on success
+        May raise RemoteError, ValueError
         '''
 
         # find out how many volumes there are
-        try:
-            output = remote.command(self.remote, 'count %s' % self)
-        except remote.RemoteError:
-            # error message should already have been printed
-            return False
+        output = remote.command(self.remote, 'count %s' % self)
+
         assert output is not None
         try:
             self.num_volumes = int(output)
         except ValueError:
-            error("got invalid value from server: '%s'" % output.strip())
-            return False
+            raise ValueError("got invalid value from server: '%s'" % output.strip())
 
         if self.num_volumes <= 0:
-            error('invalid number of volumes: %d' % self.num_volumes)
-            return False
-
-        return True
+            raise ValueError('invalid number of volumes: %d' % self.num_volumes)
 
     def _local_count(self):
-        # type: () -> bool
+        # type: () -> None
         '''get the number of local volumes
-        Returns True on success
+        May raise OSError, ValueError
         '''
 
         if self.remote is None:
@@ -203,12 +193,10 @@ class Archive(object):
             local_dir = os.environ['DMFTAR_CACHEDIR']
 
         if not os.path.isdir(local_dir):
-            error('%s: no such directory' % local_dir)
-            return False
+            raise OSError(errno.ENOENT, 'No such directory', local_dir)
 
         if not os.path.isdir(os.path.join(local_dir, '0000')):
-            error('%s: not an archive directory' % local_dir)
-            return False
+            raise ValueError('%s: not an archive directory' % local_dir)
 
         # we don't use 'find | wc -l' because it's slow for large archives
         # and it wouldn't work if the cached files are already removed, so
@@ -216,8 +204,7 @@ class Archive(object):
         try:
             subdirs = os.listdir(local_dir)
         except OSError as err:
-            error('failed to list %s: %s' % (local_dir, err.strerror))
-            return False
+            raise OSError(err.errno, 'listdir failed: %s' % err.strerror, local_dir)
 
         # get the highest numbered subdir
         subdirs = sorted(subdirs, reverse=True)
@@ -231,16 +218,14 @@ class Archive(object):
                 break
 
         if sub < 0:
-            error('%s: not an archive directory' % local_dir)
-            return False
+            raise ValueError('%s: not an archive directory' % local_dir)
 
         # sub is highest numbered subdir under archive/
         archive_subdir = os.path.join(local_dir, '%04d' % sub)
         try:
             files = os.listdir(archive_subdir)
         except OSError as err:
-            error('failed to list %s: %s' % (archive_subdir, err.strerror))
-            return False
+            raise OSError('listdir failed: %s' % err.strerror, archive_subdir)
 
         prog = re.compile(Archive.REGEX_VOLUME)
 
@@ -264,12 +249,10 @@ class Archive(object):
                 highest = num
 
         if highest < 1:
-            error('%s: no volumes found' % local_dir)
-            return False
+            raise ValueError('%s: no volumes found' % local_dir)
 
         # volume count equals the highest volume number
         self.num_volumes = highest
-        return True
 
     def create(self, patterns):
         # type: (List[str]) -> bool

@@ -421,8 +421,7 @@ def cmd_prefetch(num_plus_archive):
     # make archive object
     conf = Config()
     arch = Archive(conf, archive)
-    if not arch.count_volumes(True):
-        return False
+    arch.count_volumes(count_local=True)
 
     if start_number > arch.num_volumes:
         return True
@@ -574,9 +573,7 @@ def cmd_count(archive_dir):
     # make archive object, and count the number of volumes
     conf = Config()
     arch = Archive(conf, archive_dir)
-    if not arch.count_volumes(count_local=True):
-        return False
-
+    arch.count_volumes(count_local=True)
     stdout('%d' % arch.num_volumes)
     return True
 

@@ -28,8 +28,7 @@ def regenerate(arch):
         return False
 
     # first find out how many volumes there are
-    if not arch.count_volumes():
-        return False
+    arch.count_volumes()
 
     options = 0
     if arch.config.regen_index:

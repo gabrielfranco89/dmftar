@@ -73,13 +73,10 @@ def verify_content(arch):
     '''
 
     # first find out how many volumes or index files there are
-    if not arch.count_volumes():
-        # error message already printed
-        return False
+    arch.count_volumes()
 
     if arch.remote is not None:
-        error('can not work with remote volumes, sorry')
-        return False
+        raise RuntimeError('can not work with remote volumes, sorry')
 
     verbose = arch.config.verbose
 

@@ -1437,7 +1437,6 @@ def _iglob(archive, pathname):
                 yield pathname
         return
 
-    # pylint: disable=I0011,R0204
     if dirname != pathname and is_pattern(dirname):
         dirs = _iglob(archive, dirname)
     else:
@@ -1566,9 +1565,7 @@ def shell(archive):
     global TERM_WIDTH, REDIRECTED
 
     # first find out how many volumes or index files there are
-    if not archive.count_volumes():
-        # error message already printed
-        return False
+    archive.count_volumes()
 
     if archive.remote is not None:
         error('can not work with remote volumes, sorry')

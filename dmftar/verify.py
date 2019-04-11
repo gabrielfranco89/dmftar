@@ -23,8 +23,7 @@ def verify(arch):
     '''
 
     # first find out how many volumes there are
-    if not arch.count_volumes():
-        return False
+    arch.count_volumes()
 
     stdout('verifying checksum for %d volumes' % arch.num_volumes)
 
