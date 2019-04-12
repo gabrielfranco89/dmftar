@@ -8,6 +8,7 @@
 # this code is really an extension of class Archive,
 # rewritten as simple functions
 
+import os
 import sys
 import subprocess
 
@@ -16,8 +17,8 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import stdout, debug, error, warning
-from dmftar.lib import make_cmd_arr
+from dmftar.stdio import stdout, debug, warning
+from dmftar.lib import make_cmd_arr, ExecError
 from dmftar.remotevolume import RemoteVolume
 
 # only used for typing:
@@ -29,10 +30,10 @@ CMD_TAR_EXTRACT = ('$TAR_BINARY -x $VERBOSE -p -f $FIRST_VOLUME '
 
 
 def extract(arch, patterns=None):
-    # type: (dmftar.archive.Archive, Optional[List[str]]) -> bool
+    # type: (dmftar.archive.Archive, Optional[List[str]]) -> None
     '''extract an archive
     patterns can be a list of globbing patterns to extract
-    Returns True on success, False on error
+    May raise ExecError
     '''
 
     debug('extracting archive: %s' % arch)
@@ -65,8 +66,7 @@ def extract(arch, patterns=None):
     else:
         from_file = ''
 
-    # FIXME well this is bad coding style
-    # FIXME problem is that remotevolumes have 2 paths: local & remote
+    # FIXME so much for OOP
     if isinstance(vol, RemoteVolume):
         tarfile = vol.cache_filename()
     else:
@@ -92,18 +92,23 @@ def extract(arch, patterns=None):
 
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
-    ret = subprocess.call(cmd_arr, shell=False)
+    try:
+        ret = subprocess.call(cmd_arr, shell=False)
+    except OSError as err:
+        raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+
     if ret >= 2:
-        error('tar exited with an error')
-    elif ret == 1:
-        warning('tar exited with a warning')
+        prog = os.path.basename(cmd_arr[0])
+        raise ExecError('%s exited with return code %d' % (prog, ret))
+
+    if ret == 1:
+        prog = os.path.basename(cmd_arr[0])
+        warning('%s exited with a warning' % prog)
 
     # cleanup cache of final volume
     vol = arch.volume_bynumber(arch.num_volumes)
     assert vol is not None
     vol.cleanup_cache()
     vol.cleanup_cachedir()
-
-    return ret == 0
 
 # EOB

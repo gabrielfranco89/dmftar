@@ -260,7 +260,7 @@ class IndexEntry(object):
 def create(arch, volnum):
     # type: (dmftar.archive.Archive, int) -> None
     '''create index for volume
-    May raise ValueError, IOError, OSError
+    May raise ValueError, IOError, ExecError
     '''
 
     vol = arch.volume_bynumber(volnum)
@@ -296,16 +296,17 @@ def create(arch, volnum):
                     # because tar always prints errors for multi-volumes
                     subprocess.call(cmd_arr, shell=False, stdout=f, stderr=f_devnull)
                 except OSError as err:
-                    raise OSError(err.errno, ('failed to run %s tvf: %s' %
-                                              (arch.config.tar_binary, err.strerror)))
+                    raise lib.ExecError('failed to run %s tvf: %s' % (cmd_arr[0], err.strerror))
+
     except IOError as err:
         raise IOError(err.errno, 'write error: %s' % err.strerror, index_file)
 
 
 def do_list(arch):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''display archive contents
     This displays all index files
+    May raise IOError, RemoteError
     '''
 
     # first find out how many volumes or index files there are
@@ -337,18 +338,12 @@ def do_list(arch):
         else:
             assert isinstance(vol, RemoteVolume)    # this helps mypy
             # list remote index
-            try:
-                output = remote.command(arch.remote, 'index %s' % vol.remote_filename())
-            except remote.RemoteError:
-                return False
-
+            output = remote.command(arch.remote, 'index %s' % vol.remote_filename())
             if output is not None:
                 sys.stdout.write(output)
                 sys.stdout.flush()
 
         volnum += 1
-
-    return True
 
 
 def escape(filename):

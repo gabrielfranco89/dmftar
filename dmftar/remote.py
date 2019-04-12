@@ -5,6 +5,7 @@
 
 '''functions that deal with remote invocations'''
 
+import os
 import sys
 import subprocess
 import urllib
@@ -16,6 +17,7 @@ except ImportError:
 
 from dmftar import stdio
 from dmftar.stdio import debug
+from dmftar.lib import ExecError
 
 # Note: these commands must be set via init_cmd_rsh|rcp()
 CMD_RSH = None
@@ -57,8 +59,7 @@ def command(remote_addr, cmd):
     '''issue a remote command
     The command is handled by dmftar-server
     Returns output
-
-    May raise RemoteError, ValueError
+    May raise ExecError, RemoteError, ValueError
     '''
 
     debug('issue remote cmd: ' + cmd)
@@ -81,7 +82,7 @@ def command(remote_addr, cmd):
                                 stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE)
     except OSError as err:
-        raise RemoteError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
     # URI encode the command argument (if any)
     arr = cmd.split(' ', 1)
@@ -114,7 +115,8 @@ def command(remote_addr, cmd):
 
     if proc.returncode != 0:
         # error message will have been printed
-        raise RemoteError('%s: returncode %d' % (cmd_arr[0], proc.returncode))
+        prog = os.path.basename(cmd_arr[0])
+        raise RemoteError('%s exited with return code %d' % (prog, proc.returncode))
 
     return output
 
@@ -122,7 +124,7 @@ def command(remote_addr, cmd):
 def test_rsh(remote_addr):
     # type: (str) -> None
     '''test if the remote shell is clean
-    May raise RemoteError
+    May raise ExecError, RemoteError
     '''
 
     if remote_addr is None:
@@ -140,7 +142,7 @@ def test_rsh(remote_addr):
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
     except OSError as err:
-        raise RemoteError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
     output, errput = proc.communicate()
 
@@ -153,7 +155,8 @@ def test_rsh(remote_addr):
     proc.wait()
 
     if proc.returncode != 0:
-        raise RemoteError('remote shell exited with error code %d' % proc.returncode)
+        prog = os.path.basename(cmd_arr[0])
+        raise RemoteError('%s exited with return code %d' % (prog, proc.returncode))
 
     if output != RSH_TEST_MSG:
         raise RemoteError('remote shell is not clean')

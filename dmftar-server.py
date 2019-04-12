@@ -244,7 +244,8 @@ def cmd_help(_arg):
 def cmd_list(archive):
     '''list volumes in archive'''
 
-    return do_list(archive, human_readable=True)
+    do_list(archive, human_readable=True)
+    return True
 
 
 def cmd_list0(archive):
@@ -252,7 +253,8 @@ def cmd_list0(archive):
     output in machine-readable format: nul terminated strings
     '''
 
-    return do_list(archive, human_readable=False)
+    do_list(archive, human_readable=False)
+    return True
 
 
 def do_list(archive, human_readable=True):
@@ -296,8 +298,6 @@ def do_list(archive, human_readable=True):
                 sys.stdout.write('%d %s\x00' % (statbuf.st_size, urllib.quote(fullpath)))
 
         sub += 1
-
-    return True
 
 
 def cmd_exists(archive):

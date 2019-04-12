@@ -16,7 +16,7 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import error, debug
+from dmftar.stdio import debug
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
 from dmftar import lib, remote, filesystem, bytesize
@@ -255,37 +255,35 @@ class Archive(object):
         self.num_volumes = highest
 
     def create(self, patterns):
-        # type: (List[str]) -> bool
+        # type: (List[str]) -> None
         '''create the archive
-        Returns True on success
+        May raise ExecError, IOError
         '''
 
         self.tar_subcommand = '-c'
-        ret = dmftar.create.create(self, patterns)
+        dmftar.create.create(self, patterns)
         self.cleanup_environment()
-        return ret
 
     def do_list(self):
-        # type: () -> bool
+        # type: () -> None
         '''list archive contents
-        Returns True on success
+        May raise IOError, RemoteError
         '''
 
         self.tar_subcommand = '-t'
         # no cleanup needed; only displaying index files
-        return dmftar.index.do_list(self)
+        dmftar.index.do_list(self)
 
     def extract(self, patterns=None):
-        # type: (List[str]) -> bool
+        # type: (List[str]) -> None
         '''extract the archive
         patterns can be a list of globbing patterns to extract
-        Returns True on success
+        May raise ExecError
         '''
 
         self.tar_subcommand = '-x'
-        ret = dmftar.extract.extract(self, patterns)
+        dmftar.extract.extract(self, patterns)
         self.cleanup_environment()
-        return ret
 
     def download(self):
         # type: () -> bool
@@ -388,7 +386,9 @@ class Archive(object):
 
     def dmget_volume_batch(self, volume_list, index_only=False):
         # type: (List['Volume'], Optional[bool]) -> None
-        '''issue dmget to bring list of volumes online'''
+        '''issue dmget to bring list of volumes online
+        May raise ExecError, IOError
+        '''
 
         # Note: we only do dmget here
         # checksum verification is handled elsewhere
@@ -427,8 +427,7 @@ class Archive(object):
             proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
                                     stdin=subprocess.PIPE)
         except OSError as err:
-            error('failed to start %s: %s' % (cmd_xargs[0], err.strerror))
-            return
+            raise lib.ExecError('failed to run %s: %s' % (cmd_xargs[0], err.strerror))
 
         # any output from dmget will appear on stdout/stderr
         # because we didn't redirect those

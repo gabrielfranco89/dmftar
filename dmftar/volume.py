@@ -16,6 +16,7 @@ except ImportError:
     pass
 
 from dmftar.stdio import stdout, warning, error, debug
+from dmftar.lib import ExecError
 from dmftar.checksum import Checksum, ChecksumError
 from dmftar.filesystem import dmf_capable
 
@@ -155,7 +156,7 @@ class Volume(object):
             # return code of dmget/dmput is ignored
             subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise OSError(err.errno, 'failed to run command: %s' % err.strerror, cmd_arr[0])
+            raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
     def dmget_idx(self):
         # type: () -> None
@@ -191,7 +192,7 @@ class Volume(object):
             # return code of dmget/dmput is ignored
             subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise OSError(err.errno, 'failed to run command: %s' % err.strerror, cmd_arr[0])
+            raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
     def prefetch(self):
         # type: () -> None

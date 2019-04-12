@@ -456,6 +456,7 @@ def main():
     args = Args()
     args.get_options(conf)
 
+    success = False
     try:
         # check that we have GNU tar
         conf.require_gnu_tar()
@@ -468,11 +469,14 @@ def main():
 
         # do action
         if args.tar_subcommand == '-c':
-            success = arch.create(args.patterns)
+            arch.create(args.patterns)
+            success = True
         elif args.tar_subcommand == '-t':
-            success = arch.do_list()
+            arch.do_list()
+            success = True
         elif args.tar_subcommand == '-x':
-            success = arch.extract(args.patterns)
+            arch.extract(args.patterns)
+            success = True
         elif args.tar_subcommand == '--download':
             success = arch.download()
         elif args.tar_subcommand == '--verify':

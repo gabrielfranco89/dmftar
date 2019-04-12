@@ -27,6 +27,7 @@ except ImportError:
     pass
 
 from dmftar.stdio import error, debug
+from dmftar.lib import ExecError
 from dmftar.index import IndexEntry, unescape
 from dmftar.lrucache import LRUCache
 
@@ -1277,7 +1278,12 @@ def cmd_extract(arch, argv):
         arch.cleanup_environment()
 
         # extract the file list
-        success = arch.extract()
+        success = False
+        try:
+            arch.extract()
+            success = True
+        except ExecError as err:
+            error(str(err))
 
         # reset config back to interactive mode
         arch.tar_subcommand = '--interactive'
@@ -1517,15 +1523,16 @@ def do_globbing(archive, args):
 
 def do_pipe(pipe_cmd):
     # type: (str) -> None
-    '''execute pipe command with our output as input'''
+    '''execute pipe command with our output as input
+    May raise ExecError
+    '''
 
     global OUTPUT
 
     try:
         proc = subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE)
     except OSError as err:
-        error('%s' % err)
-        return
+        raise ExecError('failed to run %s: %s' % (pipe_cmd, err.strerror))
 
     try:
         proc.communicate(input='\n'.join(OUTPUT) + '\n')
@@ -1660,7 +1667,11 @@ def shell(archive):
             pipe_cmd = None
 
         if pipe_cmd is not None:
-            do_pipe(pipe_cmd)
+            try:
+                do_pipe(pipe_cmd)
+            except ExecError as err:
+                # print error message and continue
+                error(str(err))
         else:
             flush()
 

@@ -34,9 +34,9 @@ CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -p -f $FIRST_VOLUME '
 
 
 def create(arch, patterns):
-    # type: (dmftar.archive.Archive, List[str]) -> bool
+    # type: (dmftar.archive.Archive, List[str]) -> None
     '''create an archive from files or directory
-    Returns True on success, False on error
+    May raise ExecError, IOError
     '''
 
     # first, define a local cleanup function
@@ -107,15 +107,10 @@ def create(arch, patterns):
     # exec tar
     try:
         run_tar_create(arch, patterns, tarvolume_filename)
+        create_final_volume(arch)
     except ExecError as err:
         warning('leaving behind a half-finished archive in %s' % archive_dir)
         raise err
-
-    if not create_final_volume(arch):
-        warning('leaving behind a half-finished archive in %s' % archive_dir)
-        return False
-
-    return True
 
 
 def run_tar_create(arch, patterns, tarvolume_filename):
@@ -150,7 +145,6 @@ def run_tar_create(arch, patterns, tarvolume_filename):
     cmd_arr.extend(patterns)
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
-
     try:
         ret = subprocess.call(cmd_arr, shell=False)
     except OSError as err:
@@ -166,10 +160,10 @@ def run_tar_create(arch, patterns, tarvolume_filename):
 
 
 def create_final_volume(arch):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''run volume-changer for the final volume
     because tar does not run it by itself
-    Returns True on success, False on error
+    May raise ExecError
     '''
 
     # how many volumes do we have?
@@ -197,7 +191,7 @@ def create_final_volume(arch):
     try:
         ret = subprocess.call([arch.config.volume_changer,], shell=False)
     except OSError as err:
-        raise OSError(err.errno, 'failed to run command: %s' % err.strerror, arch.config.volume_changer)
+        raise ExecError('failed to run %s: %s' % (arch.config.volume_changer, err.strerror))
 
 #   this cleanup is run by the final volume-changer
 #    vol.cleanup_cache()
@@ -213,6 +207,8 @@ def create_final_volume(arch):
     if os.path.exists(subdir):
         vol.lock_directory()
 
-    return ret == 0
+    if ret != 0:
+        prog = os.path.basename(arch.config.volume_changer)
+        raise ExecError('%s exited with return code %d' % (prog, ret))
 
 # EOB

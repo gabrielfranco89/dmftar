@@ -646,21 +646,22 @@ archive_dir = %s
     def require_gnu_tar(self):
         # type: () -> None
         '''verify that we have GNU tar
-        May raise OSError, RuntimeError
+        May raise ExecError, RuntimeError
         '''
 
         debug('running %s --version' % self.tar_binary)
         sys.stdout.flush()
-        # this may raise OSError (no such file)
-        f = subprocess.Popen([self.tar_binary, '--version'],    # type: ignore
-                             bufsize=-1, shell=False,
-                             stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT).stdout
-
-        with f:             # type: ignore
-            for line in f:  # type: ignore
-                if 'GNU ' in line:
-                    return
+        try:
+            f = subprocess.Popen([self.tar_binary, '--version'],    # type: ignore
+                                 bufsize=-1, shell=False,
+                                 stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT).stdout
+            with f:             # type: ignore
+                for line in f:  # type: ignore
+                    if 'GNU ' in line:
+                        return
+        except OSError as err:
+            raise lib.ExecError('failed to run %s: %s' % (self.tar_binary, err.strerror))
 
         raise RuntimeError('%s requires GNU tar' % stdio.PROG)
 

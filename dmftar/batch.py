@@ -106,7 +106,7 @@ class Batch(object):
 
             if proc.returncode != 0:
                 prog = os.path.basename(cmd_arr[0])
-                raise lib.ExecError('%s: return code %d' % (prog, proc.returncode))
+                raise lib.ExecError('%s exited with return code %d' % (prog, proc.returncode))
 
     def check_access(self, filename):
         # type: (str) -> None
@@ -212,9 +212,9 @@ class Batch(object):
         self.filelist = []
 
     def dmget(self, volnum):
-        # type: (int) -> bool
+        # type: (int) -> None
         '''invoke dmget for volume number to get a batch of files online
-        Returns True on success, False on error
+        May raise ExecError, IOError
         '''
 
 #        debug('dmgetting batch #%d' % volnum)
@@ -224,25 +224,27 @@ class Batch(object):
         # the reason for a local function is that it ensures that cleanup()
         # is always called, whether dmget returns early or not
         def _do_dmget(self):
-            # type: () -> bool
-            '''dmget a batch of files'''
+            # type: () -> None
+            '''dmget a batch of files
+            May raise ExecError, IOError
+            '''
 
             if self.config.cmd_dmget is None:
                 # no dmget command on this system
-                return True
+                return
 
             arr = self.config.cmd_dmget.split()
             if not os.access(arr[0], os.X_OK):
                 # dmget: command not found
                 # this is not a hard error; ignore it
-                return True
+                return
 
             filename = str(self)
             if not os.path.isfile(filename):
                 # no such file
                 # this may happen because batch.dmget() is far ahead of tar
                 # it's OK, this is no hard error
-                return True
+                return
 
             # batches may be empty if the files are not
             # on a (r)DMF capable filesystem
@@ -251,14 +253,14 @@ class Batch(object):
                 if filesize <= 0:
                     debug('batch #%d is empty; no files to dmget' %
                           self.volnum)
-                    return True
+                    return
             except OSError as err:
                 debug('getsize(%s): %s' % (filename, err.strerror))
 
             # is this file on a (r)DMF filesystem?
             if not dmf_capable(filename):
                 # can not use dmget here
-                return True
+                return
 
             stdout('dmgetting batch #%d' % self.volnum)
 
@@ -282,7 +284,7 @@ class Batch(object):
                     proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
                                             stdin=subprocess.PIPE)
                 except OSError as err:
-                    raise OSError(err.errno, 'failed to start: %s' % err.strerror, cmd_xargs[0])
+                    raise lib.ExecError('failed to run %s: %s' % (cmd_xargs[0], err.strerror))
 
                 while True:
                     # copy data from batch file to xargs -0
@@ -299,12 +301,12 @@ class Batch(object):
 
                 proc.stdin.close()          # type: ignore
                 proc.wait()
-                return proc.returncode == 0
+                # Note: returncode of dmget is ignored
+                # Also, dmget does not have a well-documented return code
 
-        ret = _do_dmget(self)
+        _do_dmget(self)
         # afterwards, delete the temp file
         self.cleanup()
-        return ret
 
     def cleanup(self):
         # type: () -> None

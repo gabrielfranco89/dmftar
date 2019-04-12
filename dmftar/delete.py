@@ -17,15 +17,19 @@ from dmftar import remote
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
 
+
 def delete(arch):
     # type: (dmftar.archive.Archive) -> bool
     '''delete the archive
     Returns True on success
     '''
 
+    # FIXME do not return bool
+
     if arch.remote is not None:
         debug('delete remote archive')
-        return delete_remote(arch)
+        delete_remote(arch)
+        return True
     else:
         debug('delete local archive')
         return delete_local(arch)
@@ -128,24 +132,21 @@ def delete_local(arch):
 
 
 def delete_remote(arch):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''let server delete remote archive
     Returns True on success
+    May raise ExecError, RemoteError
     '''
 
     assert arch.remote is not None
 
     archive_dir = str(arch)
-    try:
-        output = remote.command(arch.remote, 'delete-archive %s' % archive_dir)
-    except remote.RemoteError:
-        return False
+    output = remote.command(arch.remote, 'delete-archive %s' % archive_dir)
 
     # workaround; stdout() will add an extra newline
     if output and output[-1] == '\n':
         output = output[:-1]
     if output:
         stdout(output)
-    return True
 
 # EOB
