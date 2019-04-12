@@ -26,6 +26,7 @@ except ImportError:
     pass
 
 from dmftar.stdio import stdout, error, debug
+from dmftar.lib import ExecError, SilentError
 from dmftar.archive import Archive
 from dmftar.batch import Batch
 from dmftar.config import Config
@@ -164,7 +165,7 @@ if __name__ == '__main__':
 
         change_volume()
 
-    except (RuntimeError, ValueError, ChecksumError, RemoteError) as _err:
+    except (RuntimeError, ValueError, ChecksumError, RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
     except (IOError, OSError) as _err:
@@ -175,6 +176,8 @@ if __name__ == '__main__':
         sys.exit(-1)
     except EnvironmentError as _err:
         error(_err.strerror)
+        sys.exit(-1)
+    except SilentError:
         sys.exit(-1)
     except KeyboardInterrupt:   # user hit Ctrl-C
         print

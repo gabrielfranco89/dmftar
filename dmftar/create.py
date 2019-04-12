@@ -20,7 +20,7 @@ except ImportError:
 
 from dmftar.stdio import stdout, error, debug, warning
 from dmftar.batch import Batch
-from dmftar.lib import make_cmd_arr
+from dmftar.lib import make_cmd_arr, ExecError
 from dmftar.tar_env import TarEnv
 from dmftar.volume import Volume
 from dmftar.remotevolume import RemoteVolume
@@ -62,7 +62,6 @@ def create(arch, patterns):
         except OSError as err:
             error(err.strerror)
             return
-
         #return (local func ends here)
 
     debug('creating archive: %s' % arch)
@@ -89,9 +88,12 @@ def create(arch, patterns):
     # bring files online
     # make a batch of files and dmget them
     batch = Batch(batch_dir, arch.config)
-    if not batch.make(patterns):
+    try:
+        batch.make(patterns)
+    except (ExecError, IOError) as err:
         _cleanup_broken_archive(archive_dir)
-        return False
+        raise err
+
     # dmget the first batch
     batch.dmget(1)
     # run dmget for second batch, too (DMF gets a head start)
@@ -103,14 +105,11 @@ def create(arch, patterns):
         stdout('tarring %s to %s:%s' % (' '.join(patterns), arch.remote,
                                         arch))
     # exec tar
-    ret = run_tar_create(arch, patterns, tarvolume_filename)
-    if ret >= 2:
-        error('tar exited with an error')
+    try:
+        run_tar_create(arch, patterns, tarvolume_filename)
+    except ExecError as err:
         warning('leaving behind a half-finished archive in %s' % archive_dir)
-        return False
-
-    if ret == 1:
-        warning('tar exited with a warning')
+        raise err
 
     if not create_final_volume(arch):
         warning('leaving behind a half-finished archive in %s' % archive_dir)
@@ -120,9 +119,9 @@ def create(arch, patterns):
 
 
 def run_tar_create(arch, patterns, tarvolume_filename):
-    # type: (dmftar.archive.Archive, List[str], str) -> int
+    # type: (dmftar.archive.Archive, List[str], str) -> None
     '''execute tar command to create volume
-    Returns exit code
+    May raise ExecError
     '''
 
     verbose = ''
@@ -151,7 +150,19 @@ def run_tar_create(arch, patterns, tarvolume_filename):
     cmd_arr.extend(patterns)
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
-    return subprocess.call(cmd_arr, shell=False)
+
+    try:
+        ret = subprocess.call(cmd_arr, shell=False)
+    except OSError as err:
+        raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+
+    if ret >= 2:
+        prog = os.path.basename(cmd_arr[0])
+        raise ExecError('%s exited with return code %d' % (prog, ret))
+
+    if ret == 1:
+        prog = os.path.basename(cmd_arr[0])
+        warning('%s exited with a warning' % prog)
 
 
 def create_final_volume(arch):

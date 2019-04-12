@@ -17,7 +17,7 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import stdout, debug
+from dmftar.stdio import stdout, error, debug
 from dmftar.filesystem import dmf_capable
 from dmftar import lib
 
@@ -49,11 +49,10 @@ class Batch(object):
                             'batch-%d.tmp' % self.volnum)
 
     def make(self, patterns):
-        # type: (List[str]) -> bool
+        # type: (List[str]) -> None
         '''make set of 'batch' files
         These are file lists, needed for dmget to get to work
-        May raise RuntimeError
-        Returns True on success, False on error
+        May raise ExecError, IOError
         '''
 
         stdout('analyzing fileset')
@@ -68,9 +67,9 @@ class Batch(object):
                 proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
                                         stdout=subprocess.PIPE)
             except OSError as err:
-                raise RuntimeError('failed to run command: %s: %s' % (cmd_arr[0], err.strerror))
+                raise lib.ExecError('failed to run command: %s: %s' % (cmd_arr[0], err.strerror))
 
-            access_errors = 0
+            num_errors = 0
 
             # type of f is really 'file'
             # but type of proc.stdout is Optional[IO[Any]]
@@ -88,8 +87,12 @@ class Batch(object):
                     try:
                         self.check_access(filename)
                     except OSError as err:
-                        # register error, but continue for now
-                        access_errors += 1
+                        # print error message and continue for now
+                        if hasattr(err, 'filename') and err.filename is not None:
+                            error('%s: %s' % (err.filename, err.strerror))
+                        else:
+                            error(err.strerror)
+                        num_errors += 1
 
                     self.add(filename)
 
@@ -97,15 +100,13 @@ class Batch(object):
 
             proc.wait()
 
-            if access_errors != 0:
-                # there were (a number of) Permission denied errors
-                return False
+            if num_errors:
+                # there were (a number of) errors
+                raise lib.SilentError
 
             if proc.returncode != 0:
-                debug('find: return code %d' % proc.returncode)
-                return False
-
-        return True
+                prog = os.path.basename(cmd_arr[0])
+                raise lib.ExecError('%s: return code %d' % (prog, proc.returncode))
 
     def check_access(self, filename):
         # type: (str) -> None
@@ -113,10 +114,12 @@ class Batch(object):
         May raise OSError
         '''
 
-        # FIXME if file not exist then ENOENT translates to EACCES ?
-
         # check readability of the file
         # No access to a file or directory is an error
+
+        if not os.path.exists(filename):
+            raise OSError(errno.ENOENT, 'No such file or directory', filename)
+
         if os.path.isdir(filename):
             if not os.access(filename, os.R_OK|os.X_OK):
                 raise OSError(errno.EACCES, 'Permission denied', filename)

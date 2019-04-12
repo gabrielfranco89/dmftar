@@ -19,9 +19,25 @@ except ImportError:
 REGEX_EXPAND_CMD = re.compile(r'\$\{([a-zA-Z0-9_+-]+)\}')
 
 
+class SilentError(Exception):
+    '''used when there was an error, but no message needs to be printed
+    because messages were already printed
+    '''
+    pass
+
+
+
+class ExecError(Exception):
+    '''used for: failed to run command:'''
+    pass
+
+
+
 def read_nul_strings(f):
     # type: (file) -> Iterator[str]
-    '''yields nul terminated strings, read from input file f'''
+    '''yields nul terminated strings, read from input file f
+    May raise IOError
+    '''
 
     buf = ''
     while True:

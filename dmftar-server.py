@@ -785,7 +785,7 @@ if __name__ == '__main__':
             # note that exit code -1 means ssh could not connect to server
             sys.exit(20)
 
-    except (RuntimeError, ValueError) as _err:
+    except (RuntimeError, ValueError, lib.ExecError) as _err:
         error(str(_err))
         sys.exit(20)
     except (IOError, OSError) as _err:
@@ -797,6 +797,8 @@ if __name__ == '__main__':
     except EnvironmentError as _err:
         error(_err.strerror)
         sys.exit(22)
+    except lib.SilentError:
+        sys.exit(-1)
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
         sys.exit(127)
