@@ -458,6 +458,8 @@ def find_dentry(archive, parent, name):
     or None if not found
     '''
 
+    # FIXME find_dentry() should raise exceptions
+
     assert parent is not None
     assert parent.isdir()
     assert parent.index <= archive.num_volumes
@@ -568,6 +570,8 @@ def resolv_path(archive, path):
     path may be an absolute or a relative path
     This function does not do globbing
     '''
+
+    # FIXME resolv_path() should raise ValueError or DirEntryError or so
 
     debug('path: [%s]' % path)
     assert CWD is not None
