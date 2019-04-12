@@ -240,9 +240,9 @@ def flush():
 
 
 def open_archive(archive):
-    # type: (dmftar.archive.Archive) -> bool
-    '''Returns True on success
-    Initializes ROOT and CWD
+    # type: (dmftar.archive.Archive) -> None
+    '''Initializes ROOT and CWD
+    May raise IOError, ValueError
     '''
 
     global ROOT, CWD, DCACHE, FCACHE
@@ -269,15 +269,13 @@ def open_archive(archive):
             line = f.readline()
             offset = f.tell()
     except IOError as err:
-        error('%s: %s' % (index_filename, err.strerror))
-        return False
+        raise IOError(err.errno, err.strerror, index_filename)
 
     entry = DirEntry(1, offset)
     try:
         entry.parse(line)
     except ValueError as err:
-        error('%s: %s' % (index_filename, err))
-        return False
+        raise ValueError('%s: %s' % (index_filename, err))
 
     # circular reference; parent of root dir is the root
     entry.parent = entry
@@ -288,12 +286,10 @@ def open_archive(archive):
         # first entry is not a directory
         # make a new root DirEntry
         ROOT = CWD = make_root(entry)
-
     debug('ROOT == [%s]' % ROOT.fullpath)
 
     DCACHE = LRUCache(MAX_DCACHE)
     FCACHE = LRUCache(MAX_FCACHE)
-    return True
 
 
 def make_root(entry):
@@ -1567,6 +1563,7 @@ def shell(archive):
     # type: (dmftar.archive.Archive) -> bool
     '''do interactive shell
     Returns True on success
+    May raise RuntimeError, IOError, ValueError
     '''
 
     global TERM_WIDTH, REDIRECTED
@@ -1575,11 +1572,9 @@ def shell(archive):
     archive.count_volumes()
 
     if archive.remote is not None:
-        error('can not work with remote volumes, sorry')
-        return False
+        raise RuntimeError('can not work with remote volumes, sorry')
 
-    if not open_archive(archive):
-        return False
+    open_archive(archive)
 
     readline.set_completer(Completer(archive).complete)
     readline.set_completer_delims(' ')
@@ -1618,7 +1613,7 @@ def shell(archive):
 
             argv = shlex.split(line)
         except ValueError as err:
-            error('%s' % err)
+            error(str(err))
             continue
 
         cmd = argv[0]

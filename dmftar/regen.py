@@ -8,7 +8,7 @@
 # this code is really an extension of class Archive,
 # rewritten as simple function
 
-from dmftar.stdio import stdout, error
+from dmftar.stdio import stdout
 from dmftar.checksum import ChecksumError
 from dmftar.remote import RemoteError
 
@@ -17,15 +17,14 @@ import dmftar.archive   # pylint: disable=I0011,W0611
 
 
 def regenerate(arch):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''recreate index + checksum files
-    Returns True on success
+    May raise OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError
     '''
 
     # FIXME implement server-side regenerate
     if arch.remote is not None:
-        error('regenerate is not yet implemented for remote archives')
-        return False
+        raise RuntimeError('regenerate is not yet implemented for remote archives')
 
     # first find out how many volumes there are
     arch.count_volumes()
@@ -67,6 +66,5 @@ def regenerate(arch):
 
     assert vol is not None
     vol.cleanup_cachedir()
-    return True
 
 # EOB

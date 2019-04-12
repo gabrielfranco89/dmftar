@@ -8,7 +8,7 @@
 # this code is really an extension of class Archive,
 # rewritten as simple function
 
-from dmftar.stdio import stdout, error
+from dmftar.stdio import stdout
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -16,14 +16,13 @@ from dmftar.remotevolume import RemoteVolume
 
 
 def download(arch):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''download archive to local disk
-    Returns True on success, False on error
+    May raise ValueError, IOError, ChecksumError, OSError
     '''
 
     if arch.remote is None:
-        error('no remote address given')
-        return False
+        raise ValueError('no remote address given')
 
     # first find out how many volumes there are
     arch.count_volumes()
@@ -44,6 +43,5 @@ def download(arch):
     # this will move the cache to destination dir
     arch.config.keep_cache = True
     vol.cleanup_cachedir()
-    return True
 
 # EOB

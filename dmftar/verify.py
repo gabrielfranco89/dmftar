@@ -17,9 +17,9 @@ import dmftar.archive   # pylint: disable=I0011,W0611
 
 
 def verify(arch):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''verify checksum of all volumes in archive
-    Returns True on success, False on error
+    May raise OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError
     '''
 
     # first find out how many volumes there are
@@ -48,6 +48,5 @@ def verify(arch):
 
     assert vol is not None
     vol.cleanup_cachedir()
-    return True
 
 # EOB

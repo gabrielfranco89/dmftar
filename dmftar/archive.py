@@ -286,47 +286,43 @@ class Archive(object):
         self.cleanup_environment()
 
     def download(self):
-        # type: () -> bool
+        # type: () -> None
         '''download the archive
-        Returns True on success
+        May raise ValueError, IOError, ChecksumError, OSError
         '''
 
         self.tar_subcommand = '--download'
-        ret = dmftar.download.download(self)
+        dmftar.download.download(self)
         self.cleanup_environment()
-        return ret
 
     def verify(self):
-        # type: () -> bool
+        # type: () -> None
         '''verify all volume checksums
-        Returns True on success
+        May raise OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError
         '''
 
         self.tar_subcommand = '--verify'
-        ret = dmftar.verify.verify(self)
+        dmftar.verify.verify(self)
         self.cleanup_environment()
-        return ret
 
     def regenerate(self):
-        # type: () -> bool
+        # type: () -> None
         '''re-create index and/or checksum files
-        Returns True on success
+        May raise OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError
         '''
 
         self.tar_subcommand = '--regen'
-        ret = dmftar.regen.regenerate(self)
+        dmftar.regen.regenerate(self)
         self.cleanup_environment()
-        return ret
 
     def delete(self):
-        # type: () -> bool
+        # type: () -> None
         '''delete archive
-        Returns True on success
+        May raise OSError, ExecError, RemoteError
         '''
 
         self.tar_subcommand = '--delete-archive'
-        ret = dmftar.delete.delete(self)
-        return ret
+        dmftar.delete.delete(self)
 
     def cleanup_environment(self):
         # type: () -> None

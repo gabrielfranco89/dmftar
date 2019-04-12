@@ -478,20 +478,22 @@ def main():
             arch.extract(args.patterns)
             success = True
         elif args.tar_subcommand == '--download':
-            success = arch.download()
+            arch.download()
+            success = True
         elif args.tar_subcommand == '--verify':
-            success = arch.verify()
-            if success:
-                print 'OK'
-            #else: error message already printed
+            arch.verify()
+            print 'OK'
+            success = True
         elif args.tar_subcommand == '--verify-content':
             success = verify_content.verify_content(arch)
         elif args.tar_subcommand == '--interactive':
             success = interactive.shell(arch)
         elif args.tar_subcommand == '--regen':
-            success = arch.regenerate()
+            arch.regenerate()
+            success = True
         elif args.tar_subcommand == '--delete-archive':
-            success = arch.delete()
+            arch.delete()
+            success = True
 
     except KeyboardInterrupt:   # user hit Ctrl-C
         print

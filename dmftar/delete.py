@@ -11,7 +11,7 @@
 import os
 import errno
 
-from dmftar.stdio import stdout, error, debug
+from dmftar.stdio import stdout, debug
 from dmftar import remote
 
 # only used for typing:
@@ -19,32 +19,29 @@ import dmftar.archive   # pylint: disable=I0011,W0611
 
 
 def delete(arch):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''delete the archive
-    Returns True on success
+    May raise OSError, ExecError, RemoteError
     '''
-
-    # FIXME do not return bool
 
     if arch.remote is not None:
         debug('delete remote archive')
         delete_remote(arch)
-        return True
     else:
         debug('delete local archive')
-        return delete_local(arch)
+        delete_local(arch)
 
 
 def delete_local(arch):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''delete local archive from disk
-    Returns True on success
+    May raise OSError
     '''
 
     def _remove_dir(dirname):
-        # type: (str) -> bool
+        # type: (str) -> None
         '''local func: delete directory
-        Returns True on success
+        May raise OSError
         '''
 
         stdout('deleting %s' % dirname)
@@ -56,10 +53,8 @@ def delete_local(arch):
                 # silently ignore (unless debug mode)
                 debug('rmdir %s: error: %s' % (dirname, err.strerror))
             else:
-                error('failed to remove directory %s: %s' % (dirname,
-                                                             err.strerror))
-                return False
-        return True
+                raise OSError(err.errno, 'failed to remove directory %s: %s' % (dirname, err.strerror))
+        #return; local func ends here
 
     # first find out how many volumes there are
     arch.count_volumes()
@@ -104,31 +99,22 @@ def delete_local(arch):
                 # silently ignore (unless debug mode)
                 debug('unlink %s: error: %s' % (filename, err.strerror))
             else:
-                error('failed to delete %s: %s' % (filename, err.strerror))
-                return False
+                raise OSError(err.errno, 'failed to delete %s: %s' % (filename, err.strerror))
 
         if volnum % 1000 == 0:
             # delete the volume directory
             dirname = os.path.dirname(filename)
-            if not _remove_dir(dirname):
-                return False
-
+            _remove_dir(dirname)
             unlock_dir = True
 
         volnum -= 1
 
     # delete the toplevel archive directory
     dirname = str(arch)
-
     # because the first volume is 1 (and not zero) the last subdir
     # is not removed by the loop above. So remove it now
-    if not _remove_dir(os.path.join(dirname, '0000')):
-        return False
-
-    if not _remove_dir(dirname):
-        return False
-
-    return True
+    _remove_dir(os.path.join(dirname, '0000'))
+    _remove_dir(dirname)
 
 
 def delete_remote(arch):
