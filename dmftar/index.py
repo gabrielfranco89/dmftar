@@ -21,6 +21,7 @@ except ImportError:
 
 from dmftar.stdio import stdout, warning, debug
 from dmftar import lib, remote
+from dmftar.remotevolume import RemoteVolume
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
@@ -270,6 +271,7 @@ def create(arch, volnum):
     if arch.remote is None:
         volume_filename = str(vol)
     else:
+        assert isinstance(vol, RemoteVolume)    # this helps mypy
         volume_filename = vol.cache_filename()
 
     index_file = '%s.idx' % volume_filename
@@ -333,6 +335,7 @@ def do_list(arch):
             lib.cat_file('%s.idx' % vol)
 
         else:
+            assert isinstance(vol, RemoteVolume)    # this helps mypy
             # list remote index
             try:
                 output = remote.command(arch.remote, 'index %s' % vol.remote_filename())
