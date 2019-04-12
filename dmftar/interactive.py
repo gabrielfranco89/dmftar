@@ -647,7 +647,7 @@ def get_cwd():
 
 
 def cmd_help():
-    # type: () -> bool
+    # type: () -> None
     '''show help information'''
 
     out('''
@@ -670,7 +670,6 @@ dmftar shell can pipe command output, for example:
 
   ls -l |more
 ''')
-    return True
 
 
 def usage_cd():
@@ -684,10 +683,8 @@ Changes the current directory.
 
 
 def cmd_cd(archive, argv):
-    # type: (dmftar.archive.Archive, List[str]) -> bool
-    '''change directory command
-    Returns True on success
-    '''
+    # type: (dmftar.archive.Archive, List[str]) -> None
+    '''change directory command'''
 
     global CWD
 
@@ -698,12 +695,12 @@ def cmd_cd(archive, argv):
             opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
             error('cd: %s' % err)
-            return False
+            return
 
         for opt, _optarg in opts:
             if opt in ('-h', '--help'):
                 usage_cd()
-                return True
+                return
 
         if not args:
             arg = None
@@ -719,23 +716,21 @@ def cmd_cd(archive, argv):
         entry = resolv_path(archive, arg)
         if entry is None:
             # error message already printed
-            return False
+            return
 
     assert entry is not None
     if not entry.isdir():
         error('%s: not a directory' % arg)
-        return False
+        return
 
     CWD = entry
-    return True
 
 
 def cmd_pwd():
-    # type: () -> bool
+    # type: () -> None
     '''print current working directory'''
 
     out(get_cwd())
-    return True
 
 
 def usage_ls():
@@ -755,7 +750,7 @@ Files shown with an asterisk ('*') are marked for extraction.
 
 
 def cmd_ls(archive, argv):
-    # type: (dmftar.archive.Archive, List[str]) -> bool
+    # type: (dmftar.archive.Archive, List[str]) -> None
     '''show the listing'''
 
     options = 0
@@ -767,12 +762,12 @@ def cmd_ls(archive, argv):
                                         'directory'])
         except getopt.GetoptError as err:
             error('ls: %s' % err)
-            return True
+            return
 
         for opt, _optarg in opts:
             if opt in ('-h', '--help'):
                 usage_ls()
-                return True
+                return
 
             elif opt in ('-1', '--single'):
                 options |= OPT_LS_SINGLE
@@ -795,13 +790,11 @@ def cmd_ls(archive, argv):
     # used for printing newlines
     first = True
 
-    errs = 0
     files = []
     dirs = []
     for arg in args:
         entry = resolv_path(archive, arg)
         if entry is None:
-            errs += 1
             continue
 
         if entry.isdir():
@@ -833,8 +826,6 @@ def cmd_ls(archive, argv):
             n += 1
             if n < num_dirs:
                 out('')
-
-    return errs == 0
 
 
 def listdir_content(archive, entry, options):
@@ -1627,12 +1618,10 @@ def shell(archive):
             cmd_ls(archive, args)
 
         elif cmd == 'cd':
-            if cmd_cd(archive, args):
-                pass
+            cmd_cd(archive, args)
 
         elif cmd == '..':
-            if cmd_cd(archive, ['..',]):
-                pass
+            cmd_cd(archive, ['..',])
 
         elif cmd == 'pwd':
             cmd_pwd()
