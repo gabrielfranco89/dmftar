@@ -27,7 +27,7 @@ except ImportError:
     pass
 
 from dmftar.stdio import error, debug
-from dmftar.lib import ExecError
+from dmftar.lib import ExecError, SilentError
 from dmftar.index import IndexEntry, unescape
 from dmftar.lrucache import LRUCache
 
@@ -1215,9 +1215,9 @@ Related commands:
 
 
 def cmd_extract(arch, argv):
-    # type: (dmftar.archive.Archive, List[str]) -> bool
+    # type: (dmftar.archive.Archive, List[str]) -> None
     '''extract extraction list
-    Returns True on success
+    May raise ExecError
     '''
 
     global EXTRACT
@@ -1228,20 +1228,20 @@ def cmd_extract(arch, argv):
             opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
             error('extract: %s' % err)
-            return True
+            return
 
         for opt, _optarg in opts:
             if opt in ('-h', '--help'):
                 usage_extract()
-                return True
+                return
 
     if args:
         out('usage: extract [-h]')
-        return True
+        return
 
     if not EXTRACT:
         out('no files selected for extraction yet')
-        return True
+        return
 
     # write filenames to extract to a tempfile
     # the filenames end with a null byte
@@ -1274,28 +1274,23 @@ def cmd_extract(arch, argv):
         arch.cleanup_environment()
 
         # extract the file list
-        success = False
         try:
             arch.extract()
-            success = True
         except ExecError as err:
-            error(str(err))
+            # re-raise error
+            # this will happen after the _finally_ clause executed
+            raise err
+        finally:
+            # reset config back to interactive mode
+            arch.tar_subcommand = '--interactive'
+            arch.config.from_file = None
+            arch.config.opt_null = False
 
-        # reset config back to interactive mode
-        arch.tar_subcommand = '--interactive'
-        arch.config.from_file = None
-        arch.config.opt_null = False
+            # leaving the 'with' context
+            debug('auto-removing tempfile %s' % f.name)
 
-        if success:
-            # reset extraction list
-            EXTRACT = {}
-        else:
-            # any warnings/errors already given
-            return False
-
-        debug('auto-removing tempfile %s' % f.name)
-
-    return True
+    # reset extraction list
+    EXTRACT = {}
 
 
 def split_pipe(line):
@@ -1560,10 +1555,10 @@ def prompt_path():
 
 
 def shell(archive):
-    # type: (dmftar.archive.Archive) -> bool
+    # type: (dmftar.archive.Archive) -> None
     '''do interactive shell
     Returns True on success
-    May raise RuntimeError, IOError, ValueError
+    May raise RuntimeError, IOError, ValueError, SilentError
     '''
 
     global TERM_WIDTH, REDIRECTED
@@ -1583,7 +1578,7 @@ def shell(archive):
     TERM_WIDTH, _height = terminal_size()
 
     line = None     # type: Optional[str]
-    ret = True
+    errored = False
 
     while True:
         REDIRECTED = False
@@ -1653,9 +1648,14 @@ def shell(archive):
             cmd_show(args)
 
         elif cmd == 'extract':
-            ret = cmd_extract(archive, args)
-            # Note: if extract fails, ultimately return False
-            # when quitting interactive mode
+            try:
+                cmd_extract(archive, args)
+            except ExecError as err:
+                # print error message
+                error(str(err))
+                # if extract fails, ultimately give an error
+                # when quitting interactive mode
+                errored = True
 
         else:
             error('%s: unknown command' % cmd)
@@ -1670,6 +1670,8 @@ def shell(archive):
         else:
             flush()
 
-    return ret
+    if errored:
+        # there were errors while extracting (message already printed)
+        raise SilentError
 
 # EOB

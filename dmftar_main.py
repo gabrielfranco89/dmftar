@@ -487,7 +487,8 @@ def main():
         elif args.tar_subcommand == '--verify-content':
             success = verify_content.verify_content(arch)
         elif args.tar_subcommand == '--interactive':
-            success = interactive.shell(arch)
+            interactive.shell(arch)
+            success = True
         elif args.tar_subcommand == '--regen':
             arch.regenerate()
             success = True
