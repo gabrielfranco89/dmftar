@@ -65,6 +65,12 @@ OPT_LS_LONG = 4
 OPT_LS_DIRECTORY = 8
 
 
+class DirEntryError(Exception):
+    '''error related to DirEntry'''
+    pass
+
+
+
 class DirEntry(IndexEntry):
     '''represents a single entry in a dmftar index'''
 
@@ -126,15 +132,13 @@ class DirEntry(IndexEntry):
         '''returns string representation'''
 
         name = self.name
-
         if self.isdir():
             isdir = 'DIR'
             name += '/'
         else:
             isdir = '-'
+        return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset, isdir)
 
-        return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset,
-                                            isdir)
 
 
 class Completer(object):
@@ -162,8 +166,9 @@ class Completer(object):
             name = os.path.basename(text)
             debug('text:[%s]  path:[%s]  name:[%s]' % (text, path, name))
 
-            d = resolv_path(self.archive, path)
-            if d is None:
+            try:
+                d = resolv_path(self.archive, path)
+            except DirEntryError:
                 # error resolving this path; no matches
                 return None
 
@@ -333,7 +338,7 @@ def make_dotdot(entry):
 
 
 def listdir_archive(archive, entry):
-    # type: (dmftar.archive.Archive, Optional[DirEntry]) -> List[DirEntry]
+    # type: (dmftar.archive.Archive, DirEntry) -> List[DirEntry]
     '''list directory at entry
     Returns list of DirEntry objects
     '''
@@ -453,12 +458,14 @@ def listdir_archive(archive, entry):
 
 
 def find_dentry(archive, parent, name):
-    # type: (dmftar.archive.Archive, Optional[DirEntry], str) -> Optional[DirEntry]
+    # type: (dmftar.archive.Archive, DirEntry, str) -> DirEntry
     '''Returns DirEntry instance of name under parent dir
-    or None if not found
-    '''
+    May raise DirEntryError, ValueError, IOError
 
-    # FIXME find_dentry() should raise exceptions
+    DirEntryError: no such file or directory
+    ValueError: index parsing error
+    IOError: OS error; filesystem corruption
+    '''
 
     assert parent is not None
     assert parent.isdir()
@@ -483,7 +490,7 @@ def find_dentry(archive, parent, name):
 
     if parent.dirlist is not None and name not in parent.dirlist:
         # quick exit: no such file or directory
-        return None
+        raise DirEntryError('No such file or directory')
 
     # entry is not cached; go find it in the index file(s)
     # strip leading slash because index paths don't have those
@@ -520,9 +527,7 @@ def find_dentry(archive, parent, name):
                     try:
                         _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
-                        error('index #%d: %s' % (volume_number, err))
-                        # break out loop and continue with next volume
-                        break
+                        raise ValueError('%s: %s' % (index_filename, str(err)))
 
                     dirlevel = fname.count('/')
                     if dirlevel > level:
@@ -531,7 +536,7 @@ def find_dentry(archive, parent, name):
 
                     if dirlevel < level:
                         # not in this directory
-                        return None
+                        raise DirEntryError('No such file or directory')
 
                     if fname == search_fname:
                         # found it
@@ -539,8 +544,7 @@ def find_dentry(archive, parent, name):
                         try:
                             d.parse(line)
                         except ValueError as err:
-                            error('%s: %s' % (index_filename, err))
-                            return None
+                            raise ValueError('%s: %s' % (index_filename, str(err)))
 
                         d.parent = parent
 
@@ -553,25 +557,23 @@ def find_dentry(archive, parent, name):
                         return d
 
         except IOError as err:
-            error('%s: %s' % (index_filename, err.strerror))
-            return None
+            raise IOError(err.errno, err.strerror, index_filename)
 
         # directory may continue in next volume
         volume_number += 1
 
     # no such file or directory
-    return None
+    raise DirEntryError('No such file or directory')
 
 
 def resolv_path(archive, path):
-    # type: (dmftar.archive.Archive, str) -> Optional[DirEntry]
+    # type: (dmftar.archive.Archive, str) -> DirEntry
     '''Returns DirEntry to path
-    or None on error
     path may be an absolute or a relative path
     This function does not do globbing
-    '''
 
-    # FIXME resolv_path() should raise ValueError or DirEntryError or so
+    May raise DirEntryError, ValueError, IOError
+    '''
 
     debug('path: [%s]' % path)
     assert CWD is not None
@@ -602,9 +604,6 @@ def resolv_path(archive, path):
         debug('cache hit: %s' % path)
         return FCACHE[path]     # type: ignore # type: DirEntry
 
-    # this helps mypy
-    d = None    # type: Optional[DirEntry]
-
     elems = path.split('/')
     if not elems[0]:
         # absolute path; start at root
@@ -619,12 +618,8 @@ def resolv_path(archive, path):
     for elem in elems:
         debug('path elem == [%s]' % elem)
 
-        # this helps mypy
-        assert d is not None
-
         if not d.isdir():
-            error('%s: not a directory' % d.fullpath)
-            return None
+            raise DirEntryError('%s: Not a directory' % d.fullpath)
 
         if elem == '.':
             continue
@@ -634,9 +629,6 @@ def resolv_path(archive, path):
             continue
 
         d = find_dentry(archive, d, elem)
-        if d is None:
-            error('%s: no such file or directory' % path)
-            return None
 
     return d
 
@@ -717,14 +709,15 @@ def cmd_cd(archive, argv):
         # go to the root dir
         entry = ROOT
     else:
-        entry = resolv_path(archive, arg)
-        if entry is None:
-            # error message already printed
+        try:
+            entry = resolv_path(archive, arg)
+        except DirEntryError as err:
+            error('%s: %s' % (arg, str(err)))
             return
 
     assert entry is not None
     if not entry.isdir():
-        error('%s: not a directory' % arg)
+        error('%s: Not a directory' % arg)
         return
 
     CWD = entry
@@ -797,8 +790,10 @@ def cmd_ls(archive, argv):
     files = []
     dirs = []
     for arg in args:
-        entry = resolv_path(archive, arg)
-        if entry is None:
+        try:
+            entry = resolv_path(archive, arg)
+        except DirEntryError as err:
+            error('%s: %s' % (arg, str(err)))
             continue
 
         if entry.isdir():
@@ -833,7 +828,7 @@ def cmd_ls(archive, argv):
 
 
 def listdir_content(archive, entry, options):
-    # type: (dmftar.archive.Archive, Optional[DirEntry], int) -> None
+    # type: (dmftar.archive.Archive, DirEntry, int) -> None
     '''Show directory listing'''
 
     assert entry is not None
@@ -1060,8 +1055,10 @@ def cmd_add(archive, argv):
 
     # add files to extraction list
     for arg in args:
-        entry = resolv_path(archive, arg)
-        if entry is None:
+        try:
+            entry = resolv_path(archive, arg)
+        except DirEntryError as err:
+            error('%s: %s' % (arg, str(err)))
             continue
 
         path = os.path.dirname(entry.fullpath)
@@ -1114,8 +1111,10 @@ def cmd_remove(archive, argv):
         return
 
     for arg in args:
-        entry = resolv_path(archive, arg)
-        if entry is None:
+        try:
+            entry = resolv_path(archive, arg)
+        except DirEntryError as err:
+            error('%s: %s' % (arg, str(err)))
             continue
 
         path = os.path.dirname(entry.fullpath)
@@ -1353,8 +1352,11 @@ def glob_path_exists(archive, path):
     if path.startswith(root_path):
         path = path[root_len:]
 
-    entry = resolv_path(archive, path)
-    return entry is not None
+    try:
+        _ = resolv_path(archive, path)
+    except DirEntryError:
+        return False
+    return True
 
 
 def glob_path_isdir(archive, path):
@@ -1385,13 +1387,14 @@ def glob_path_listdir(archive, path):
     if path.startswith(root_path):
         path = path[root_len:]
 
-    entry = resolv_path(archive, path)
-    if entry is None:
-        debug('%s: no such file or directory' % path)
+    try:
+        entry = resolv_path(archive, path)
+    except DirEntryError as err:
+        debug('%s: %s' % (path, str(err)))
         return []
 
     if not entry.isdir():
-        debug('%s: not a directory' % path)
+        debug('%s: Not a directory' % path)
         return []
 
     entries = listdir_archive(archive, entry)

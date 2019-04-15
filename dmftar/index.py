@@ -129,8 +129,7 @@ class IndexEntry(object):
         try:
             self.mtime = time.strptime(mtime, '%Y-%m-%d %H:%M')
         except ValueError:
-            raise ValueError('invalid time format: %s %s' %
-                             (mtime, self.path))
+            raise ValueError('invalid time format: %s %s' % (mtime, self.path))
 
         if init_unescape and self.linkdest is not None:
             self.linkdest = unescape(self.linkdest)
@@ -144,8 +143,7 @@ class IndexEntry(object):
             try:
                 mode = self.parse_mode(self.mode)
             except IndexError:
-                raise ValueError("%s: invalid mode '%s' in index" %
-                                 (self.path, self.mode))
+                raise ValueError("%s: invalid mode '%s' in index" % (self.path, self.mode))
 
             self.imode = stat.S_IMODE(mode)
             self.ifmt = stat.S_IFMT(mode)
@@ -183,8 +181,7 @@ class IndexEntry(object):
                 raise ValueError('parse error for symbolic link: %s' % path)
 
             if ' -> ' in linkdest:
-                warning('unable to reliably parse symbolic link: %s -> %s' %
-                        (path, linkdest))
+                warning('unable to reliably parse symbolic link: %s -> %s' % (path, linkdest))
 
         elif mode[0] == 'h':
             # it's a hard link
@@ -194,8 +191,7 @@ class IndexEntry(object):
                 raise ValueError('parse error for hard link: %s' % path)
 
             if ' link to ' in linkdest:
-                warning('unable to reliably parse hard link: %s link to %s' %
-                        (path, linkdest))
+                warning('unable to reliably parse hard link: %s link to %s' % (path, linkdest))
 
         # Note: self.linkdest may (or may not) have a trailing slash
 
