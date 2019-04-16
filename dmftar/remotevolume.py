@@ -98,19 +98,15 @@ class RemoteVolume(Volume):
     def getsize(self):
         # type: () -> int
         '''Return size of this volume
-        or -1 on error
+        May raise RemoteError, ValueError
         '''
 
-        try:
-            output = remote.command(self.archive.remote, 'size %s' % self.remote_filename())
-        except remote.RemoteError:
-            return -1
-
+        output = remote.command(self.archive.remote, 'size %s' % self.remote_filename())
         assert output is not None
         try:
             return int(output)
         except ValueError:
-            return -1
+            raise ValueError('invalid server response: %s' % output)
 
     def stage(self, missing_checksum_is_error=False):
         # type: (bool) -> None
