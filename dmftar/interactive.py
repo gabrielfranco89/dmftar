@@ -171,6 +171,12 @@ class Completer(object):
             except DirEntryError:
                 # error resolving this path; no matches
                 return None
+            except ValueError as err:
+                error(str(err))
+                return None
+            except IOError as err:
+                error('%s: %s' % (err.filename, err.strerror))
+                return None
 
             dirlist = listdir_archive(self.archive, d)
             self.filelist = [x.name for x in dirlist]
@@ -1116,6 +1122,12 @@ def cmd_remove(archive, argv):
         except DirEntryError as err:
             error('%s: %s' % (arg, str(err)))
             continue
+        except ValueError as err:
+            error('%s: %s' % (arg, str(err)))
+            continue
+        except IOError as err:
+            error('%s: %s: %s' % (arg, err.filename, err.strerror))
+            continue
 
         path = os.path.dirname(entry.fullpath)
         try:
@@ -1356,6 +1368,13 @@ def glob_path_exists(archive, path):
         _ = resolv_path(archive, path)
     except DirEntryError:
         return False
+    except ValueError as err:
+        error(str(err))
+        return False
+    except IOError as err:
+        error('%s: %s' % (err.filename, err.strerror))
+        return False
+
     return True
 
 
@@ -1370,9 +1389,17 @@ def glob_path_isdir(archive, path):
     if path.startswith(root_path):
         path = path[root_len:]
 
-    entry = resolv_path(archive, path)
-    if entry is None:
+    try:
+        entry = resolv_path(archive, path)
+    except DirEntryError:
         return False
+    except ValueError as err:
+        error(str(err))
+        return False
+    except IOError as err:
+        error('%s: %s' % (err.filename, err.strerror))
+        return False
+
     return entry.isdir()
 
 
@@ -1391,6 +1418,12 @@ def glob_path_listdir(archive, path):
         entry = resolv_path(archive, path)
     except DirEntryError as err:
         debug('%s: %s' % (path, str(err)))
+        return []
+    except ValueError as err:
+        error(str(err))
+        return []
+    except IOError as err:
+        error('%s: %s' % (err.filename, err.strerror))
         return []
 
     if not entry.isdir():
@@ -1579,92 +1612,100 @@ def shell(archive):
     errored = False
 
     while True:
-        REDIRECTED = False
-
-        prompt = '\ndmftar %s:%s\n> ' % (archive.name, prompt_path())
         try:
-            line = raw_input(prompt)
-        except EOFError:
-            # user hit Ctrl-D
-            line = None
+            REDIRECTED = False
 
-        if line is None:
-            print
-            break
+            prompt = '\ndmftar %s:%s\n> ' % (archive.name, prompt_path())
+            try:
+                line = raw_input(prompt)
+            except EOFError:
+                # user hit Ctrl-D
+                line = None
 
-        line = line.strip()
-        if not line:
-            continue
+            if line is None:
+                print
+                break
 
-        # support for piping output through external command
-        pipe_cmd = None
-        try:
-            if '|' in line:
-                line, pipe_cmd = split_pipe(line)
-                debug('line:[%s]  pipe_cmd:[%s]' % (line, pipe_cmd))
-                REDIRECTED = True
+            line = line.strip()
+            if not line:
+                continue
 
-            argv = shlex.split(line)
+            # support for piping output through external command
+            pipe_cmd = None
+            try:
+                if '|' in line:
+                    line, pipe_cmd = split_pipe(line)
+                    debug('line:[%s]  pipe_cmd:[%s]' % (line, pipe_cmd))
+                    REDIRECTED = True
+
+                argv = shlex.split(line)
+            except ValueError as err:
+                error(str(err))
+                continue
+
+            cmd = argv[0]
+            # expand wildcard arguments
+            args = do_globbing(archive, argv[1:])
+            debug('args == %s' % str(args))
+
+            if cmd == 'exit' or cmd == 'quit':
+                break
+
+            elif cmd in ('?', 'help'):
+                cmd_help()
+
+            elif cmd == 'ls':
+                TERM_WIDTH, _height = terminal_size()
+                cmd_ls(archive, args)
+
+            elif cmd == 'cd':
+                cmd_cd(archive, args)
+
+            elif cmd == '..':
+                cmd_cd(archive, ['..',])
+
+            elif cmd == 'pwd':
+                cmd_pwd()
+
+            elif cmd == 'add':
+                cmd_add(archive, args)
+
+            elif cmd == 'remove':
+                cmd_remove(archive, args)
+
+            elif cmd == 'show':
+                TERM_WIDTH, _height = terminal_size()
+                cmd_show(args)
+
+            elif cmd == 'extract':
+                try:
+                    cmd_extract(archive, args)
+                except ExecError as err:
+                    # print error message
+                    error(str(err))
+                    # if extract fails, ultimately give an error
+                    # when quitting interactive mode
+                    errored = True
+
+            else:
+                error('%s: unknown command' % cmd)
+                pipe_cmd = None
+
+            if pipe_cmd is not None:
+                try:
+                    do_pipe(pipe_cmd)
+                except ExecError as err:
+                    # print error message and continue
+                    error(str(err))
+            else:
+                flush()
+
         except ValueError as err:
             error(str(err))
-            continue
-
-        cmd = argv[0]
-        # expand wildcard arguments
-        args = do_globbing(archive, argv[1:])
-        debug('args == %s' % str(args))
-
-        if cmd == 'exit' or cmd == 'quit':
-            break
-
-        elif cmd in ('?', 'help'):
-            cmd_help()
-
-        elif cmd == 'ls':
-            TERM_WIDTH, _height = terminal_size()
-            cmd_ls(archive, args)
-
-        elif cmd == 'cd':
-            cmd_cd(archive, args)
-
-        elif cmd == '..':
-            cmd_cd(archive, ['..',])
-
-        elif cmd == 'pwd':
-            cmd_pwd()
-
-        elif cmd == 'add':
-            cmd_add(archive, args)
-
-        elif cmd == 'remove':
-            cmd_remove(archive, args)
-
-        elif cmd == 'show':
-            TERM_WIDTH, _height = terminal_size()
-            cmd_show(args)
-
-        elif cmd == 'extract':
-            try:
-                cmd_extract(archive, args)
-            except ExecError as err:
-                # print error message
-                error(str(err))
-                # if extract fails, ultimately give an error
-                # when quitting interactive mode
-                errored = True
-
-        else:
-            error('%s: unknown command' % cmd)
-            pipe_cmd = None
-
-        if pipe_cmd is not None:
-            try:
-                do_pipe(pipe_cmd)
-            except ExecError as err:
-                # print error message and continue
-                error(str(err))
-        else:
-            flush()
+            errored = True
+        except IOError as err:
+            error('%s: %s' % (err.filename, err.strerror))
+            errored = True
 
     if errored:
         # there were errors while extracting (message already printed)
