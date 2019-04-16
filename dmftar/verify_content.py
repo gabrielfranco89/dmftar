@@ -34,6 +34,7 @@ def is_gnu_fileparts(filename):
     with special subdir 'GNUFileParts.<pid number>'
     '''
 
+    # FIXME remove this test? because it is superfluous
     # the filename should not truly exist
     try:
         if os.path.exists(filename):

@@ -229,6 +229,8 @@ class Batch(object):
             May raise ExecError, IOError
             '''
 
+            # FIXME make separate functions; prepare_dmget(), exec_dmget()
+
             if self.config.cmd_dmget is None:
                 # no dmget command on this system
                 return
@@ -276,6 +278,7 @@ class Batch(object):
                 # the batch data file
                 # Note: sgi dmget has option '-0' nowadays, but
                 # we still need xargs for rDMF dmget
+                # FIXME we can do without xargs nowadays
 
                 cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
                 debug('running ' + ' '.join(cmd_xargs))
