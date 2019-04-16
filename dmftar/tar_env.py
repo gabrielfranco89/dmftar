@@ -45,13 +45,13 @@ class TarEnv(object):
             # print all error messages
             for msg in err_msgs:
                 error(msg)
-            raise EnvironmentError(last_msg)
+            raise EnvironmentError(errno.EINVAL, last_msg)
 
     def getenv(self):
         # type: () -> None
         '''get variables from environment
         Requirement: the environment _must_ have been set up
-        Raises EnvironmentError on error
+        May raise EnvironmentError
         '''
 
         try:

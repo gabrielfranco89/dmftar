@@ -234,17 +234,17 @@ def do_command(cmd, arg):
         # if command is known, invoke it
         try:
             cmd_table.invoke(arg)
-        except (RuntimeError, ValueError, lib.ExecError) as _err:
-            error(str(_err))
+        except (RuntimeError, ValueError, lib.ExecError) as err:
+            error(str(err))
             return False
-        except (IOError, OSError) as _err:
-            if hasattr(_err, 'filename') and _err.filename is not None:
-                error('%s: %s' % (_err.filename, _err.strerror))
+        except (IOError, OSError) as err:
+            if hasattr(err, 'filename') and err.filename is not None:
+                error('%s: %s' % (err.filename, err.strerror))
             else:
-                error(_err.strerror)
+                error(err.strerror)
             return False
-        except EnvironmentError as _err:
-            error(_err.strerror)
+        except EnvironmentError as err:
+            error(err.strerror)
             return False
         except lib.SilentError:
             # messages already printed

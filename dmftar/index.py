@@ -114,7 +114,7 @@ class IndexEntry(object):
     def parse(self, line, init_unescape=False, init_mode=False):
         # type: (str, bool, bool) -> None
         '''fill in stat info from dmftar index line
-        Raises ValueError on error
+        May raise ValueError
         '''
 
         (self.mode, self.owner, self.group, size, mtime, self.path,
@@ -152,7 +152,7 @@ class IndexEntry(object):
         # type: (str) -> Tuple[str, str, str, str, str, str, Optional[str]]
         '''splits an index line into fields (all string values)
         Returns tuple: mode, owner, group, size, mtime, path, linkdest
-        Raises ValueError on error
+        May raise ValueError
         '''
 
         # strip trailing newline, but _not_ spaces

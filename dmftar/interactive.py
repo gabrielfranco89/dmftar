@@ -96,7 +96,7 @@ class DirEntry(IndexEntry):
     def parse(self, line, init_unescape=False, init_mode=False):
         # type: (str, bool, bool) -> None
         '''fill in stat info from dmftar index line
-        Raises ValueError on error
+        May raise ValueError
         '''
 
         super(DirEntry, self).parse(line, init_unescape, init_mode)

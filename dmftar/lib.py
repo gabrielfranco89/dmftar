@@ -136,7 +136,6 @@ def expand_cmd(cmd_str):
     '''expand command variable(s) in command string to fullpath
     by searching the PATH for the command
     Returns substituted string
-    Raises ValueError on error or not found
     '''
 
     while True:
