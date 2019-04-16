@@ -120,7 +120,6 @@ def delete_local(arch):
 def delete_remote(arch):
     # type: (dmftar.archive.Archive) -> None
     '''let server delete remote archive
-    Returns True on success
     May raise ExecError, RemoteError
     '''
 

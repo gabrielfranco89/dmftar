@@ -91,7 +91,6 @@ class Volume(object):
     def store(self):
         # type: () -> None
         '''put files on server
-        Returns True on success
         May raise OSError, IOError, ValueError
         '''
 

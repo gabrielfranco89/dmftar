@@ -68,9 +68,8 @@ def is_gnu_fileparts(filename):
 
 def verify_content(arch):
     # type: (dmftar.archive.Archive) -> bool
-    '''checks the content of the archive against the filesystem
-    directory content
-    Returns True on success
+    '''Returns True when the archive content matches
+    the filesystem directory content
 
     May raise ValueError, IOError when the index is broken
     However when the filesystem does not match (a good) index, return False

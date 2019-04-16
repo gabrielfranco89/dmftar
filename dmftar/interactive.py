@@ -1355,7 +1355,7 @@ def split_pipe(line):
 
 def glob_path_exists(archive, path):
     # type: (dmftar.archive.Archive, str) -> bool
-    '''returns True if path exists'''
+    '''Returns True if path exists'''
 
     assert ROOT is not None
     root_path = ROOT.fullpath + '/'
@@ -1380,7 +1380,7 @@ def glob_path_exists(archive, path):
 
 def glob_path_isdir(archive, path):
     # type: (dmftar.archive.Archive, str) -> bool
-    '''return True if path is a directory'''
+    '''Returns True if path is a directory'''
 
     assert ROOT is not None
     root_path = ROOT.fullpath + '/'
@@ -1405,7 +1405,7 @@ def glob_path_isdir(archive, path):
 
 def glob_path_listdir(archive, path):
     # type: (dmftar.archive.Archive, str) -> List[str]
-    '''returns list of names in path'''
+    '''Returns list of names in path'''
 
     assert ROOT is not None
     root_path = ROOT.fullpath + '/'
@@ -1514,7 +1514,7 @@ def _glob0(archive, dirname, filename):
 
 def is_pattern(pattern):
     # type: (str) -> bool
-    '''returns True if argument looks like a file matching pattern'''
+    '''Returns True if argument looks like a file matching pattern'''
 
     if '*' in pattern or '?' in pattern:
         return True
@@ -1588,7 +1588,6 @@ def prompt_path():
 def shell(archive):
     # type: (dmftar.archive.Archive) -> None
     '''do interactive shell
-    Returns True on success
     May raise RuntimeError, IOError, ValueError, SilentError
     '''
 
