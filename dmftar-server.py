@@ -73,12 +73,10 @@ class ServerCommand(object):
         return self.help_text
 
     def invoke(self, *args):
-        # type: (*str) -> bool
-        '''execute command
-        The command function should return True on success
-        '''
+        # type: (*str) -> None
+        '''execute command handler'''
 
-        return self.func(*args)
+        self.func(*args)
 
 
 
@@ -136,7 +134,7 @@ def init_cmd_table():
                         'write permission')),
          'delete-archive':
          ServerCommand('delete-archive', cmd_delete_archive,
-                       ('delete archive     Delete archive '
+                       ('delete-archive     Delete archive '
                         '(no questions asked)')),
          'version':
          ServerCommand('version', cmd_version,
@@ -159,45 +157,39 @@ def _sigalarm_handler(_signum, _frame):
     # type: (int, Any) -> None
     '''raises IOError on timeout'''
 
-    raise IOError('timed out')
+    raise IOError(errno.EINTR, 'timed out')
 
 
 def server():
-    # type: () -> bool
+    # type: () -> None
     '''read command and execute it
-    Returns True on success
+    May raise IOError, ValueError
     '''
 
     stdout(SERVER_HELLO)
 
-    err_status = True
+    errors = 0
 
     while True:
         sys.stdout.flush()
 
         # set a timeout for input
+        # the timeout will raise IOError and terminate the server
         signal.signal(signal.SIGALRM, _sigalarm_handler)
         signal.alarm(60)
 
         # read command from stdin
-        try:
-            line = sys.stdin.readline(MAX_LINE)
-        except IOError:
-            error('timed out')
-            line = ''
-            err_status = False
-        else:
-            # turn off timeout
-            signal.alarm(0)
+        line = sys.stdin.readline(MAX_LINE)
+
+        # turn off timeout
+        signal.alarm(0)
 
         if not line:
             break
 
         if len(line) >= MAX_LINE:
-            error('line too long')
-            err_status = False
-            # break the connection
-            break
+            # terminate the server
+            raise ValueError('line too long')
 
         line = line.strip()
         if not line:
@@ -208,7 +200,6 @@ def server():
         arr = line.split()
         if len(arr) > 2:
             error('too many arguments')
-            err_status = False
             continue
 
         cmd = arr[0]
@@ -218,16 +209,48 @@ def server():
         else:
             arg = ''
 
-        # if command is known, invoke it
-        if cmd in CMD_TABLE:
-            err_status = CMD_TABLE[cmd].invoke(arg)
-        else:
-            error('unknown command')
-            err_status = False
+        if not do_command(cmd, arg):
+            errors += 1
 
     sys.stdout.flush()
 
-    return err_status
+    if errors:
+        # there were errors; messages already printed;
+        raise lib.SilentError
+
+
+def do_command(cmd, arg):
+    # type: (str, str) -> bool
+    '''perform server command
+    Any (common) exceptions are caught and error message is displayed
+    Returns True if there was no error
+    '''
+
+    try:
+        cmd_table = CMD_TABLE[cmd]
+    except KeyError:
+        error("unknown command '%s'" % cmd)
+    else:
+        # if command is known, invoke it
+        try:
+            cmd_table.invoke(arg)
+        except (RuntimeError, ValueError, lib.ExecError) as _err:
+            error(str(_err))
+            return False
+        except (IOError, OSError) as _err:
+            if hasattr(_err, 'filename') and _err.filename is not None:
+                error('%s: %s' % (_err.filename, _err.strerror))
+            else:
+                error(_err.strerror)
+            return False
+        except EnvironmentError as _err:
+            error(_err.strerror)
+            return False
+        except lib.SilentError:
+            # messages already printed
+            return False
+
+    return True
 
 
 ### command functions
@@ -238,14 +261,11 @@ def cmd_help(_arg):
     for cmd in CMD_LIST:
         stdout(CMD_TABLE[cmd])
 
-    return True
-
 
 def cmd_list(archive):
     '''list volumes in archive'''
 
     do_list(archive, human_readable=True)
-    return True
 
 
 def cmd_list0(archive):
@@ -254,7 +274,6 @@ def cmd_list0(archive):
     '''
 
     do_list(archive, human_readable=False)
-    return True
 
 
 def do_list(archive, human_readable=True):
@@ -317,14 +336,12 @@ def cmd_exists(archive):
 
             # it exists and looks like a valid archive directory
             stdout('OK')
-            return True
     except OSError as err:
         raise OSError(err.errno, 'stat failed: %s' % err.strerror, archive)
 
     # a negative ack means that the archive dir does not exist
     # This is not an error; it just doesn't exist
     stdout('NACK')
-    return True
 
 
 def cmd_lock(volume_dir):
@@ -351,7 +368,6 @@ def cmd_lock(volume_dir):
             raise OSError(err.errno, 'failed to lock directory: %s' % err.strerror, volume_dir)
 
     stdout('OK')
-    return True
 
 
 def cmd_unlock(volume_dir):
@@ -376,14 +392,12 @@ def cmd_unlock(volume_dir):
             raise OSError(err.errno, 'failed to unlock directory: %s' % err.strerror, volume_dir)
 
     stdout('OK')
-    return True
 
 
 def cmd_version(_arg):
     '''print version number'''
 
     stdout(VERSION)
-    return True
 
 
 def cmd_quit(_arg):
@@ -424,17 +438,16 @@ def cmd_prefetch(num_plus_archive):
     arch.count_volumes(count_local=True)
 
     if start_number > arch.num_volumes:
-        return True
+        return
 
     if start_number + num >= arch.num_volumes:
         num = arch.num_volumes - start_number
         if num <= 0:
-            return True
+            return
 
     volume_batch = [arch.volume_bynumber(x, local=True)
                     for x in range(start_number, start_number + num + 1)]
     arch.dmget_volume_batch(volume_batch)
-    return True
 
 
 def cmd_dmget(volume):
@@ -460,8 +473,6 @@ def cmd_dmget(volume):
     # dmget the volume
     vol.dmget()
 
-    return True
-
 
 def cmd_dmput(volume):
     '''issue dmput request to put file on tape'''
@@ -485,8 +496,6 @@ def cmd_dmput(volume):
 
     # dmput the volume
     vol.dmput()
-
-    return True
 
 
 def do_dmget_idx(volume):
@@ -533,30 +542,25 @@ def cmd_index(volume):
         do_dmget_idx(next_volume)
 
     lib.cat_file(volume + '.idx')
-    return True
 
 
 def cmd_chksum(volume):
     '''display chksum file'''
 
     check_path(volume)
-
     lib.cat_file(volume + '.chksum')
-    return True
 
 
 def cmd_size(volume):
     '''display size of file'''
 
     check_path(volume)
-
     try:
         size = os.path.getsize(volume)
     except OSError as err:
         raise OSError(err.errno, err.strerror, volume)
 
     stdout('%d' % size)
-    return True
 
 
 def cmd_count(archive_dir):
@@ -575,22 +579,17 @@ def cmd_count(archive_dir):
     arch = Archive(conf, archive_dir)
     arch.count_volumes(count_local=True)
     stdout('%d' % arch.num_volumes)
-    return True
 
 
 def cmd_mkdir(archive):
     '''make archive directory'''
 
     check_path(archive)
-
     lib.mkdir_p(archive)
-    return True
 
 
 def cmd_delete_archive(archive):
-    '''delete archive (no questions asked)
-    Returns True on success
-    '''
+    '''delete archive (no questions asked)'''
 
     check_path(archive)
 
@@ -604,7 +603,7 @@ def cmd_delete_archive(archive):
     conf = Config()
     arch = Archive(conf, archive)
     # delete local archive
-    return delete.delete_local(arch)
+    delete.delete_local(arch)
 
 
 def check_path(path):
@@ -619,9 +618,9 @@ def check_path(path):
     if path[0] == os.sep:
         raise ValueError('absolute paths are not allowed')
 
-    arr = os.path.split(path)
+    arr = path.split(os.sep)
     if os.pardir in arr:
-        raise ValueError("illegal path component '..'")
+        raise ValueError("illegal path component '%s'" % os.pardir)
 
     if path[0] == '~':
         raise ValueError("invalid character '~' in path")
@@ -780,12 +779,8 @@ if __name__ == '__main__':
         _ = Config()        # only to initialize the Config class
         get_options()
         init_cmd_table()
-        if not server():
-            # error return
-            # note that exit code -1 means ssh could not connect to server
-            sys.exit(20)
-
-    except (RuntimeError, ValueError, lib.ExecError) as _err:
+        server()
+    except (RuntimeError, ValueError) as _err:
         error(str(_err))
         sys.exit(20)
     except (IOError, OSError) as _err:
@@ -794,11 +789,8 @@ if __name__ == '__main__':
         else:
             error(_err.strerror)
         sys.exit(21)
-    except EnvironmentError as _err:
-        error(_err.strerror)
-        sys.exit(22)
     except lib.SilentError:
-        sys.exit(-1)
+        sys.exit(22)
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
         sys.exit(127)
