@@ -296,14 +296,18 @@ class Archive(object):
         self.cleanup_environment()
 
     def verify(self):
-        # type: () -> None
+        # type: () -> bool
         '''verify all volume checksums
-        May raise OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError
+        Returns True if checksums check out
+        May raise OSError, IOError, ValueError, RuntimeError, RemoteError
         '''
 
         self.tar_subcommand = '--verify'
-        dmftar.verify.verify(self)
-        self.cleanup_environment()
+        try:
+            ret = dmftar.verify.verify(self)
+            return ret
+        finally:
+            self.cleanup_environment()
 
     def regenerate(self):
         # type: () -> None

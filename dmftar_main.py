@@ -456,7 +456,6 @@ def main():
     args = Args()
     args.get_options(conf)
 
-    success = False
     try:
         # check that we have GNU tar
         conf.require_gnu_tar()
@@ -470,31 +469,26 @@ def main():
         # do action
         if args.tar_subcommand == '-c':
             arch.create(args.patterns)
-            success = True
         elif args.tar_subcommand == '-t':
             arch.do_list()
-            success = True
         elif args.tar_subcommand == '-x':
             arch.extract(args.patterns)
-            success = True
         elif args.tar_subcommand == '--download':
             arch.download()
-            success = True
         elif args.tar_subcommand == '--verify':
-            arch.verify()
-            print 'OK'
-            success = True
+            if not arch.verify():
+                # messages already printed
+                raise SilentError
         elif args.tar_subcommand == '--verify-content':
-            success = verify_content.verify_content(arch)
+            if not verify_content.verify_content(arch):
+                # messages already printed
+                raise SilentError
         elif args.tar_subcommand == '--interactive':
             interactive.shell(arch)
-            success = True
         elif args.tar_subcommand == '--regen':
             arch.regenerate()
-            success = True
         elif args.tar_subcommand == '--delete-archive':
             arch.delete()
-            success = True
 
     except KeyboardInterrupt:   # user hit Ctrl-C
         print
@@ -502,10 +496,6 @@ def main():
     finally:
         # delete temp file (if any)
         conf.cleanup()
-
-    if not success:
-        sys.exit(-1)
-    #else: sys.exit(0)
 
 
 
