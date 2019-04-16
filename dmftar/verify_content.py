@@ -70,6 +70,9 @@ def verify_content(arch):
     '''checks the content of the archive against the filesystem
     directory content
     Returns True on success
+
+    May raise ValueError, IOError when the index is broken
+    However when the filesystem does not match (a good) index, return False
     '''
 
     # first find out how many volumes or index files there are
@@ -115,9 +118,7 @@ def verify_content(arch):
                     try:
                         entry.parse(line, init_unescape=True, init_mode=True)
                     except ValueError as err:
-                        error('%s:%d: %s' % (index_filename, lineno, err))
-                        errs += 1
-                        continue
+                        raise ValueError('%s:%d: %s' % (index_filename, lineno, err))
 
                     if first_volume and lineno == 1 and entry.isdir():
                         first_volume = False
@@ -161,8 +162,7 @@ def verify_content(arch):
                     curr_set.add(entry)
 
         except IOError as err:
-            error('failed to read index #%u : %s' % (volnum, err.strerror))
-            errs += 1
+            raise IOError(err.errno, err.strerror, index_filename)
 
         volnum += 1
 
