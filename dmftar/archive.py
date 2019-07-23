@@ -26,8 +26,8 @@ from dmftar.checksum import ChecksumError
 from dmftar.remote import RemoteError
 from dmftar import lib, remote, filesystem, bytesize
 
-# only used for typing:
-import dmftar.tar_env   # pylint: disable=I0011,W0611
+# only used for typing
+from dmftar.config import Config    # pylint: disable=unused-import
 
 
 class Archive(object):
@@ -45,7 +45,7 @@ class Archive(object):
                        '$TAR_OPTIONS')
 
     def __init__(self, conf, archive_dir=None):
-        # type: ('dmftar.config.Config', Optional[str]) -> None
+        # type: (Config, Optional[str]) -> None
         '''initialise instance'''
 
         self.config = conf
@@ -74,7 +74,7 @@ class Archive(object):
         return self.path
 
     def init_from_env(self, env):
-        # type: ('dmftar.tar_env.TarEnv') -> None
+        # type: (TarEnv) -> None
         '''initialize from a TarEnv object'''
 
         # Note: does not set self.config;
