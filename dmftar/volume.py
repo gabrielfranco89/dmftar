@@ -22,7 +22,6 @@ from dmftar.checksum import Checksum, ChecksumError
 from dmftar.filesystem import dmf_capable
 from dmftar import remote
 
-import dmftar.index
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
 
@@ -218,7 +217,7 @@ class Volume(object):
         May raise OSError, IOError, ValueError
         '''
 
-        dmftar.index.create(self.archive, self.number)
+        self.archive.create_index(self.number)
         self.make_index_readonly()
 
     def create_chksum(self):
