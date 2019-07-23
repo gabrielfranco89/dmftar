@@ -749,12 +749,12 @@ class Archive(object):
 
         if self.remote is not None:
             debug('delete remote archive')
-            self._do_delete_remote()
+            self.delete_remote()
         else:
             debug('delete local archive')
-            self._do_delete_local()
+            self.delete_local()
 
-    def _do_delete_local(self):
+    def delete_local(self):
         # type: () -> None
         '''delete local archive from disk
         May raise OSError
@@ -838,7 +838,7 @@ class Archive(object):
         _remove_dir(os.path.join(dirname, '0000'))
         _remove_dir(dirname)
 
-    def _do_delete_remote(self):
+    def delete_remote(self):
         # type: () -> None
         '''let server delete remote archive
         May raise ExecError, RemoteError

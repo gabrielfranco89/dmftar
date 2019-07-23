@@ -39,7 +39,6 @@ from dmftar.stdio import stdout, error, debug
 from dmftar.archive import Archive
 from dmftar.config import Config
 from dmftar.volume import Volume
-from dmftar import delete
 
 stdio.PROG = 'dmftar-server'
 
@@ -603,7 +602,7 @@ def cmd_delete_archive(archive):
     conf = Config()
     arch = Archive(conf, archive)
     # delete local archive
-    delete.delete_local(arch)
+    arch.delete_local()
 
 
 def check_path(path):
