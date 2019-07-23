@@ -8,6 +8,7 @@
 import os
 import sys
 import subprocess
+import shutil
 import errno
 import re
 
@@ -16,8 +17,11 @@ try:
 except ImportError:
     pass
 
-from dmftar.stdio import debug, stdout
+from dmftar.stdio import debug, stdout, error, warning
+from dmftar.batch import Batch
 from dmftar.volume import Volume, RemoteVolume
+from dmftar.lib import make_cmd_arr, ExecError
+from dmftar.tar_env import TarEnv
 from dmftar import lib, remote, filesystem, bytesize
 
 import dmftar.create
@@ -36,6 +40,10 @@ class Archive(object):
 
     # recognize a volume file
     REGEX_VOLUME = r'\.tar(-(\d+))?$'
+
+    CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -p -f $FIRST_VOLUME '
+                      '-M -L $TAPELEN -F $VOLUME_CHANGER '
+                      '$FORCE_LOCAL $TAR_OPTIONS')
 
     def __init__(self, conf, archive_dir=None):
         # type: ('dmftar.config.Config', Optional[str]) -> None
@@ -259,8 +267,183 @@ class Archive(object):
         '''
 
         self.tar_subcommand = '-c'
-        dmftar.create.create(self, patterns)
+        self._do_create(patterns)
         self.cleanup_environment()
+
+    def _do_create(self, patterns):
+        # type: (List[str]) -> None
+        '''create an archive from files or directory
+        May raise ExecError, IOError
+        '''
+
+        # first, define a local cleanup function
+        def _cleanup_broken_archive(archive_path):
+            # type: (str) -> None
+            '''delete (broken) archive
+            This will delete the entire archive directory
+
+            May print error message, but these errors are considered non-fatal
+            '''
+
+            if not os.path.isdir(archive_path):
+                return
+
+            if archive_path == '/' or archive_path == '.':
+                error("cowardly refusing to delete '%s'" % self.path)
+                return
+
+            # delete entire tree
+            debug('deleting broken archive: %s' % archive_path)
+            try:
+                shutil.rmtree(archive_path)
+            except OSError as err:
+                error(err.strerror)
+                return
+            #return (local func ends here)
+
+        debug('creating archive: %s' % self)
+
+        if self.remote is None:
+            vol = Volume(self)
+            tarvolume_filename = str(vol)
+            assert self.path    # this helps mypy
+            archive_dir = self.path
+            batch_dir = self.path
+        else:
+            # remote archive gets created in a local cache dir
+            vol = RemoteVolume(self)
+            tarvolume_filename = vol.cache_filename()
+            archive_dir = vol.cache_dir
+            batch_dir = os.path.dirname(vol.cache_dir)
+        try:
+            vol.mkdir()
+        except (OSError, RuntimeError) as err:
+            _cleanup_broken_archive(archive_dir)
+            # re-raise the exception
+            raise err
+
+        # bring files online
+        # make a batch of files and dmget them
+        batch = Batch(batch_dir, self.config)
+        try:
+            batch.make(patterns)
+        except (ExecError, IOError) as err:
+            _cleanup_broken_archive(archive_dir)
+            raise err
+
+        # dmget the first batch
+        batch.dmget(1)
+        # run dmget for second batch, too (DMF gets a head start)
+        batch.dmget(2)
+
+        if self.remote is None:
+            stdout('tarring %s to %s' % (' '.join(patterns), self))
+        else:
+            stdout('tarring %s to %s:%s' % (' '.join(patterns), self.remote, self))
+        # exec tar
+        try:
+            self._run_tar_create(patterns, tarvolume_filename)
+            self._create_final_volume()
+        except ExecError as err:
+            warning('leaving behind a half-finished archive in %s' % archive_dir)
+            raise err
+
+    def _run_tar_create(self, patterns, tarvolume_filename):
+        # type: (List[str], str) -> None
+        '''execute tar command to create volume
+        May raise ExecError
+        '''
+
+        verbose = ''
+        if self.config.verbose:
+            verbose = '-v'
+
+        force_local = ''
+        if self.config.force_local:
+            force_local = '--force-local'
+
+        # tar expects tape-length in KiB
+        tape_length = self.config.volume_size / 1024
+        if tape_length <= 0:
+            tape_length = 1
+
+        cmd_arr = make_cmd_arr(Archive.CMD_TAR_CREATE,
+                               {'$TAR_BINARY': self.config.tar_binary,
+                                '$VERBOSE': verbose,
+                                '$FIRST_VOLUME': tarvolume_filename,
+                                '$TAPELEN': '%d' % tape_length,
+                                '$VOLUME_CHANGER': self.config.volume_changer,
+                                '$FORCE_LOCAL': force_local,
+                                '$TAR_OPTIONS': self.config.tar_options
+                               })
+        # append files/directories to tar command
+        cmd_arr.extend(patterns)
+        debug('running ' + ' '.join(cmd_arr))
+        sys.stdout.flush()
+        try:
+            ret = subprocess.call(cmd_arr, shell=False)
+        except OSError as err:
+            raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+
+        if ret >= 2:
+            prog = os.path.basename(cmd_arr[0])
+            raise ExecError('%s exited with return code %d' % (prog, ret))
+
+        if ret == 1:
+            prog = os.path.basename(cmd_arr[0])
+            warning('%s exited with a warning' % prog)
+
+    def _create_final_volume(self):
+        # type: () -> None
+        '''run volume-changer for the final volume
+        because tar does not run it by itself
+        May raise ExecError
+        '''
+
+        # how many volumes do we have?
+        self.count_volumes(count_local=True)
+
+        vol = self.volume_bynumber(self.num_volumes)
+        if vol is None:
+            raise RuntimeError('unexpected error: volume is None')
+        assert vol is not None  # this helps mypy
+
+        # put params in environment variables
+        env = TarEnv()
+        env.tar_subcommand = '-c'
+        # FIXME so much for OOP
+        if isinstance(vol, RemoteVolume):
+            env.tar_archive = vol.cache_filename()
+        else:
+            env.tar_archive = str(vol)
+        env.tar_volume = vol.number + 1
+        env.tar_fd = -1
+        env.putenv()
+
+        debug('running final volume-changer')
+        sys.stdout.flush()
+        try:
+            ret = subprocess.call([self.config.volume_changer,], shell=False)
+        except OSError as err:
+            raise ExecError('failed to run %s: %s' % (self.config.volume_changer, err.strerror))
+
+        # this cleanup is run by the final volume-changer
+        #vol.cleanup_cache()
+        vol.cleanup_cachedir()
+
+        # volume-changer potentially leaves behind an empty volume subdir
+        # if so, clean it up
+        subdir = os.path.dirname(str(vol))
+        try:
+            os.rmdir(subdir)
+        except OSError:
+            pass
+        if os.path.exists(subdir):
+            vol.lock_directory()
+
+        if ret != 0:
+            prog = os.path.basename(self.config.volume_changer)
+            raise ExecError('%s exited with return code %d' % (prog, ret))
 
     def do_list(self):
         # type: () -> None
