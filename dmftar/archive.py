@@ -23,9 +23,9 @@ from dmftar.volume import Volume, RemoteVolume
 from dmftar.lib import make_cmd_arr, ExecError
 from dmftar.tar_env import TarEnv
 from dmftar.checksum import ChecksumError
+from dmftar.remote import RemoteError
 from dmftar import lib, remote, filesystem, bytesize
 
-import dmftar.regen
 import dmftar.delete
 
 # only used for typing:
@@ -687,8 +687,59 @@ class Archive(object):
         '''
 
         self.tar_subcommand = '--regen'
-        dmftar.regen.regenerate(self)
+        self._do_regenerate()
         self.cleanup_environment()
+
+    def _do_regenerate(self):
+        # type: () -> None
+        '''recreate index + checksum files
+        May raise OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError
+        '''
+
+        # FIXME implement server-side regenerate
+        if self.remote is not None:
+            raise RuntimeError('regenerate is not yet implemented for remote archives')
+
+        # first find out how many volumes there are
+        self.count_volumes()
+
+        options = 0
+        if self.config.regen_index:
+            options += 1
+        if self.config.regen_checksum:
+            options += 2
+        assert options != 0
+        text_options = ('', 'index', 'checksum', 'index and checksum')
+        stdout('regenerating %s files for %d volumes' % (text_options[options],
+                                                         self.num_volumes))
+        vol = None
+        volnum = 1
+        while volnum <= self.num_volumes:
+            vol = self.volume_bynumber(volnum)
+            assert vol is not None
+
+            vol.unlock_directory()
+
+            try:
+                vol.stage()
+
+                if self.config.regen_index:
+                    vol.recreate_index()
+
+                if self.config.regen_checksum:
+                    vol.recreate_chksum()
+
+            except (OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError) as err:
+                vol.lock_directory()
+                vol.cleanup_cache()
+                raise err
+
+            vol.lock_directory()
+            vol.cleanup_cache()
+            volnum += 1
+
+        assert vol is not None
+        vol.cleanup_cachedir()
 
     def delete(self):
         # type: () -> None
