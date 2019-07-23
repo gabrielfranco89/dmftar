@@ -22,10 +22,9 @@ from dmftar.batch import Batch
 from dmftar.volume import Volume, RemoteVolume
 from dmftar.lib import make_cmd_arr, ExecError
 from dmftar.tar_env import TarEnv
+from dmftar.checksum import ChecksumError
 from dmftar import lib, remote, filesystem, bytesize
 
-import dmftar.download
-import dmftar.verify
 import dmftar.regen
 import dmftar.delete
 
@@ -641,10 +640,45 @@ class Archive(object):
 
         self.tar_subcommand = '--verify'
         try:
-            ret = dmftar.verify.verify(self)
+            ret = self._do_verify()
             return ret
         finally:
             self.cleanup_environment()
+
+    def _do_verify(self):
+        # type: () -> bool
+        '''verify checksum of all volumes in archive
+        Returns True if checksums are OK
+        May raise OSError, IOError, ValueError, RuntimeError, RemoteError
+        '''
+
+        # first find out how many volumes there are
+        self.count_volumes()
+
+        stdout('verifying checksum for %d volumes' % self.num_volumes)
+        vol = None
+        try:
+            volnum = 1
+            while volnum <= self.num_volumes:
+                vol = self.volume_bynumber(volnum)
+                assert vol is not None
+
+                # the act of staging verifies the volume checksum
+                try:
+                    vol.stage(missing_checksum_is_error=True)
+                except ChecksumError as err:
+                    error(str(err))
+                    return False
+                finally:
+                    vol.cleanup_cache()
+
+                volnum += 1
+        finally:
+            if vol is not None:
+                vol.cleanup_cachedir()
+
+        stdout('OK')
+        return True
 
     def regenerate(self):
         # type: () -> None
