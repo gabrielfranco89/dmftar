@@ -3,10 +3,9 @@
 #   Copyright 2014 SURFsara
 #
 
-'''functions for listing an archive'''
-
-# this code is really an extension of class Archive,
-# rewritten as simple functions
+'''implements IndexEntry
+which is used by interactive.py and verify_content.py
+'''
 
 import os
 import stat
