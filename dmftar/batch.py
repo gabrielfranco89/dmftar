@@ -273,21 +273,18 @@ class Batch(object):
                 raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
 
             with f:
-                # go run xargs -0 dmget
-                # the input to xargs are nul-terminated strings from
+                # go run pipe dmget -0
+                # the input to dmget are nul-terminated strings from
                 # the batch data file
-                # Note: sgi dmget has option '-0' nowadays, but
-                # we still need xargs for rDMF dmget
-                # FIXME we can do without xargs nowadays
 
-                cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
-                debug('running ' + ' '.join(cmd_xargs))
+                cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
+                debug('running ' + ' '.join(cmd_pipe_dmget))
                 sys.stdout.flush()
                 try:
-                    proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
+                    proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
                                             stdin=subprocess.PIPE)
                 except OSError as err:
-                    raise lib.ExecError('failed to run %s: %s' % (cmd_xargs[0], err.strerror))
+                    raise lib.ExecError('failed to run %s: %s' % (cmd_pipe_dmget[0], err.strerror))
 
                 while True:
                     # copy data from batch file to xargs -0
