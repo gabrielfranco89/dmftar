@@ -262,50 +262,6 @@ class Archive(object):
         dmftar.create.create(self, patterns)
         self.cleanup_environment()
 
-    def create_index(self, volnum):
-        # type: (int) -> None
-        '''create index for volume
-        May raise ValueError, IOError, ExecError
-        '''
-
-        vol = self.volume_bynumber(volnum)
-        if vol is None:
-            raise ValueError('volume is None')
-
-        # FIXME so much for OOP
-        if self.remote is None:
-            volume_filename = str(vol)
-        else:
-            assert isinstance(vol, RemoteVolume)    # this helps mypy
-            volume_filename = vol.cache_filename()
-
-        index_file = '%s.idx' % volume_filename
-        debug('create index: %s' % index_file)
-        try:
-            f = open(index_file, 'w+b')
-            with f:
-                stdout('indexing volume #%d' % volnum)
-
-                f_devnull = open(os.devnull, 'w')
-                with f_devnull:
-                    cmd_arr = [self.config.tar_binary, '-t', '-v', '-f', volume_filename]
-
-                    if self.config.force_local:
-                        cmd_arr.append('--force-local')
-
-                    debug('running ' + ' '.join(cmd_arr))
-                    sys.stdout.flush()
-                    try:
-                        # redirect output of tar tvf into the index file
-                        # redirect stderr to /dev/null; we ignore errors
-                        # because tar always prints errors for multi-volumes
-                        subprocess.call(cmd_arr, shell=False, stdout=f, stderr=f_devnull)
-                    except OSError as err:
-                        raise lib.ExecError('failed to run %s tvf: %s' % (cmd_arr[0], err.strerror))
-
-        except IOError as err:
-            raise IOError(err.errno, 'write error: %s' % err.strerror, index_file)
-
     def do_list(self):
         # type: () -> None
         '''list archive contents

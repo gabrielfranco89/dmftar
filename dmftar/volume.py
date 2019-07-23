@@ -6,6 +6,7 @@
 '''implements classes Volume and RemoteVolume'''
 
 import os
+import sys
 import stat
 import subprocess
 import shutil
@@ -214,10 +215,37 @@ class Volume(object):
     def create_index(self):
         # type: () -> None
         '''create an index file for volume
-        May raise OSError, IOError, ValueError
+        May raise OSError, IOError, ValueError, ExecError
         '''
 
-        self.archive.create_index(self.number)
+        volume_filename = str(self)
+        index_filename = volume_filename + '.idx'
+        debug('create index: %s' % index_filename)
+        try:
+            f = open(index_filename, 'w+b')
+            with f:
+                stdout('indexing volume #%d' % self.number)
+
+                f_devnull = open(os.devnull, 'w')
+                with f_devnull:
+                    cmd_arr = [self.archive.config.tar_binary, '-t', '-v', '-f', volume_filename]
+
+                    if self.archive.config.force_local:
+                        cmd_arr.append('--force-local')
+
+                    debug('running ' + ' '.join(cmd_arr))
+                    sys.stdout.flush()
+                    try:
+                        # redirect output of tar tvf into the index file
+                        # redirect stderr to /dev/null; we ignore errors
+                        # because tar always prints errors for multi-volumes
+                        subprocess.call(cmd_arr, shell=False, stdout=f, stderr=f_devnull)
+                    except OSError as err:
+                        raise ExecError('failed to run %s tvf: %s' % (cmd_arr[0], err.strerror))
+
+        except IOError as err:
+            raise IOError(err.errno, 'write error: %s' % err.strerror, index_filename)
+
         self.make_index_readonly()
 
     def create_chksum(self):
