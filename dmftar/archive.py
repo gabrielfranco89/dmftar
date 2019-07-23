@@ -600,8 +600,37 @@ class Archive(object):
         '''
 
         self.tar_subcommand = '--download'
-        dmftar.download.download(self)
+        self._do_download()
         self.cleanup_environment()
+
+    def _do_download(self):
+        # type: () -> None
+        '''download archive to local disk
+        May raise ValueError, IOError, ChecksumError, OSError
+        '''
+
+        if self.remote is None:
+            raise ValueError('no remote address given')
+
+        # first find out how many volumes there are
+        self.count_volumes()
+
+        vol = self.volume_bynumber(1)
+        assert isinstance(vol, RemoteVolume)    # this helps mypy
+        stdout('downloading %d volumes to %s' % (self.num_volumes, vol.cache_dir))
+
+        volnum = 1
+        while volnum <= self.num_volumes:
+            vol = self.volume_bynumber(volnum)
+            assert vol is not None
+            vol.stage()
+            volnum += 1
+
+        stdout('%s download finished' % self.name)
+
+        # this will move the cache to destination dir
+        self.config.keep_cache = True
+        vol.cleanup_cachedir()
 
     def verify(self):
         # type: () -> bool
