@@ -403,7 +403,7 @@ class Archive(object):
 
         filename = str(volume_list[0])
         if not filesystem.dmf_capable(filename):
-            debug('not a (r)DMF capable filesystem')
+            debug('not a DMF capable filesystem')
             return
 
         # make list of null-terminated filenames

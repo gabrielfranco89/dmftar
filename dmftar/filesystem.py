@@ -9,8 +9,8 @@ import os
 
 from dmftar.stdio import error, debug
 
-# set([]) of device numbers of filesystems that are (r)DMF capable
-# use 'dmf_capable(filename)' to determine whether (r)DMF can be used
+# set([]) of device numbers of filesystems that are DMF capable
+# use 'dmf_capable(filename)' to determine whether DMF can be used
 DMF_CAPABLE = None  # type: ignore  # type: Optional[Set[int]]
 
 
@@ -79,7 +79,7 @@ def _init():
 
 def dmf_capable(path):
     # type: (str) -> bool
-    '''Returns True if filesystem for path is (r)DMF capable'''
+    '''Returns True if filesystem for path is DMF capable'''
 
     if DMF_CAPABLE is None:
         _init()

@@ -969,11 +969,10 @@ def calculate_columns(files):
     Returns number of columns, list of column widths
     '''
 
-    # Note: this is nearly the same as in dmls.py
-    # in cdi-rdmf-utils
+    # Note: this is nearly the same as in dmls.py in cdi-rdmf-utils
 
     max_cols = min(TERM_WIDTH / 3, len(files))
-    debug('calculate_columns(): max_cols == %d' % max_cols)
+    debug('max_cols == %d' % max_cols)
 
     line_len = [0 for _ in xrange(max_cols)]
     col_arr = [[0 for _z in xrange(max_cols)] \
@@ -1004,18 +1003,15 @@ def calculate_columns(files):
                     valid_len[col] = line_len[col] < TERM_WIDTH
         fn += 1
 
-    # for xrange() exits too soon; use a while loop
     col = max_cols - 1
     while col >= 0:
         if valid_len[col]:
-            debug('calculate_columns(): return %d, %s' % (col + 1,
-                                                          str(col_arr[col])))
+            debug('return %d, %s' % (col + 1, str(col_arr[col])))
             return col + 1, col_arr[col]
         col -= 1
 
     # this line is never reached
-    debug('calculate_columns(): never reached! return 1, %s' %
-          str(col_arr[0]))
+    debug('never reached! return 1, %s' % str(col_arr[0]))
     return 1, col_arr[0]
 
 

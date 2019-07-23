@@ -249,7 +249,7 @@ class Batch(object):
                 return
 
             # batches may be empty if the files are not
-            # on a (r)DMF capable filesystem
+            # on a DMF capable filesystem
             try:
                 filesize = os.path.getsize(filename)
                 if filesize <= 0:
@@ -259,7 +259,7 @@ class Batch(object):
             except OSError as err:
                 debug('getsize(%s): %s' % (filename, err.strerror))
 
-            # is this file on a (r)DMF filesystem?
+            # is this file on a DMF filesystem?
             if not dmf_capable(filename):
                 # can not use dmget here
                 return

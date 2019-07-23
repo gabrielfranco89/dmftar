@@ -124,7 +124,7 @@ class Volume(object):
         if not os.path.isfile(filename):
             raise OSError(errno.ENOENT, 'No such file', filename)
 
-        # is filename on a (r)DMF filesystem?
+        # is filename on a DMF filesystem?
         if not dmf_capable(filename):
             # can not use dmput/dmget here
             return
@@ -167,7 +167,7 @@ class Volume(object):
             # no dmget command on this system
             return
 
-        # is volume_idx on a (r)DMF filesystem?
+        # is volume_idx on a DMF filesystem?
         if not dmf_capable(volume_idx):
             # can not use dmget here
             return
