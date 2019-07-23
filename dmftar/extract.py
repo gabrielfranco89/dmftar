@@ -19,7 +19,7 @@ except ImportError:
 
 from dmftar.stdio import stdout, debug, warning
 from dmftar.lib import make_cmd_arr, ExecError
-from dmftar.remotevolume import RemoteVolume
+from dmftar.volume import RemoteVolume
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611

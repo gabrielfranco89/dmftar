@@ -12,7 +12,7 @@ from dmftar.stdio import stdout
 
 # only used for typing:
 import dmftar.archive   # pylint: disable=I0011,W0611
-from dmftar.remotevolume import RemoteVolume
+from dmftar.volume import RemoteVolume
 
 
 def download(arch):

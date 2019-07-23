@@ -32,10 +32,9 @@ from dmftar.batch import Batch
 from dmftar.config import Config
 from dmftar.tar_env import TarEnv
 from dmftar.checksum import ChecksumError
-from dmftar.remotevolume import RemoteVolume
 from dmftar.remote import RemoteError
 # used for typing:
-from dmftar.volume import Volume
+from dmftar.volume import Volume, RemoteVolume
 
 import dmftar.stdio
 dmftar.stdio.PROG = 'dmftar-volume-changer'

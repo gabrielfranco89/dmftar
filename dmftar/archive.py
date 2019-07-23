@@ -17,8 +17,7 @@ except ImportError:
     pass
 
 from dmftar.stdio import debug
-from dmftar.volume import Volume
-from dmftar.remotevolume import RemoteVolume
+from dmftar.volume import Volume, RemoteVolume
 from dmftar import lib, remote, filesystem, bytesize
 
 import dmftar.create
