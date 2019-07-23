@@ -24,7 +24,6 @@ from dmftar.lib import make_cmd_arr, ExecError
 from dmftar.tar_env import TarEnv
 from dmftar import lib, remote, filesystem, bytesize
 
-import dmftar.create
 import dmftar.extract
 import dmftar.download
 import dmftar.verify
