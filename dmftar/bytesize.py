@@ -60,10 +60,8 @@ def parse(size):
         str_size = size
         suffix = 'B'
 
-    try:
-        i_size = int(str_size)
-    except ValueError:
-        raise
+    # may raise ValueError
+    i_size = int(str_size)
 
     suffix = suffix.upper()
 

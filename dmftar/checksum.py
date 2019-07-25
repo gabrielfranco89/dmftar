@@ -9,7 +9,7 @@ import os
 import hashlib
 
 try:
-    from typing import Tuple, Optional  # pylint: disable=I0011,W0611
+    from typing import Set, Optional  # pylint: disable=I0011,W0611
 except ImportError:
     pass
 
@@ -18,11 +18,10 @@ from dmftar.stdio import warning, debug
 
 class ChecksumError(Exception):
     '''represents a checksum mismatch'''
-    pass
 
 
 
-class Checksum(object):
+class Checksum:
     '''represents a checksum of a file
     Supports many algorithms, like md5, sha1, sha256
     (all the ones that Python's hashlib supports)
@@ -73,25 +72,10 @@ class Checksum(object):
 
     @staticmethod
     def algorithms():
-        # type: () -> Tuple[str, ...]
-        '''Returns tuple of supported algorithms'''
+        # type: () -> Set[str]
+        '''Returns set of supported algorithms'''
 
-        # Note: this function isn't even used here ...
-        # because hashlib.new(algo) will raise ValueError for unknown algo's
-        # Anyway, this function is used to print usage: list of algorithms
-
-        if hasattr(hashlib, 'algorithms'):
-            # Python >= 2.7
-            return hashlib.algorithms
-
-        # older Python version
-        # try several commonly supported algorithms
-        arr = []
-        for algo in ('md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512'):
-            if hasattr(hashlib, algo):
-                arr.append(algo)
-
-        return tuple(arr)
+        return hashlib.algorithms_guaranteed
 
     def calc(self):
         # type: () -> None

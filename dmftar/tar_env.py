@@ -11,7 +11,7 @@ import errno
 from dmftar.stdio import error, debug
 
 
-class TarEnv(object):
+class TarEnv:
     '''represents TAR_xxx environment variables'''
 
     VARS = ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD')

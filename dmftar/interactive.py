@@ -67,7 +67,6 @@ OPT_LS_DIRECTORY = 8
 
 class DirEntryError(Exception):
     '''error related to DirEntry'''
-    pass
 
 
 
@@ -141,7 +140,7 @@ class DirEntry(IndexEntry):
 
 
 
-class Completer(object):
+class Completer:
     '''GNU readline tab-completion'''
 
     def __init__(self, archive):
@@ -246,7 +245,7 @@ def flush():
     global OUTPUT
 
     for line in OUTPUT:
-        print line
+        print(line)
     OUTPUT = []
 
 
@@ -772,7 +771,7 @@ def cmd_ls(archive, argv):
                 usage_ls()
                 return
 
-            elif opt in ('-1', '--single'):
+            if opt in ('-1', '--single'):
                 options |= OPT_LS_SINGLE
 
             elif opt in ('-a', '--all'):
@@ -945,7 +944,7 @@ def listdir_files_short(files, options):
     out_line = ''
 
     # list vertically sorted columns
-    for row in xrange(num_rows):
+    for row in range(num_rows):
         idx = row
         col = 0
         while col < num_cols:
@@ -974,10 +973,10 @@ def calculate_columns(files):
     max_cols = min(TERM_WIDTH / 3, len(files))
     debug('max_cols == %d' % max_cols)
 
-    line_len = [0 for _ in xrange(max_cols)]
-    col_arr = [[0 for _z in xrange(max_cols)] \
-               for _ in xrange(max_cols)]
-    valid_len = [True for _ in xrange(max_cols)]
+    line_len = [0 for _ in range(max_cols)]
+    col_arr = [[0 for _z in range(max_cols)] \
+               for _ in range(max_cols)]
+    valid_len = [True for _ in range(max_cols)]
 
     fn = 0
     for entry in files:
@@ -987,7 +986,7 @@ def calculate_columns(files):
             # append slash (virtually)
             name_len += 1
 
-        for col in xrange(max_cols):
+        for col in range(max_cols):
             if valid_len[col]:
                 # idx is placement, in which column
                 # the file appears on screen
@@ -1612,13 +1611,13 @@ def shell(archive):
 
             prompt = '\ndmftar %s:%s\n> ' % (archive.name, prompt_path())
             try:
-                line = raw_input(prompt)
+                line = input(prompt)
             except EOFError:
                 # user hit Ctrl-D
                 line = None
 
             if line is None:
-                print
+                print()
                 break
 
             line = line.strip()
@@ -1643,7 +1642,7 @@ def shell(archive):
             args = do_globbing(archive, argv[1:])
             debug('args == %s' % str(args))
 
-            if cmd == 'exit' or cmd == 'quit':
+            if cmd in ('exit', 'quit'):
                 break
 
             elif cmd in ('?', 'help'):

@@ -46,11 +46,10 @@ VERSION = '1.4.2'
 
 class OptionError(Exception):
     '''error related to command-line options'''
-    pass
 
 
 
-class Args(object):
+class Args:
     '''represents program arguments'''
 
     def __init__(self):
@@ -335,13 +334,13 @@ Supported checksum algorithms are:''' %
             # require cmd_rsh and cmd_rcp
             if conf.cmd_rsh is None:
                 raise ValueError('the configured rsh command was not found on PATH')
-            else:
-                remote.init_cmd_rsh(conf.cmd_rsh)
+            #else:
+            remote.init_cmd_rsh(conf.cmd_rsh)
 
             if conf.cmd_rcp is None:
                 raise ValueError('the configured rcp command was not found on PATH')
-            else:
-                remote.init_cmd_rcp(conf.cmd_rcp)
+            #else:
+            remote.init_cmd_rcp(conf.cmd_rcp)
 
             # check that rsh to remote address is working
             remote.test_rsh(self.remote)
@@ -490,7 +489,7 @@ def main():
             arch.delete()
 
     except KeyboardInterrupt:   # user hit Ctrl-C
-        print
+        print()
         sys.exit(127)
     finally:
         # delete temp file (if any)
@@ -510,14 +509,11 @@ if __name__ == '__main__':
     except (RuntimeError, ValueError, ChecksumError, remote.RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
-    except (IOError, OSError) as _err:
+    except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
             error('%s: %s' % (_err.filename, _err.strerror))
         else:
             error(_err.strerror)
-        sys.exit(-1)
-    except EnvironmentError as _err:
-        error(_err.strerror)
         sys.exit(-1)
     except OptionError as _err:
         error(str(_err))
@@ -525,7 +521,7 @@ if __name__ == '__main__':
     except SilentError:
         sys.exit(-1)
     except KeyboardInterrupt:   # user hit Ctrl-C
-        print
+        print()
         sys.exit(127)
 
 # EOB

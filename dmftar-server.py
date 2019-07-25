@@ -54,7 +54,7 @@ CMD_TABLE = {}  # type: Dict[str, ServerCommand]
 CMD_LIST = ()   # type: Tuple[str, ...]
 
 
-class ServerCommand(object):
+class ServerCommand:
     '''defines server command'''
 
     def __init__(self, cmd, func, help_text):
@@ -204,7 +204,7 @@ def server():
         cmd = arr[0]
         if len(arr) > 1:
             # argument (if any) is URI quoted
-            arg = urllib.unquote(arr[1])
+            arg = urllib.parse.unquote(arr[1])
         else:
             arg = ''
 
@@ -236,14 +236,11 @@ def do_command(cmd, arg):
         except (RuntimeError, ValueError, lib.ExecError) as err:
             error(str(err))
             return False
-        except (IOError, OSError) as err:
+        except OSError as err:
             if hasattr(err, 'filename') and err.filename is not None:
                 error('%s: %s' % (err.filename, err.strerror))
             else:
                 error(err.strerror)
-            return False
-        except EnvironmentError as err:
-            error(err.strerror)
             return False
         except lib.SilentError:
             # messages already printed
@@ -313,7 +310,7 @@ def do_list(archive, human_readable=True):
             if human_readable:
                 stdout('%16d  %s' % (statbuf.st_size, fullpath))
             else:
-                sys.stdout.write('%d %s\x00' % (statbuf.st_size, urllib.quote(fullpath)))
+                sys.stdout.write('%d %s\x00' % (statbuf.st_size, urllib.parse.quote(fullpath)))
 
         sub += 1
 
@@ -782,7 +779,7 @@ if __name__ == '__main__':
     except (RuntimeError, ValueError) as _err:
         error(str(_err))
         sys.exit(20)
-    except (IOError, OSError) as _err:
+    except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
             error('%s: %s' % (_err.filename, _err.strerror))
         else:
@@ -791,7 +788,7 @@ if __name__ == '__main__':
     except lib.SilentError:
         sys.exit(22)
     except KeyboardInterrupt:   # user hit Ctrl-C
-        print
+        print()
         sys.exit(127)
 
 #   sys.exit(0)

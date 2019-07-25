@@ -25,7 +25,7 @@ from dmftar import lib
 import dmftar.config        # pylint: disable=I0011,W0611
 
 
-class Batch(object):
+class Batch:
     '''represents a list of files for a volume,
     that are to be read from tape with dmget'''
 

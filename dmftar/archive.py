@@ -30,7 +30,7 @@ from dmftar import lib, remote, filesystem, bytesize
 from dmftar.config import Config    # pylint: disable=unused-import
 
 
-class Archive(object):
+class Archive:
     '''represents an archive'''
 
     # recognize a volume file
@@ -287,7 +287,7 @@ class Archive(object):
             if not os.path.isdir(archive_path):
                 return
 
-            if archive_path == '/' or archive_path == '.':
+            if archive_path in ('/', '.'):
                 error("cowardly refusing to delete '%s'" % self.path)
                 return
 

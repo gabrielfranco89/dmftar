@@ -189,7 +189,7 @@ def compare_directory(idx_set, verbose=False):
         return 0
 
     errs = 0
-    idx_names = set([x.name for x in idx_set])
+    idx_names = {x.name for x in idx_set}
 
     # get (any) first entry
     entry = None

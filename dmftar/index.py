@@ -26,11 +26,11 @@ MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
                  # don't know what type it links to ... force IFREG
                  'h': stat.S_IFREG}
 
-MODE_MAP_OWNER = {'-': 0, 'r': 0400, 'w': 0200, 'x': 0100,
-                  's': 0100 | stat.S_ISUID, 'S': stat.S_ISUID}
+MODE_MAP_OWNER = {'-': 0, 'r': 0o400, 'w': 0o200, 'x': 0o100,
+                  's': 0o100 | stat.S_ISUID, 'S': stat.S_ISUID}
 
-MODE_MAP_GROUP = {'-': 0, 'r': 040, 'w': 020, 'x': 010,
-                  's': 010 | stat.S_ISGID, 'S': stat.S_ISGID}
+MODE_MAP_GROUP = {'-': 0, 'r': 0o40, 'w': 0o20, 'x': 0o10,
+                  's': 0o10 | stat.S_ISGID, 'S': stat.S_ISGID}
 
 MODE_MAP_OTHER = {'-': 0, 'r': 4, 'w': 2, 'x': 1,
                   't': 1 | stat.S_ISVTX, 'T': stat.S_ISVTX}
@@ -39,7 +39,7 @@ MODE_MAP_OTHER = {'-': 0, 'r': 4, 'w': 2, 'x': 1,
 MODE_CACHE = {} # type: Dict[str, int]
 
 
-class IndexEntry(object):
+class IndexEntry:
     '''represents a single index entry'''
 
     def __init__(self):

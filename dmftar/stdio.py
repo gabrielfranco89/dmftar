@@ -24,7 +24,7 @@ def stdout(msg):
     '''print message, if not quiet'''
 
     if not QUIET:
-        print msg
+        print(msg)
 
 
 def stderr(msg):
@@ -64,16 +64,16 @@ def debug(msg):
             sys.stdout.write('%% %s %s(): ' % (PROG, frames[1][3]))
             if DEBUG_COLORS:
                 sys.stdout.write('\x1b[0m')
-            print msg
+            print(msg)
 
             # dump local vars
 #            for local_var in context.f_locals:
 #                if DEBUG_COLORS:
 #                    sys.stdout.write('\x1b[32m')
-#                print '%% %16s = ' % local_var,
+#                print('%% %16s = ' % local_var, end='')
 #                if DEBUG_COLORS:
 #                    sys.stdout.write('\x1b[0m')
-#                print context.f_locals[local_var]
+#                print(context.f_locals[local_var])
         finally:
             # break reference cycles in Python interpreter
             del context

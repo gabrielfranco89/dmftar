@@ -13,7 +13,7 @@ except ImportError:
 from dmftar.ordereddict import OrderedDict
 
 
-class LRUCache(object):
+class LRUCache:
     '''an LRU cache storage container'''
 
     def __init__(self, maxsize=1000):

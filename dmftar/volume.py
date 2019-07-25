@@ -27,7 +27,7 @@ from dmftar import remote
 import dmftar.archive   # pylint: disable=I0011,W0611
 
 
-class Volume(object):
+class Volume:
     '''represents a single volume in an archive'''
 
     def __init__(self, arch):
@@ -57,7 +57,7 @@ class Volume(object):
 
         dstdir = os.path.dirname(str(self))
         try:
-            os.makedirs(dstdir, 0750)
+            os.makedirs(dstdir, 0o750)
         except OSError as err:
             if err.errno == errno.EEXIST:
                 # already exists (which is fine)
@@ -203,14 +203,14 @@ class Volume(object):
         '''delete caches'''
 
         # this is a no-op for local volumes
-        pass
+        #pass
 
     def cleanup_cachedir(self):
         # type: () -> None
         '''delete top-level directory'''
 
         # this is a no-op for local volumes
-        pass
+        #pass
 
     def create_index(self):
         # type: () -> None
@@ -284,19 +284,16 @@ class Volume(object):
         except (IOError, ValueError) as err:
             if missing_is_error:
                 raise err
+            #else
+            # print the error message
+            if isinstance(err, IOError):
+                error('%s: %s' % (err.filename, err.strerror))      # pylint: disable=no-member
             else:
-                # print the error message
-                if isinstance(err, IOError):
-                    if hasattr(err, 'filename') and err.filename is not None:
-                        error('%s: %s' % (err.filename, err.strerror))
-                    else:
-                        error('%s: %s' % (self, err.strerror))
-                else:
-                    error(str(err))
+                error(str(err))
 
-                warning('unable to verify checksum: %s' % self)
-                # ignore error; return here
-                return
+            warning('unable to verify checksum: %s' % self)
+            # ignore error; return here
+            return
 
         chksum2 = Checksum(str(self), chksum1.algorithm)
         chksum2.calc()
@@ -520,7 +517,7 @@ class RemoteVolume(Volume):
 
         dstdir = os.path.dirname(self.cache_filename())
         try:
-            os.makedirs(dstdir, 0750)
+            os.makedirs(dstdir, 0o750)
         except OSError as err:
             if err.errno == errno.EEXIST:
                 # already exists, ignore
@@ -595,7 +592,7 @@ class RemoteVolume(Volume):
         # There is no purpose in issueing a remote dmget just before
         # a remote index command. The server will prefetch any further
         # index files 'locally' on the remote side
-        pass
+        #pass
 
     def prefetch(self):
         # type: () -> None
@@ -644,7 +641,7 @@ class RemoteVolume(Volume):
 
         dstdir = os.path.dirname(self.cache_filename())
         try:
-            os.makedirs(dstdir, 0750)
+            os.makedirs(dstdir, 0o750)
         except OSError as err:
             if err.errno != errno.EEXIST:
                 raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
@@ -711,19 +708,16 @@ class RemoteVolume(Volume):
         except (IOError, ValueError) as err:
             if missing_is_error:
                 raise err
+            #else:
+            # print the error message
+            if isinstance(err, IOError):
+                error('%s: %s' % (err.filename, err.strerror))      # pylint: disable=no-member
             else:
-                # print the error message
-                if isinstance(err, IOError):
-                    if hasattr(err, 'filename') and err.filename is not None:
-                        error('%s: %s' % (err.filename, err.strerror))
-                    else:
-                        error('%s: %s' % (self, err.strerror))
-                else:
-                    error(str(err))
+                error(str(err))
 
-                warning('unable to verify checksum: %s' % self)
-                # ignore error; return here
-                return
+            warning('unable to verify checksum: %s' % self)
+            # ignore error; return here
+            return
 
         chksum2 = Checksum(filename, chksum1.algorithm)
         chksum2.calc()

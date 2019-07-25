@@ -167,19 +167,16 @@ if __name__ == '__main__':
     except (RuntimeError, ValueError, ChecksumError, RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
-    except (IOError, OSError) as _err:
+    except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
             error('%s: %s' % (_err.filename, _err.strerror))
         else:
             error(_err.strerror)
         sys.exit(-1)
-    except EnvironmentError as _err:
-        error(_err.strerror)
-        sys.exit(-1)
     except SilentError:
         sys.exit(-1)
     except KeyboardInterrupt:   # user hit Ctrl-C
-        print
+        print()
         sys.exit(127)
 
     debug('volume-changer: end: success')

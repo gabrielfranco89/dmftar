@@ -32,7 +32,6 @@ CMD_RSH_TEST = 'echo ' + RSH_TEST_MSG
 
 class RemoteError(Exception):
     '''errors related to remote functionality'''
-    pass
 
 
 
@@ -87,7 +86,7 @@ def command(remote_addr, cmd):
     # URI encode the command argument (if any)
     arr = cmd.split(' ', 1)
     if len(arr) > 1:
-        input_str = arr[0] + ' ' + urllib.quote(arr[1])
+        input_str = arr[0] + ' ' + urllib.parse.quote(arr[1])
     else:
         input_str = arr[0]
 

@@ -11,7 +11,7 @@ import errno
 import re
 
 try:
-    from typing import Iterator, Dict, List, Optional   # pylint: disable=I0011,W0611
+    from typing import Iterator, Dict, List, IO, Optional   # pylint: disable=I0011,W0611
 except ImportError:
     pass
 
@@ -23,18 +23,16 @@ class SilentError(Exception):
     '''used when there was an error, but no message needs to be printed
     because messages were already printed
     '''
-    pass
 
 
 
 class ExecError(Exception):
     '''used for: failed to run command:'''
-    pass
 
 
 
 def read_nul_strings(f):
-    # type: (file) -> Iterator[str]
+    # type: (IO) -> Iterator[str]
     '''yields nul terminated strings, read from input file f
     May raise IOError
     '''
@@ -81,7 +79,7 @@ def make_cmd_arr(cmd, symbols):
     return cmd_arr
 
 
-def mkdir_p(dirname, mode=0750):
+def mkdir_p(dirname, mode=0o750):
     # type: (str, int) -> None
     '''make directory, like mkdir -p
     May raise OSError, RuntimeError
