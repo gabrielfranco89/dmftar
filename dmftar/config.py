@@ -587,7 +587,7 @@ class Config(object):
 
         debug('writing temp file %s' % filename)
         with f:
-            f.write('''# generated temp file
+            text = ('''# generated temp file
 verbose = %s
 quiet = %s
 debug = %s
@@ -614,6 +614,8 @@ archive_dir = %s
        self.force_local, self.keep_cache, self.regen_index,
        self.regen_checksum, self.volbatch_start,
        remote_addr, archive_dir))
+            data = text.encode()
+            f.write(data)
 
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename
