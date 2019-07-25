@@ -8,7 +8,7 @@
 import os
 import sys
 import subprocess
-import urllib
+import urllib.parse
 
 try:
     from typing import List, Tuple, Optional    # pylint: disable=I0011,W0611
