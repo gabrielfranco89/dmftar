@@ -362,7 +362,7 @@ class Archive:
             force_local = '--force-local'
 
         # tar expects tape-length in KiB
-        tape_length = self.config.volume_size / 1024
+        tape_length = self.config.volume_size // 1024
         if tape_length <= 0:
             tape_length = 1
 

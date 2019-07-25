@@ -47,7 +47,7 @@ class Volume:
                                 self.archive.name + '.tar')
 
         return os.path.join(str(self.archive),
-                            '%04d' % (self.number / 1000),
+                            '%04d' % (self.number // 1000),
                             self.archive.name + '.tar-%d' % self.number)
 
     def mkdir(self):
@@ -491,7 +491,7 @@ class RemoteVolume(Volume):
             return os.path.join(self.cache_dir, '0000',
                                 self.archive.name + '.tar')
 
-        return os.path.join(self.cache_dir, '%04d' % (self.number / 1000),
+        return os.path.join(self.cache_dir, '%04d' % (self.number // 1000),
                             self.archive.name + '.tar-%d' % self.number)
 
     def cache_filename(self):

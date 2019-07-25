@@ -45,7 +45,7 @@ class Batch:
         # type: () -> str
         '''Returns string object; the filename'''
 
-        return os.path.join(self.path, 'tmp', '%04d' % (self.volnum / 1000),
+        return os.path.join(self.path, 'tmp', '%04d' % (self.volnum // 1000),
                             'batch-%d.tmp' % self.volnum)
 
     def make(self, patterns):

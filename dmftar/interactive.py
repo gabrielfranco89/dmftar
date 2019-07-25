@@ -935,7 +935,7 @@ def listdir_files_short(files, options):
 
     # list with variable width columns
     num_cols, column_widths = calculate_columns(files)
-    num_rows = len(files) / num_cols
+    num_rows = len(files) // num_cols
     if len(files) % num_cols > 0:
         num_rows += 1
 
@@ -970,7 +970,7 @@ def calculate_columns(files):
 
     # Note: this is nearly the same as in dmls.py in cdi-rdmf-utils
 
-    max_cols = min(TERM_WIDTH / 3, len(files))
+    max_cols = min(TERM_WIDTH // 3, len(files))
     debug('max_cols == %d' % max_cols)
 
     line_len = [0 for _ in range(max_cols)]
@@ -990,7 +990,7 @@ def calculate_columns(files):
             if valid_len[col]:
                 # idx is placement, in which column
                 # the file appears on screen
-                idx = fn / ((len(files) + col) / (col + 1))
+                idx = fn // ((len(files) + col) // (col + 1))
 
                 display_len = name_len
                 if idx != col:

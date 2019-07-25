@@ -694,7 +694,7 @@ def volume_bynumber(volume, volnum):
         # it's not a number
         raise ValueError("invalid volume '%s' (no numbered dir found)" % volume)
 
-    arr.append('%04d' % (volnum / 1000))
+    arr.append('%04d' % (volnum // 1000))
 
     # note: volume must end with .tar or .tar-#
     try:
