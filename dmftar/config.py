@@ -652,8 +652,9 @@ archive_dir = %s
                                  bufsize=-1, shell=False,
                                  stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT).stdout
-            with f:             # type: ignore
-                for line in f:  # type: ignore
+            with f:
+                for data in f:
+                    line = data.decode()
                     if 'GNU ' in line:
                         return
         except OSError as err:
