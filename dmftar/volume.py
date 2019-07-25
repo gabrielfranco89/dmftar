@@ -41,6 +41,7 @@ class Volume:
         # type: () -> str
         '''Returns string object: volume filename'''
 
+        assert self.archive.name is not None    # this helps mypy
         if self.number <= 1:
             return os.path.join(str(self.archive), '0000',
                                 self.archive.name + '.tar')
