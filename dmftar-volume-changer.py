@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#! /usr/bin/env python3
 #
 #   dmftar-volume-changer.py    WJ114
 #   Copyright 2014 SURFsara
@@ -21,7 +21,7 @@ import sys
 import errno
 
 try:
-    from typing import Optional # pylint: disable=I0011,W0611
+    from typing import Optional     # pylint: disable=I0011,W0611
 except ImportError:
     pass
 

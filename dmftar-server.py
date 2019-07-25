@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#! /usr/bin/env python3
 #
 #   dmftar-server.py   WJ114
 #   Copyright 2014 SURFsara
@@ -30,7 +30,7 @@ import stat
 import re
 
 try:
-    from typing import Dict, Tuple, Optional, Callable, Any # pylint: disable=I0011,W0611
+    from typing import Dict, Tuple, Callable, Any   # pylint: disable=I0011,W0611
 except ImportError:
     pass
 
@@ -740,10 +740,10 @@ def volume_number(volume):
 def usage():
     '''print usage information'''
 
-    print '''usage: %s [options]
+    print('''usage: %s [options]
   -h, --help           Display this information
       --debug          Show debug messages
-''' % os.path.basename(sys.argv[0])
+''' % os.path.basename(sys.argv[0]))
     sys.exit(1)
 
 
@@ -756,7 +756,7 @@ def get_options():
     try:
         opts, _ = getopt.getopt(sys.argv[1:], 'h', ['help', 'debug'])
     except getopt.GetoptError as reason:
-        print '%s: %s' % (os.path.basename(sys.argv[0]), reason)
+        print('%s: %s' % (os.path.basename(sys.argv[0]), reason))
         sys.exit(1)
 
     for opt, _ in opts:

@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#! /usr/bin/env python3
 #
 #   dmftar_main.py   WJ114
 #   Copyright 2014 SURFsara
@@ -70,8 +70,8 @@ class Args(object):
         # type: () -> None
         '''display short usage information'''
 
-        print ('''usage: %s -c       [options] -f [[USER@]REMOTE:]DEST/ '''
-               '''[FILE|DIR ..]
+        print('''usage: %s -c       [options] -f [[USER@]REMOTE:]DEST/ '''
+              '''[FILE|DIR ..]
 or:    %s -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
 or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
 or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
@@ -81,7 +81,7 @@ or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
         '''display usage information'''
 
         self.short_usage()
-        print ('''  -h, --help               Display this information
+        print('''  -h, --help               Display this information
   -c, --create             Create a new archive
   -t, --list               List archive contents
   -x, --extract            Extract archive
@@ -111,14 +111,13 @@ options:
       --version            Display version number and exit
 
 Supported checksum algorithms are:''' %
-               (bytesize.sprint(conf.volume_size), conf.tar_binary,
-                conf.algorithm, Config.DEFAULT_CONFIG))
+              (bytesize.sprint(conf.volume_size), conf.tar_binary,
+               conf.algorithm, Config.DEFAULT_CONFIG))
 
         # print list of supported checksumming algorithms
-        print ' ',
         for algo in Checksum.algorithms():
-            print algo,
-        print
+            print(' ' + algo, end='')
+        print()
 
     def get_options(self, conf):
         # type: (Config) -> None
@@ -146,7 +145,7 @@ Supported checksum algorithms are:''' %
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
-            print '%s: %s' % (PROG, reason)
+            print('%s: %s' % (PROG, reason))
             sys.exit(1)
 
         cfg_filename = None
@@ -171,8 +170,8 @@ Supported checksum algorithms are:''' %
                 conf.set('debug', True)
 
             elif opt == '--version':
-                print '%s version %s' % (PROG, VERSION)
-                print 'Copyright 2014-2017 SURFsara'
+                print('%s version %s' % (PROG, VERSION))
+                print('Copyright 2014-2017 SURFsara')
                 sys.exit(0)
 
         # load the config file
@@ -392,7 +391,7 @@ Supported checksum algorithms are:''' %
 
         # get remote address from self.archive_dir
         # if force-local, then do not assume that ':' is a remote archive
-        assert self.archive_dir is not None # this helps mypy
+        assert self.archive_dir is not None     # this helps mypy
         if not self.force_local and ':' in self.archive_dir:
             remote_addr, remote_path = self.archive_dir.split(':', 1)
             if not remote_addr:
@@ -424,7 +423,7 @@ Supported checksum algorithms are:''' %
 
         # FIXME this function should be a method of Archive?
 
-        assert self.archive_dir is not None # this helps mypy
+        assert self.archive_dir is not None     # this helps mypy
 
         if self.remote is None:
             if os.path.exists(self.archive_dir):
