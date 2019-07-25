@@ -1,0 +1,5 @@
+[flake8]
+ignore = E303, E115, E266
+max-line-length = 160
+
+
