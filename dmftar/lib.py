@@ -40,7 +40,7 @@ def read_nul_strings(f):
         if not data:
             break
 
-        buf += data
+        buf += data.decode()
         lines = buf.split('\x00')
 
         # take off last part, and keep it around
