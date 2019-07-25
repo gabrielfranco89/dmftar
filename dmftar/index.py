@@ -244,16 +244,6 @@ class IndexEntry:
         return mode
 
 
-def escape(filename):
-    # type: (str) -> str
-    '''escape means using backslash notation to represent weird
-    characters in filenames
-    Returns the escaped filename
-    '''
-
-    return filename.encode('string_escape')
-
-
 def unescape(filename):
     # type: (str) -> str
     '''Filenames in the index are escaped with backslash notation.
@@ -261,7 +251,8 @@ def unescape(filename):
     '''
 
     if '\\' in filename:
-        return filename.decode('string_escape') # type: ignore
+        data = filename.encode()
+        return data.decode('unicode_escape')
 
     return filename
 
