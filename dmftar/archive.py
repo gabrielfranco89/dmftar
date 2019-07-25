@@ -912,7 +912,7 @@ class Archive(object):
         return volume_list
 
     def dmget_volume_batch(self, volume_list, index_only=False):
-        # type: (List['Volume'], Optional[bool]) -> None
+        # type: (List[Volume], Optional[bool]) -> None
         '''issue dmget to bring list of volumes online
         May raise ExecError, IOError
         '''
@@ -947,14 +947,14 @@ class Archive(object):
                 arr.append(str(vol))
         input_str = '\0'.join(arr) + '\0'
 
-        cmd_xargs = self.config.pipe_cmd_dmget_batch.split()
-        debug('running ' + ' '.join(cmd_xargs))
+        cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
+        debug('running ' + ' '.join(cmd_pipe_dmget))
         sys.stdout.flush()
         try:
-            proc = subprocess.Popen(cmd_xargs, bufsize=-1, shell=False,
+            proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
                                     stdin=subprocess.PIPE)
         except OSError as err:
-            raise lib.ExecError('failed to run %s: %s' % (cmd_xargs[0], err.strerror))
+            raise lib.ExecError('failed to run %s: %s' % (cmd_pipe_dmget[0], err.strerror))
 
         # any output from dmget will appear on stdout/stderr
         # because we didn't redirect those
