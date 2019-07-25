@@ -163,7 +163,7 @@ class Batch:
 
             # take tar blocks into account
             if size % 1024 > 0:
-                n = size / 1024
+                n = size // 1024
                 size = (n + 1) * 1024
 
             if len(filename) <= 100:
@@ -222,94 +222,94 @@ class Batch:
 #        debug('dmgetting batch #%d' % volnum)
         self.volnum = volnum
 
-        # local function
-        # the reason for a local function is that it ensures that cleanup()
-        # is always called, whether dmget returns early or not
-        def _do_dmget(self):
-            # type: () -> None
-            '''dmget a batch of files
-            May raise ExecError, IOError
-            '''
-
-            # FIXME make separate functions; prepare_dmget(), exec_dmget()
-
-            if self.config.cmd_dmget is None:
-                # no dmget command on this system
-                return
-
-            arr = self.config.cmd_dmget.split()
-            if not os.access(arr[0], os.X_OK):
-                # dmget: command not found
-                # this is not a hard error; ignore it
-                return
-
-            filename = str(self)
-            if not os.path.isfile(filename):
-                # no such file
-                # this may happen because batch.dmget() is far ahead of tar
-                # it's OK, this is no hard error
-                return
-
-            # batches may be empty if the files are not
-            # on a DMF capable filesystem
-            try:
-                filesize = os.path.getsize(filename)
-                if filesize <= 0:
-                    debug('batch #%d is empty; no files to dmget' %
-                          self.volnum)
-                    return
-            except OSError as err:
-                debug('getsize(%s): %s' % (filename, err.strerror))
-
-            # is this file on a DMF filesystem?
-            if not dmf_capable(filename):
-                # can not use dmget here
-                return
-
-            stdout('dmgetting batch #%d' % self.volnum)
-
-            # open the batch data file
-            try:
-                f = open(filename, 'rb')
-            except IOError as err:
-                raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
-
-            with f:
-                # go run pipe dmget -0
-                # the input to dmget are nul-terminated strings from
-                # the batch data file
-
-                cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
-                debug('running ' + ' '.join(cmd_pipe_dmget))
-                sys.stdout.flush()
-                try:
-                    proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
-                                            stdin=subprocess.PIPE)
-                except OSError as err:
-                    raise lib.ExecError('failed to run %s: %s' % (cmd_pipe_dmget[0], err.strerror))
-
-                while True:
-                    # copy data from batch file to xargs -0
-                    # note that self.filelist is never used
-                    try:
-                        data = f.read(4096)
-                    except IOError as err:
-                        raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
-
-                    if not data:
-                        break
-
-                    s = data.decode()
-                    proc.stdin.write(s)
-
-                proc.stdin.close()
-                proc.wait()
-                # Note: returncode of dmget is ignored
-                # Also, dmget does not have a well-documented return code
-
-        _do_dmget(self)
+        self._do_dmget()
         # afterwards, delete the temp file
         self.cleanup()
+
+    def _do_dmget(self):
+        # type: () -> None
+        '''dmget a batch of files
+        May raise ExecError, IOError
+        '''
+
+        # FIXME make separate functions; prepare_dmget(), exec_dmget()
+
+        if self.config.cmd_dmget is None:
+            # no dmget command on this system
+            return
+
+        if self.config.pipe_cmd_dmget_batch is None:
+            # can not do piped dmget
+            return
+
+        arr = self.config.cmd_dmget.split()
+        if not os.access(arr[0], os.X_OK):
+            # dmget: command not found
+            # this is not a hard error; ignore it
+            return
+
+        filename = str(self)
+        if not os.path.isfile(filename):
+            # no such file
+            # this may happen because batch.dmget() is far ahead of tar
+            # it's OK, this is no hard error
+            return
+
+        # batches may be empty if the files are not
+        # on a DMF capable filesystem
+        try:
+            filesize = os.path.getsize(filename)
+            if filesize <= 0:
+                debug('batch #%d is empty; no files to dmget' % self.volnum)
+                return
+        except OSError as err:
+            debug('getsize(%s): %s' % (filename, err.strerror))
+
+        # is this file on a DMF filesystem?
+        if not dmf_capable(filename):
+            # can not use dmget here
+            return
+
+        stdout('dmgetting batch #%d' % self.volnum)
+
+        # open the batch data file
+        try:
+            f = open(filename, 'rb')
+        except IOError as err:
+            raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
+
+        with f:
+            # go run pipe dmget -0
+            # the input to dmget are nul-terminated strings from
+            # the batch data file
+
+            cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
+            debug('running ' + ' '.join(cmd_pipe_dmget))
+            sys.stdout.flush()
+            try:
+                proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
+                                        stdin=subprocess.PIPE)
+            except OSError as err:
+                raise lib.ExecError('failed to run %s: %s' % (cmd_pipe_dmget[0], err.strerror))
+
+            while True:
+                # copy data from batch file to xargs -0
+                # note that self.filelist is never used
+                try:
+                    data = f.read(4096)
+                except IOError as err:
+                    raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
+
+                if not data:
+                    break
+
+                s = data.decode()
+                proc.stdin.write(s)
+
+            proc.stdin.close()
+            proc.wait()
+            # Note: returncode of dmget is ignored
+            # Also, dmget does not have a well-documented return code
 
     def cleanup(self):
         # type: () -> None
@@ -359,7 +359,7 @@ def tarred_size(filename):
 
     # tar uses blocks
     if size % 1024 > 0:
-        n = size / 1024
+        n = size // 1024
         size = (n + 1) * 1024
 
     if len(filename) <= 100:
