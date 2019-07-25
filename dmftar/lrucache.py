@@ -59,7 +59,7 @@ class LRUCache:
         while len(self.contents) >= self.maxsize:
             # pop the first item (FIFO manner)
             i = self.contents.iterkeys()
-            key = i.next()
+            key = i.__next__()
             _value = self.contents.pop(key)
 
     def __delitem__(self, key):
