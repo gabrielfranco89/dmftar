@@ -164,7 +164,7 @@ class OrderedDict(object):              # pylint: disable=I0011,E0012,R0205
         # type: (str) -> bool
         '''Returns True if key is present in dictionary'''
 
-        return self._dict.has_key(key)
+        return key in self._dict
 
     def items(self):
         # type: () -> List[Tuple[str, Any]]
