@@ -9,7 +9,7 @@ import os
 import hashlib
 
 try:
-    from typing import Set, Optional  # pylint: disable=I0011,W0611
+    from typing import AbstractSet, Optional  # pylint: disable=I0011,W0611
 except ImportError:
     pass
 
@@ -72,7 +72,7 @@ class Checksum:
 
     @staticmethod
     def algorithms():
-        # type: () -> Set[str]
+        # type: () -> AbstractSet[str]
         '''Returns set of supported algorithms'''
 
         return hashlib.algorithms_guaranteed
@@ -92,7 +92,7 @@ class Checksum:
         except ValueError:
             raise ValueError('unsupported checksum algorithm: %s' % self.algorithm)
 
-        self.sum = None # type: Optional[str]
+        self.sum = None
 
         # open file
         f = open(self.filename, 'rb')
@@ -118,7 +118,7 @@ class Checksum:
         checksum_file = self.filename + '.chksum'
         debug('loading checksum from %s' % checksum_file)
 
-        f = open(checksum_file, 'rb')
+        f = open(checksum_file)
         with f:
             line = f.readline()
             if not line:
@@ -165,7 +165,7 @@ class Checksum:
         if self.sum is None:
             raise ValueError('checksum is None, not saving it')
 
-        f = open(checksum_file, 'w+b')
+        f = open(checksum_file)
         with f:
             f.write('%s\n' % self)
 

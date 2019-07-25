@@ -165,7 +165,8 @@ def cat_file(filename):
             if not data:
                 break
 
-            sys.stdout.write(data)
+            s = data.decode()
+            sys.stdout.write(s)
 
     sys.stdout.flush()
 

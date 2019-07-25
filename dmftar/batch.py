@@ -203,7 +203,9 @@ class Batch:
                         continue
 
                     # write nul-terminated filenames to file
-                    f.write(line + '\x00')
+                    line += '\x00'
+                    data = line.encode()
+                    f.write(data)
 
         except IOError as err:
             raise IOError('write failed: %s' % err.strerror, filename)
@@ -297,9 +299,10 @@ class Batch:
                     if not data:
                         break
 
-                    proc.stdin.write(data)  # type: ignore
+                    s = data.decode()
+                    proc.stdin.write(s)
 
-                proc.stdin.close()          # type: ignore
+                proc.stdin.close()
                 proc.wait()
                 # Note: returncode of dmget is ignored
                 # Also, dmget does not have a well-documented return code
