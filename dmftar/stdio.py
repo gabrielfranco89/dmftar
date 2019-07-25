@@ -57,7 +57,7 @@ def debug(msg):
 
     if DEBUG:
         frames = inspect.stack()
-        context = frames[1][0]
+#        context = frames[1][0]
         try:
             if DEBUG_COLORS:
                 sys.stdout.write('\x1b[32m')
@@ -76,7 +76,7 @@ def debug(msg):
 #                print(context.f_locals[local_var])
         finally:
             # break reference cycles in Python interpreter
-            del context
+#            del context
             del frames
 
 

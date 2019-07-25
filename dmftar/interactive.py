@@ -21,10 +21,7 @@ import subprocess
 import errno
 import time
 
-try:
-    from typing import List, Dict, Tuple, Iterator, Callable, Optional # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import List, Dict, Tuple, Iterator, Callable, Optional
 
 from dmftar.stdio import error, debug
 from dmftar.lib import ExecError, SilentError
@@ -264,8 +261,8 @@ def open_archive(archive):
     # make list of volumes to get index for
     # (we ignore the type; a volume batch may be List[RemoteVolume] too)
     idx_volbatch = [archive.volume_bynumber(x)
-                    for x in range(1, archive.num_volumes + 1)] # type: ignore
-    archive.dmget_volume_batch(idx_volbatch, index_only=True)   # type: ignore
+                    for x in range(1, archive.num_volumes + 1)]     # type: ignore
+    archive.dmget_volume_batch(idx_volbatch, index_only=True)       # type: ignore
 
     # the root dir must be present in the first volume
     vol = archive.volume_bynumber(1)
@@ -336,7 +333,7 @@ def make_dotdot(entry):
     Returns new DirEntry object
     '''
 
-    debug('dotdot directory points at: %s' % entry.parent.fullpath) # type: ignore # mypy gets lost
+    debug('dotdot directory points at: %s' % entry.parent.fullpath)     # type: ignore # mypy gets lost
     parent = entry.parent.copy()    # type: ignore # mypy gets lost
     parent.name = '..'
     return parent
@@ -352,7 +349,7 @@ def listdir_archive(archive, entry):
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
 
-    dirlist = [make_dot(entry), make_dotdot(entry),]
+    dirlist = [make_dot(entry), make_dotdot(entry), ]
 
     if entry.dirlist is not None:
         # we already have the list of names
@@ -485,13 +482,13 @@ def find_dentry(archive, parent, name):
     assert name[0] != '/'
     search_fname = os.path.join(parent.fullpath, name)
 
-    if search_fname in DCACHE:      # type: ignore # mypy is confused
+    if search_fname in DCACHE:          # type: ignore # mypy is confused
         debug('cache hit: %s' % search_fname)
-        return DCACHE[search_fname] # type: ignore # DirEntry
+        return DCACHE[search_fname]     # type: ignore # DirEntry
 
-    if search_fname in FCACHE:      # type: ignore # mypy is confused
+    if search_fname in FCACHE:          # type: ignore # mypy is confused
         debug('cache hit: %s' % search_fname)
-        return FCACHE[search_fname] # type: ignore # DirEntry
+        return FCACHE[search_fname]     # type: ignore # DirEntry
 
     if parent.dirlist is not None and name not in parent.dirlist:
         # quick exit: no such file or directory
@@ -784,7 +781,7 @@ def cmd_ls(archive, argv):
                 options |= OPT_LS_DIRECTORY
 
     if not args:
-        args = ['.',]
+        args = ['.', ]
 
     # the following code is adapted from cdi-dmf-utils/dmls.py
     # which is an excellent 'ls' implementation in Python
@@ -974,7 +971,7 @@ def calculate_columns(files):
     debug('max_cols == %d' % max_cols)
 
     line_len = [0 for _ in range(max_cols)]
-    col_arr = [[0 for _z in range(max_cols)] \
+    col_arr = [[0 for _z in range(max_cols)]
                for _ in range(max_cols)]
     valid_len = [True for _ in range(max_cols)]
 
@@ -1465,7 +1462,7 @@ def _iglob(archive, pathname):
     else:
         # Redefinition of dirs type from generator to list
         # which is entirely OK in this context
-        dirs = [dirname,]       # type: ignore  # type: List[str]
+        dirs = [dirname, ]      # type: ignore  # type: List[str]
 
     glob_in_dir_func = None     # type: Optional[Callable[[dmftar.archive.Archive, str, str], List[str]]]
     if is_pattern(filename):
@@ -1500,10 +1497,10 @@ def _glob0(archive, dirname, filename):
 
     if not filename:
         if glob_path_isdir(archive, dirname):
-            return ['',]
+            return ['', ]
     else:
         if glob_path_exists(archive, os.path.join(dirname, filename)):
-            return [filename,]
+            return [filename, ]
     return []
 
 
@@ -1656,7 +1653,7 @@ def shell(archive):
                 cmd_cd(archive, args)
 
             elif cmd == '..':
-                cmd_cd(archive, ['..',])
+                cmd_cd(archive, ['..', ])
 
             elif cmd == 'pwd':
                 cmd_pwd()

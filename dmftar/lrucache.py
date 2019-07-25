@@ -5,10 +5,7 @@
 
 '''implements an LRU caching class'''
 
-try:
-    from typing import Any  # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Any
 
 from dmftar.ordereddict import OrderedDict
 
@@ -60,7 +57,7 @@ class LRUCache:
             # pop the first item (FIFO manner)
             i = self.contents.iterkeys()
             key = i.__next__()
-            _value = self.contents.pop(key)
+            _ = self.contents.pop(key)
 
     def __delitem__(self, key):
         # type: (str) -> None

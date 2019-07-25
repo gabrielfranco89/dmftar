@@ -29,10 +29,7 @@ import signal
 import stat
 import re
 
-try:
-    from typing import Dict, Tuple, Callable, Any   # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Dict, Tuple, Callable, Any
 
 from dmftar import stdio, lib
 from dmftar.stdio import stdout, error, debug

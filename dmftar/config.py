@@ -12,10 +12,7 @@ import errno
 import tempfile
 import hashlib
 
-try:
-    from typing import Tuple, Union, Optional   # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Union, Optional
 
 from dmftar import bytesize, lib, remote, stdio
 from dmftar.stdio import error, debug
@@ -124,8 +121,7 @@ class Config(object):
 
         try:
             # may be missing if we don't have dmget
-            self.pipe_cmd_dmget_batch = lib.expand_cmd( \
-                Config.DEFAULT_PIPE_CMD_DMGET_BATCH)    # type: Optional[str]
+            self.pipe_cmd_dmget_batch = lib.expand_cmd(Config.DEFAULT_PIPE_CMD_DMGET_BATCH)     # type: Optional[str]
         except ValueError as err:
             # only fatal if we do have dmget
             if self.cmd_dmget is not None:
@@ -142,14 +138,14 @@ class Config(object):
         # main program to the volume-changer
         self.force_local = False
         self.keep_cache = False
-        self.from_file = None   # type: Optional[str]
+        self.from_file = None       # type: Optional[str]
         self.opt_null = False
         self.regen_index = False
         self.regen_checksum = False
         self.volbatch_start = 1
-        self.remote = None      # type: Optional[str]
-        self.archive_dir = None # type: Optional[str]
-        self.tmpfile = None     # type: Optional[str]
+        self.remote = None          # type: Optional[str]
+        self.archive_dir = None     # type: Optional[str]
+        self.tmpfile = None         # type: Optional[str]
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
             Config.find_config()
@@ -611,7 +607,7 @@ regen_checksum = %s
 volbatch_start = %d
 remote = %s
 archive_dir = %s
-''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
+''' % (self.verbose, self.quiet, self.debug, self.tar_binary,   # noqa: E122
        self.tar_options, self.volume_size, self.volbatch_size,
        self.volume_changer, self.checksumming, self.algorithm,
        self.cmd_rsh, self.cmd_rcp,

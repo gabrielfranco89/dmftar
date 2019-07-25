@@ -10,10 +10,7 @@ import sys
 import errno
 import re
 
-try:
-    from typing import Iterator, Dict, List, IO, Optional   # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Iterator, Dict, List, IO
 
 # matches "${cmd}" syntax
 REGEX_EXPAND_CMD = re.compile(r'\$\{([a-zA-Z0-9_+-]+)\}')

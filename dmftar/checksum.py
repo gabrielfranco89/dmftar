@@ -8,10 +8,7 @@
 import os
 import hashlib
 
-try:
-    from typing import AbstractSet, Optional  # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import AbstractSet, Optional
 
 from dmftar.stdio import warning, debug
 
@@ -37,7 +34,7 @@ class Checksum:
         # Note that algorithm can be None
         self.algorithm = algorithm
         # 'sum' is the hex digest string
-        self.sum = None # type: Optional[str]
+        self.sum = None     # type: Optional[str]
 
     def __str__(self):
         # type: () -> str

@@ -12,10 +12,7 @@ import subprocess
 import shutil
 import errno
 
-try:
-    from typing import Optional # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Optional
 
 from dmftar.stdio import stdout, warning, error, debug
 from dmftar.lib import ExecError

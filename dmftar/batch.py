@@ -12,10 +12,7 @@ import sys
 import subprocess
 import errno
 
-try:
-    from typing import List # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import List
 
 from dmftar.stdio import stdout, error, debug
 from dmftar.filesystem import dmf_capable
@@ -121,7 +118,7 @@ class Batch:
             raise OSError(errno.ENOENT, 'No such file or directory', filename)
 
         if os.path.isdir(filename):
-            if not os.access(filename, os.R_OK|os.X_OK):
+            if not os.access(filename, os.R_OK | os.X_OK):
                 raise OSError(errno.EACCES, 'Permission denied', filename)
 
         elif os.path.islink(filename):

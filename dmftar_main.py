@@ -23,10 +23,7 @@ import os
 import sys
 import getopt
 
-try:
-    from typing import List, Optional   # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import List, Optional
 
 from dmftar import bytesize, remote, verify_content, interactive
 from dmftar.stdio import warning, error, debug

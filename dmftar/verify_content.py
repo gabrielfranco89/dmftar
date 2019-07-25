@@ -12,10 +12,7 @@ import datetime
 import pwd
 import grp
 
-try:
-    from typing import Dict, Set    # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Dict, Set
 
 from dmftar.stdio import error, warning, stdout, debug
 from dmftar.index import IndexEntry
@@ -86,7 +83,7 @@ def verify_content(arch):
     errs = 0
 
     curr_set = set([])  # type: Set[IndexEntry]
-    dirstack = [curr_set,]
+    dirstack = [curr_set, ]
     dirlevel = 1
     first_volume = True
 

@@ -10,10 +10,7 @@ import sys
 import subprocess
 import urllib.parse
 
-try:
-    from typing import List, Tuple, Optional    # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import List, Optional
 
 from dmftar import stdio
 from dmftar.stdio import debug

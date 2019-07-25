@@ -5,10 +5,7 @@
 
 '''implements OrderedDict, which is an order-preserving dictionary'''
 
-try:
-    from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Type, Union    # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Type, Union
 
 
 class OrderedDict(object):              # pylint: disable=I0011,E0012,R0205

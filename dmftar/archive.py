@@ -12,10 +12,7 @@ import shutil
 import errno
 import re
 
-try:
-    from typing import List, Union, Optional    # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import List, Union, Optional
 
 from dmftar.stdio import debug, stdout, error, warning
 from dmftar.batch import Batch
@@ -373,8 +370,7 @@ class Archive:
                                 '$TAPELEN': '%d' % tape_length,
                                 '$VOLUME_CHANGER': self.config.volume_changer,
                                 '$FORCE_LOCAL': force_local,
-                                '$TAR_OPTIONS': self.config.tar_options
-                               })
+                                '$TAR_OPTIONS': self.config.tar_options})
         # append files/directories to tar command
         cmd_arr.extend(patterns)
         debug('running ' + ' '.join(cmd_arr))
@@ -422,7 +418,7 @@ class Archive:
         debug('running final volume-changer')
         sys.stdout.flush()
         try:
-            ret = subprocess.call([self.config.volume_changer,], shell=False)
+            ret = subprocess.call([self.config.volume_changer, ], shell=False)
         except OSError as err:
             raise ExecError('failed to run %s: %s' % (self.config.volume_changer, err.strerror))
 
