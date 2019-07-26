@@ -41,7 +41,7 @@ dmftar.stdio.PROG = 'dmftar'
 # set program name
 PROG = dmftar.stdio.PROG
 
-VERSION = '1.4.2'
+VERSION = '2.0'
 
 
 class OptionError(Exception):
