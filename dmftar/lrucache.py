@@ -7,7 +7,7 @@
 
 from typing import Any
 
-from dmftar.ordereddict import OrderedDict
+from collections import OrderedDict
 
 
 class LRUCache:
@@ -18,7 +18,7 @@ class LRUCache:
         '''initialize instance'''
 
         self.maxsize = maxsize
-        self.contents = OrderedDict()
+        self.contents = OrderedDict()   # type: OrderedDict[Any, Any]
 
     def __str__(self):
         # type: () -> str
@@ -55,9 +55,7 @@ class LRUCache:
 
         while len(self.contents) >= self.maxsize:
             # pop the first item (FIFO manner)
-            i = self.contents.iterkeys()
-            key = i.__next__()
-            _ = self.contents.pop(key)
+            _ = self.contents.popitem(last=False)
 
     def __delitem__(self, key):
         # type: (str) -> None
