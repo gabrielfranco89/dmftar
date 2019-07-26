@@ -8,8 +8,6 @@
 import os
 import sys
 import inspect
-import tty
-import termios
 
 # set program name
 PROG = os.path.splitext(os.path.basename(sys.argv[0]))[0]
