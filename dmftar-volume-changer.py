@@ -69,7 +69,7 @@ def tell_tar(tar_fd, vol):
         raise RuntimeError('failed to open TAR_FD %d: %s' % (tar_fd, err.strerror))
 
     with f:
-        f.write(tarfile)
+        f.write(tarfile.encode())
 
 
 # main program
