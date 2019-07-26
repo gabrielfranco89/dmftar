@@ -49,8 +49,7 @@ class OptionError(Exception):
 class Args:
     '''represents program arguments'''
 
-    def __init__(self):
-        # type: () -> None
+    def __init__(self) -> None:
         '''initialise instance'''
 
         self.tar_subcommand = None  # type: Optional[str]
@@ -62,8 +61,7 @@ class Args:
         self.regen_index = False
         self.regen_checksum = False
 
-    def short_usage(self):
-        # type: () -> None
+    def short_usage(self) -> None:
         '''display short usage information'''
 
         print('''usage: %s -c       [options] -f [[USER@]REMOTE:]DEST/ '''
@@ -72,8 +70,7 @@ or:    %s -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
 or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
 or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
 
-    def usage(self, conf):
-        # type: (Config) -> None
+    def usage(self, conf: Config) -> None:
         '''display usage information'''
 
         self.short_usage()
@@ -115,8 +112,7 @@ Supported checksum algorithms are:''' %
             print(' ' + algo, end='')
         print()
 
-    def get_options(self, conf):
-        # type: (Config) -> None
+    def get_options(self, conf: Config) -> None:
         '''parse command-line arguments
 
         May raise OptionError
@@ -352,8 +348,7 @@ Supported checksum algorithms are:''' %
             # do not overwrite existing archives
             self.check_archive_already_exists()
 
-    def check_args(self, args):
-        # type: (List[str]) -> None
+    def check_args(self, args: List[str]) -> None:
         '''check command-line arguments
         May raise ValueError
         '''
@@ -408,8 +403,7 @@ Supported checksum algorithms are:''' %
         if self.archive_dir[0] == '-':
             raise ValueError("path can not start with a hyphen '-' character")
 
-    def check_archive_already_exists(self):
-        # type: () -> None
+    def check_archive_already_exists(self) -> None:
         '''check whether archive dir already exists
         We want it to not exist, because we don't want to overwrite
         existing archives on create
@@ -443,8 +437,7 @@ Supported checksum algorithms are:''' %
 
 
 
-def main():
-    # type: () -> None
+def main() -> None:
     '''main program'''
 
     conf = Config()

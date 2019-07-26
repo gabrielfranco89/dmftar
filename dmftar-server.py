@@ -54,30 +54,26 @@ CMD_LIST = ()   # type: Tuple[str, ...]
 class ServerCommand:
     '''defines server command'''
 
-    def __init__(self, cmd, func, help_text):
-        # type: (str, Callable[[Any], bool], str) -> None
+    def __init__(self, cmd: str, func: Callable[[Any], bool], help_text: str) -> None:
         '''initialize instance'''
 
         self.cmd = cmd      # .cmd is unused, actually
         self.func = func
         self.help_text = help_text
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         '''return string object'''
 
         return self.help_text
 
-    def invoke(self, *args):
-        # type: (*str) -> None
+    def invoke(self, *args: str) -> None:
         '''execute command handler'''
 
         self.func(*args)
 
 
 
-def init_cmd_table():
-    # type: () -> None
+def init_cmd_table() -> None:
     '''initialize CMD_TABLE'''
 
     global CMD_TABLE, CMD_LIST
@@ -149,15 +145,13 @@ def init_cmd_table():
     assert len(CMD_TABLE) == len(CMD_LIST)
 
 
-def _sigalarm_handler(_signum, _frame):
-    # type: (int, Any) -> None
+def _sigalarm_handler(_signum: int, _frame: Any) -> None:
     '''raises OSError on timeout'''
 
     raise OSError(errno.EINTR, 'timed out')
 
 
-def server():
-    # type: () -> None
+def server() -> None:
     '''read command and execute it
     May raise OSError, ValueError
     '''
@@ -215,8 +209,7 @@ def server():
         raise lib.SilentError
 
 
-def do_command(cmd, arg):
-    # type: (str, str) -> bool
+def do_command(cmd: str, arg: str) -> bool:
     '''perform server command
     Any (common) exceptions are caught and error message is displayed
     Returns True if there was no error
@@ -491,8 +484,7 @@ def cmd_dmput(volume):
     vol.dmput()
 
 
-def do_dmget_idx(volume):
-    # type: (str) -> None
+def do_dmget_idx(volume: str) -> None:
     '''run dmget index for a given volume filename
     This is used by the 'index' command to prefetch next index file
     '''
@@ -599,8 +591,7 @@ def cmd_delete_archive(archive):
     arch.delete_local()
 
 
-def check_path(path):
-    # type: (str) -> None
+def check_path(path: str) -> None:
     '''check path for illegal constructs
     May raise ValueError
     '''
@@ -619,8 +610,7 @@ def check_path(path):
         raise ValueError("invalid character '~' in path")
 
 
-def archive_path_for_volume(volume):
-    # type: (str) -> str
+def archive_path_for_volume(volume: str) -> str:
     '''Returns archive path for a full volume filename
     May raise ValueError
     '''
@@ -645,8 +635,7 @@ def archive_path_for_volume(volume):
     return path
 
 
-def archive_path_for_volume_dir(volume_dir):
-    # type: (str) -> str
+def archive_path_for_volume_dir(volume_dir: str) -> str:
     '''Returns archive path for a volume directory
     May raise ValueError
     '''
@@ -669,8 +658,7 @@ def archive_path_for_volume_dir(volume_dir):
     return path
 
 
-def volume_bynumber(volume, volnum):
-    # type: (str, int) -> str
+def volume_bynumber(volume: str, volnum: int) -> str:
     '''Return volume name with seq number #volnum
     Note that the file may not actually exist
     May raise ValueError
@@ -707,8 +695,7 @@ def volume_bynumber(volume, volnum):
     return os.sep.join(arr)
 
 
-def volume_number(volume):
-    # type: (str) -> int
+def volume_number(volume: str) -> int:
     '''Return seq number of volume
     May raise ValueError
     '''

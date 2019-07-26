@@ -37,8 +37,7 @@ import dmftar.stdio
 dmftar.stdio.PROG = 'dmftar-volume-changer'
 
 
-def tell_tar(tar_fd, vol):
-    # type: (int, Optional[Volume]) -> None
+def tell_tar(tar_fd: int, vol: Optional[Volume]) -> None:
     '''tell tar name of next volume
     May raise RuntimeError, OSError
     '''
@@ -74,8 +73,7 @@ def tell_tar(tar_fd, vol):
 
 # main program
 # Note: putting it in a separate function scopes the local vars
-def change_volume():
-    # type: () -> None
+def change_volume() -> None:
     '''main program for volume-changer
     Tell tar the name of the next volume
     '''
