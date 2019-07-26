@@ -18,7 +18,7 @@ from dmftar.stdio import error, warning, stdout, debug
 from dmftar.index import IndexEntry
 
 # only used for typing:
-from dmftar.archive import Archive  # pylint: disable=I0011,W0611
+import dmftar.archive
 
 # caches for uid/gid -> owner/group
 UID_CACHE = {}  # type: Dict[int, str]
@@ -62,7 +62,7 @@ def is_gnu_fileparts(filename: str) -> bool:
     return True
 
 
-def verify_content(arch: Archive) -> bool:
+def verify_content(arch: dmftar.archive.Archive) -> bool:
     '''Returns True when the archive content matches
     the filesystem directory content
 

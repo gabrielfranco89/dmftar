@@ -21,13 +21,13 @@ from dmftar.filesystem import dmf_capable
 from dmftar import remote
 
 # only used for typing:
-from dmftar.archive import Archive  # pylint: disable=I0011,W0611
+import dmftar.archive
 
 
 class Volume:
     '''represents a single volume in an archive'''
 
-    def __init__(self, arch: Archive) -> None:
+    def __init__(self, arch: dmftar.archive.Archive) -> None:
         '''initialise instance'''
 
         self.archive = arch
@@ -432,7 +432,7 @@ class RemoteVolume(Volume):
     so that it copies volume files from and to the remote server
     '''
 
-    def __init__(self, arch: Archive) -> None:
+    def __init__(self, arch: dmftar.archive.Archive) -> None:
         '''initialise instance'''
 
         super(RemoteVolume, self).__init__(arch)
