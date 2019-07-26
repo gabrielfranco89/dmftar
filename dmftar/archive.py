@@ -954,7 +954,7 @@ class Archive:
 
         # any output from dmget will appear on stdout/stderr
         # because we didn't redirect those
-        proc.communicate(input_str)
+        proc.communicate(input_str.encode())
         proc.wait()
 
 # EOB

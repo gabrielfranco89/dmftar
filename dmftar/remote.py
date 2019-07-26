@@ -88,8 +88,8 @@ def command(remote_addr, cmd):
         input_str = arr[0]
 
     debug('URI encoded remote cmd = ' + input_str)
-    output, _ = proc.communicate(input_str)
-
+    output_data, _ = proc.communicate(input_str.encode())
+    output = output_data.decode()
     # server greeted us with a line; strip it
     arr = output.split('\n')
 
@@ -140,7 +140,9 @@ def test_rsh(remote_addr):
     except OSError as err:
         raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
-    output, errput = proc.communicate()
+    output_data, errput_data = proc.communicate()
+    output = output_data.decode()
+    errput = errput_data.decode()
 
     output = output.rstrip()
     errput = errput.rstrip()
