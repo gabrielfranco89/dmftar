@@ -1257,7 +1257,8 @@ def cmd_extract(arch, argv):
                     fullpath = unescape(fullpath)
 
                 debug('extract fullpath [%s]' % fullpath)
-                f.write(fullpath + '\0')
+                data = (fullpath + '\0').encode()
+                f.write(data)
         f.flush()
 
         # execute dmftar itself to extract the filelist
