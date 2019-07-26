@@ -18,7 +18,7 @@ from dmftar import bytesize, lib, remote, stdio
 from dmftar.stdio import error, debug
 
 
-class Config(object):
+class Config:
     '''represents config parameters and options'''
 
     DEFAULT_CONFIG = '$PREFIX/etc/dmftar.conf'
@@ -125,8 +125,8 @@ class Config(object):
             if self.cmd_dmget is not None:
                 # re-raise ValueError
                 raise err
-            else:
-                self.pipe_cmd_dmget_batch = None
+            #else:
+            self.pipe_cmd_dmget_batch = None
 
         # well ... these are not a truly config variables;
         # just command-line options and temp vars passed via Config object
