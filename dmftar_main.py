@@ -19,8 +19,11 @@
 It uses GNU tar and its multiple-volumes feature
 '''
 
-import os
 import sys
+if sys.version_info < (3, 6):
+    raise SystemExit('Sorry, dmftar needs Python 3.6 or higher')
+
+import os
 import getopt
 
 from typing import List, Optional

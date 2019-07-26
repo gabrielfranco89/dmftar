@@ -16,8 +16,11 @@
 
 '''volume changer script for 'dmftar' and 'tar --multi-volume' '''
 
-import os
 import sys
+if sys.version_info < (3, 6):
+    raise SystemExit('Sorry, dmftar-volume-changer needs Python 3.6 or higher')
+
+import os
 import errno
 
 from typing import Optional

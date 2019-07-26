@@ -20,8 +20,11 @@
 Command arguments are URI encoded
 '''
 
-import os
 import sys
+if sys.version_info < (3, 6):
+    raise SystemExit('Sorry, dmftar-server needs Python 3.6 or higher')
+
+import os
 import getopt
 import urllib
 import errno
