@@ -259,7 +259,7 @@ class Archive:
     def create(self, patterns):
         # type: (List[str]) -> None
         '''create the archive
-        May raise ExecError, IOError
+        May raise ExecError, OSError
         '''
 
         self.tar_subcommand = '-c'
@@ -269,7 +269,7 @@ class Archive:
     def _do_create(self, patterns):
         # type: (List[str]) -> None
         '''create an archive from files or directory
-        May raise ExecError, IOError
+        May raise ExecError, OSError
         '''
 
         # first, define a local cleanup function
@@ -323,7 +323,7 @@ class Archive:
         batch = Batch(batch_dir, self.config)
         try:
             batch.make(patterns)
-        except (ExecError, IOError) as err:
+        except (ExecError, OSError) as err:
             _cleanup_broken_archive(archive_dir)
             raise err
 
@@ -443,7 +443,7 @@ class Archive:
     def do_list(self):
         # type: () -> None
         '''list archive contents
-        May raise IOError, RemoteError
+        May raise OSError, RemoteError
         '''
 
         self.tar_subcommand = '-t'
@@ -454,7 +454,7 @@ class Archive:
         # type: () -> None
         '''display archive contents
         This displays all index files
-        May raise IOError, RemoteError
+        May raise OSError, RemoteError
         '''
 
         # first find out how many volumes or index files there are
@@ -589,7 +589,7 @@ class Archive:
     def download(self):
         # type: () -> None
         '''download the archive
-        May raise ValueError, IOError, ChecksumError, OSError
+        May raise ValueError, ChecksumError, OSError
         '''
 
         self.tar_subcommand = '--download'
@@ -599,7 +599,7 @@ class Archive:
     def _do_download(self):
         # type: () -> None
         '''download archive to local disk
-        May raise ValueError, IOError, ChecksumError, OSError
+        May raise ValueError, ChecksumError, OSError
         '''
 
         if self.remote is None:
@@ -629,7 +629,7 @@ class Archive:
         # type: () -> bool
         '''verify all volume checksums
         Returns True if checksums check out
-        May raise OSError, IOError, ValueError, RuntimeError, RemoteError
+        May raise OSError, ValueError, RuntimeError, RemoteError
         '''
 
         self.tar_subcommand = '--verify'
@@ -643,7 +643,7 @@ class Archive:
         # type: () -> bool
         '''verify checksum of all volumes in archive
         Returns True if checksums are OK
-        May raise OSError, IOError, ValueError, RuntimeError, RemoteError
+        May raise OSError, ValueError, RuntimeError, RemoteError
         '''
 
         # first find out how many volumes there are
@@ -677,7 +677,7 @@ class Archive:
     def regenerate(self):
         # type: () -> None
         '''re-create index and/or checksum files
-        May raise OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError
+        May raise OSError, ValueError, RuntimeError, ChecksumError, RemoteError
         '''
 
         self.tar_subcommand = '--regen'
@@ -687,7 +687,7 @@ class Archive:
     def _do_regenerate(self):
         # type: () -> None
         '''recreate index + checksum files
-        May raise OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError
+        May raise OSError, ValueError, RuntimeError, ChecksumError, RemoteError
         '''
 
         # FIXME implement server-side regenerate
@@ -723,7 +723,7 @@ class Archive:
                 if self.config.regen_checksum:
                     vol.recreate_chksum()
 
-            except (OSError, IOError, ValueError, RuntimeError, ChecksumError, RemoteError) as err:
+            except (OSError, ValueError, RuntimeError, ChecksumError, RemoteError) as err:
                 vol.lock_directory()
                 vol.cleanup_cache()
                 raise err
@@ -910,7 +910,7 @@ class Archive:
     def dmget_volume_batch(self, volume_list, index_only=False):
         # type: (List[Volume], Optional[bool]) -> None
         '''issue dmget to bring list of volumes online
-        May raise ExecError, IOError
+        May raise ExecError, OSError
         '''
 
         # Note: we only do dmget here

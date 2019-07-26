@@ -49,7 +49,7 @@ class Batch:
         # type: (List[str]) -> None
         '''make set of 'batch' files
         These are file lists, needed for dmget to get to work
-        May raise ExecError, IOError
+        May raise ExecError, OSError
         '''
 
         stdout('analyzing fileset')
@@ -133,7 +133,7 @@ class Batch:
     def add(self, filename):
         # type: (str) -> None
         '''add filename to filelist, splitting the volume as appropriate
-        May raise ValueError, OSError, IOError, RuntimeError
+        May raise ValueError, OSError, RuntimeError
         '''
 
         if self.config.volume_size < 0:
@@ -180,7 +180,7 @@ class Batch:
     def sync(self):
         # type: () -> None
         '''write filelist to (temp) file
-        May raise OSError, IOError, RuntimeError
+        May raise OSError, RuntimeError
         '''
 
         debug('creating batch #%d' % self.volnum)
@@ -204,8 +204,8 @@ class Batch:
                     data = line.encode()
                     f.write(data)
 
-        except IOError as err:
-            raise IOError('write failed: %s' % err.strerror, filename)
+        except OSError as err:
+            raise OSError('write failed: %s' % err.strerror, filename)
 
         # no need to keep this in memory
         self.filelist = []
@@ -213,7 +213,7 @@ class Batch:
     def dmget(self, volnum):
         # type: (int) -> None
         '''invoke dmget for volume number to get a batch of files online
-        May raise ExecError, IOError
+        May raise ExecError, OSError
         '''
 
 #        debug('dmgetting batch #%d' % volnum)
@@ -226,7 +226,7 @@ class Batch:
     def _do_dmget(self):
         # type: () -> None
         '''dmget a batch of files
-        May raise ExecError, IOError
+        May raise ExecError, OSError
         '''
 
         # FIXME make separate functions; prepare_dmget(), exec_dmget()
@@ -272,8 +272,8 @@ class Batch:
         # open the batch data file
         try:
             f = open(filename, 'rb')
-        except IOError as err:
-            raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
+        except OSError as err:
+            raise OSError(err.errno, 'read failed: %s' % err.strerror, filename)
 
         with f:
             # go run pipe dmget -0
@@ -294,8 +294,8 @@ class Batch:
                 # note that self.filelist is never used
                 try:
                     data = f.read(4096)
-                except IOError as err:
-                    raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
+                except OSError as err:
+                    raise OSError(err.errno, 'read failed: %s' % err.strerror, filename)
 
                 if not data:
                     break

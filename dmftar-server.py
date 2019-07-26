@@ -151,15 +151,15 @@ def init_cmd_table():
 
 def _sigalarm_handler(_signum, _frame):
     # type: (int, Any) -> None
-    '''raises IOError on timeout'''
+    '''raises OSError on timeout'''
 
-    raise IOError(errno.EINTR, 'timed out')
+    raise OSError(errno.EINTR, 'timed out')
 
 
 def server():
     # type: () -> None
     '''read command and execute it
-    May raise IOError, ValueError
+    May raise OSError, ValueError
     '''
 
     stdout(SERVER_HELLO)
@@ -170,7 +170,7 @@ def server():
         sys.stdout.flush()
 
         # set a timeout for input
-        # the timeout will raise IOError and terminate the server
+        # the timeout will raise OSError and terminate the server
         signal.signal(signal.SIGALRM, _sigalarm_handler)
         signal.alarm(60)
 

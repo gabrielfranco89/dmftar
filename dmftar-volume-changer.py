@@ -40,7 +40,7 @@ dmftar.stdio.PROG = 'dmftar-volume-changer'
 def tell_tar(tar_fd, vol):
     # type: (int, Optional[Volume]) -> None
     '''tell tar name of next volume
-    May raise RuntimeError, OSError, IOError
+    May raise RuntimeError, OSError
     '''
 
     if vol is None:

@@ -170,7 +170,7 @@ class Completer:
             except ValueError as err:
                 error(str(err))
                 return None
-            except IOError as err:
+            except OSError as err:
                 error('%s: %s' % (err.filename, err.strerror))
                 return None
 
@@ -249,7 +249,7 @@ def flush():
 def open_archive(archive):
     # type: (dmftar.archive.Archive) -> None
     '''Initializes ROOT and CWD
-    May raise IOError, ValueError
+    May raise OSError, ValueError
     '''
 
     global ROOT, CWD, DCACHE, FCACHE
@@ -275,8 +275,8 @@ def open_archive(archive):
             # root dir is the first entry, really
             line = f.readline()
             offset = f.tell()
-    except IOError as err:
-        raise IOError(err.errno, err.strerror, index_filename)
+    except OSError as err:
+        raise OSError(err.errno, err.strerror, index_filename)
 
     entry = DirEntry(1, offset)
     try:
@@ -446,7 +446,7 @@ def listdir_archive(archive, entry):
                     else:
                         FCACHE[d.fullpath] = d  # type: ignore # DirEntry
 
-        except IOError as err:
+        except OSError as err:
             error('%s: %s' % (index_filename, err.strerror))
             return []
 
@@ -462,11 +462,11 @@ def listdir_archive(archive, entry):
 def find_dentry(archive, parent, name):
     # type: (dmftar.archive.Archive, DirEntry, str) -> DirEntry
     '''Returns DirEntry instance of name under parent dir
-    May raise DirEntryError, ValueError, IOError
+    May raise DirEntryError, ValueError, OSError
 
     DirEntryError: no such file or directory
     ValueError: index parsing error
-    IOError: OS error; filesystem corruption
+    OSError: filesystem problems, permission denied, memory pressure
     '''
 
     assert parent is not None
@@ -558,8 +558,8 @@ def find_dentry(archive, parent, name):
                             FCACHE[d.fullpath] = d  # type: ignore # DirEntry
                         return d
 
-        except IOError as err:
-            raise IOError(err.errno, err.strerror, index_filename)
+        except OSError as err:
+            raise OSError(err.errno, err.strerror, index_filename)
 
         # directory may continue in next volume
         volume_number += 1
@@ -574,7 +574,7 @@ def resolv_path(archive, path):
     path may be an absolute or a relative path
     This function does not do globbing
 
-    May raise DirEntryError, ValueError, IOError
+    May raise DirEntryError, ValueError, OSError
     '''
 
     debug('path: [%s]' % path)
@@ -1117,7 +1117,7 @@ def cmd_remove(archive, argv):
         except ValueError as err:
             error('%s: %s' % (arg, str(err)))
             continue
-        except IOError as err:
+        except OSError as err:
             error('%s: %s: %s' % (arg, err.filename, err.strerror))
             continue
 
@@ -1363,7 +1363,7 @@ def glob_path_exists(archive, path):
     except ValueError as err:
         error(str(err))
         return False
-    except IOError as err:
+    except OSError as err:
         error('%s: %s' % (err.filename, err.strerror))
         return False
 
@@ -1388,7 +1388,7 @@ def glob_path_isdir(archive, path):
     except ValueError as err:
         error(str(err))
         return False
-    except IOError as err:
+    except OSError as err:
         error('%s: %s' % (err.filename, err.strerror))
         return False
 
@@ -1414,7 +1414,7 @@ def glob_path_listdir(archive, path):
     except ValueError as err:
         error(str(err))
         return []
-    except IOError as err:
+    except OSError as err:
         error('%s: %s' % (err.filename, err.strerror))
         return []
 
@@ -1551,7 +1551,7 @@ def do_pipe(pipe_cmd):
     try:
         proc.communicate(input='\n'.join(OUTPUT) + '\n')
         proc.wait()
-    except IOError as err:
+    except OSError as err:
         if err.errno == errno.EPIPE:
             # Broken pipe
             # this is not an interesting error; ignore
@@ -1580,7 +1580,7 @@ def prompt_path():
 def shell(archive):
     # type: (dmftar.archive.Archive) -> None
     '''do interactive shell
-    May raise RuntimeError, IOError, ValueError, SilentError
+    May raise RuntimeError, OSError, ValueError, SilentError
     '''
 
     global TERM_WIDTH, REDIRECTED
@@ -1694,7 +1694,7 @@ def shell(archive):
         except ValueError as err:
             error(str(err))
             errored = True
-        except IOError as err:
+        except OSError as err:
             error('%s: %s' % (err.filename, err.strerror))
             errored = True
 

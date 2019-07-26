@@ -75,7 +75,7 @@ class Volume:
     def stage(self, missing_checksum_is_error=False):
         # type: (bool) -> None
         '''get files here
-        May raise IOError, ValueError, ChecksumError, OSError
+        May raise ValueError, ChecksumError, OSError
         '''
 
         # prefetch: dmget next bunch of volumes
@@ -86,7 +86,7 @@ class Volume:
     def store(self):
         # type: () -> None
         '''put files on server
-        May raise OSError, IOError, ValueError
+        May raise OSError, ValueError
         '''
 
         self.make_readonly()
@@ -213,7 +213,7 @@ class Volume:
     def create_index(self):
         # type: () -> None
         '''create an index file for volume
-        May raise OSError, IOError, ValueError, ExecError
+        May raise OSError, ValueError, ExecError
         '''
 
         volume_filename = str(self)
@@ -241,15 +241,15 @@ class Volume:
                     except OSError as err:
                         raise ExecError('failed to run %s tvf: %s' % (cmd_arr[0], err.strerror))
 
-        except IOError as err:
-            raise IOError(err.errno, 'write error: %s' % err.strerror, index_filename)
+        except OSError as err:
+            raise OSError(err.errno, 'write error: %s' % err.strerror, index_filename)
 
         self.make_index_readonly()
 
     def create_chksum(self):
         # type: () -> None
         '''create a checksum file for volume
-        May raise IOError, ValueError
+        May raise OSError, ValueError
         '''
 
         if (not self.archive.config.checksumming and
@@ -267,7 +267,7 @@ class Volume:
     def verify_chksum(self, missing_is_error=False):
         # type: (bool) -> None
         '''verify volume data against .chksum file
-        May raise IOError, ValueError, ChecksumError
+        May raise OSError, ValueError, ChecksumError
         '''
 
         if not self.archive.config.checksumming:
@@ -279,12 +279,12 @@ class Volume:
         chksum1 = Checksum(str(self))
         try:
             chksum1.load()
-        except (IOError, ValueError) as err:
+        except (OSError, ValueError) as err:
             if missing_is_error:
                 raise err
             #else
             # print the error message
-            if isinstance(err, IOError):
+            if isinstance(err, OSError):
                 error('%s: %s' % (err.filename, err.strerror))      # pylint: disable=no-member
             else:
                 error(str(err))
@@ -539,7 +539,7 @@ class RemoteVolume(Volume):
     def stage(self, missing_checksum_is_error=False):
         # type: (bool) -> None
         '''get files here
-        May raise IOError, ValueError, ChecksumError, RemoteError
+        May raise OSError, ValueError, ChecksumError, RemoteError
         '''
 
         # issue remote pre-stage of list of volumes
@@ -551,7 +551,7 @@ class RemoteVolume(Volume):
     def store(self):
         # type: () -> None
         '''put files on server
-        May raise OSError, IOError, ValueError, RemoteError
+        May raise OSError, ValueError, RemoteError
         '''
 
         self.make_readonly()
@@ -685,7 +685,7 @@ class RemoteVolume(Volume):
     def verify_chksum(self, missing_is_error=False):
         # type: (bool) -> None
         '''verify volume data against .chksum file
-        May raise IOError, ValueError, ChecksumError
+        May raise OSError, ValueError, ChecksumError
         '''
 
         # can only work on cache
@@ -703,12 +703,12 @@ class RemoteVolume(Volume):
         chksum1 = Checksum(filename)
         try:
             chksum1.load()
-        except (IOError, ValueError) as err:
+        except (OSError, ValueError) as err:
             if missing_is_error:
                 raise err
             #else:
             # print the error message
-            if isinstance(err, IOError):
+            if isinstance(err, OSError):
                 error('%s: %s' % (err.filename, err.strerror))      # pylint: disable=no-member
             else:
                 error(str(err))

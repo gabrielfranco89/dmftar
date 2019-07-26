@@ -31,7 +31,7 @@ class ExecError(Exception):
 def read_nul_strings(f):
     # type: (IO) -> Iterator[str]
     '''yields nul terminated strings, read from input file f
-    May raise IOError
+    May raise OSError
     '''
 
     buf = ''
@@ -149,7 +149,7 @@ def expand_cmd(cmd_str):
 def cat_file(filename):
     # type: (str) -> None
     '''display file contents
-    May raise OSError, IOError
+    May raise OSError
     '''
 
     if not os.path.isfile(filename):

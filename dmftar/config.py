@@ -158,7 +158,7 @@ class Config(object):
         else it also loads parameters passed between main program
         and the volume-changer
 
-        May raise IOError, RuntimeError
+        May raise OSError, RuntimeError
         '''
 
         if filename is None:
@@ -178,9 +178,9 @@ class Config(object):
         debug('reading config %s' % filename)
         try:
             f = open(filename)
-        except IOError as err:
+        except OSError as err:
             if hard_fail:
-                # re-raise the IOError
+                # re-raise the OSError
                 raise err
 
             # it is not a hard error
@@ -548,7 +548,7 @@ class Config(object):
         The temp filename is published in
         environment variable DMFTAR_TMPFILE
 
-        May raise RuntimeError, OSError, IOError
+        May raise RuntimeError, OSError
         '''
 
         if self.tmpfile is None:

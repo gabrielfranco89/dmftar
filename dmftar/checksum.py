@@ -77,7 +77,7 @@ class Checksum:
     def calc(self):
         # type: () -> None
         '''Calculate checksum of file data
-        May raise IOError, ValueError
+        May raise OSError, ValueError
         '''
 
         debug('checksumming %s' % self.filename)
@@ -109,7 +109,7 @@ class Checksum:
     def load(self):
         # type: () -> None
         '''load checksum file
-        May raise IOError, ValueError
+        May raise OSError, ValueError
         '''
 
         checksum_file = self.filename + '.chksum'
@@ -153,7 +153,7 @@ class Checksum:
     def save(self):
         # type: () -> None
         '''save checksum file
-        May raise IOError, ValueError
+        May raise OSError, ValueError
         '''
 
         checksum_filename = self.filename + '.chksum'

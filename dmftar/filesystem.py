@@ -25,7 +25,7 @@ def _init():
 
     try:
         f = open('/etc/mtab')
-    except IOError as err:
+    except OSError as err:
         # some OS (e.g. macOS) do not have mtab
         # since these systems are typically not dmf-capable,
         # do not bother the user with any error/warning
@@ -73,7 +73,7 @@ def _init():
                     else:
                         debug('DMF_CAPABLE.add(%d)' % statbuf.st_dev)
                         DMF_CAPABLE.add(statbuf.st_dev)
-    except IOError as err:
+    except OSError as err:
         error('read error: /etc/mtab: %s' % err.strerror)
 
 

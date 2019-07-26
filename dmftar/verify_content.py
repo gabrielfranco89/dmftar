@@ -68,7 +68,7 @@ def verify_content(arch):
     '''Returns True when the archive content matches
     the filesystem directory content
 
-    May raise ValueError, IOError when the index is broken
+    May raise ValueError, OSError when the index is broken
     However when the filesystem does not match (a good) index, return False
     '''
 
@@ -158,8 +158,8 @@ def verify_content(arch):
 
                     curr_set.add(entry)
 
-        except IOError as err:
-            raise IOError(err.errno, err.strerror, index_filename)
+        except OSError as err:
+            raise OSError(err.errno, err.strerror, index_filename)
 
         volnum += 1
 
