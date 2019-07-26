@@ -1550,7 +1550,8 @@ def do_pipe(pipe_cmd):
         raise ExecError('failed to run %s: %s' % (pipe_cmd, err.strerror))
 
     try:
-        proc.communicate(input='\n'.join(OUTPUT) + '\n')
+        data = ('\n'.join(OUTPUT) + '\n').encode()
+        proc.communicate(input=data)
         proc.wait()
     except OSError as err:
         if err.errno == errno.EPIPE:
