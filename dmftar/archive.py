@@ -12,7 +12,7 @@ import shutil
 import errno
 import re
 
-from typing import List, Union, Optional
+from typing import List, Optional
 
 from dmftar.stdio import debug, stdout, error, warning
 from dmftar.batch import Batch
@@ -116,7 +116,7 @@ class Archive:
         dstdir = '%s' % self
         lib.mkdir_p(dstdir)
 
-    def volume_bynumber(self, num: int, local: bool = False) -> Optional[Union[Volume, RemoteVolume]]:
+    def volume_bynumber(self, num: int, local: bool = False) -> Optional[Volume]:
         '''Returns Volume object, with given seq number
         or returns RemoteVolume object when REMOTE is set
         or returns None

@@ -20,14 +20,14 @@ from dmftar.checksum import Checksum, ChecksumError
 from dmftar.filesystem import dmf_capable
 from dmftar import remote
 
-# only used for typing:
-import dmftar.archive
+# 'Archive' type : problems with circular imports
+#import dmftar.archive.Archive
 
 
 class Volume:
     '''represents a single volume in an archive'''
 
-    def __init__(self, arch: dmftar.archive.Archive) -> None:
+    def __init__(self, arch) -> None:
         '''initialise instance'''
 
         self.archive = arch
@@ -432,7 +432,7 @@ class RemoteVolume(Volume):
     so that it copies volume files from and to the remote server
     '''
 
-    def __init__(self, arch: dmftar.archive.Archive) -> None:
+    def __init__(self, arch) -> None:
         '''initialise instance'''
 
         super(RemoteVolume, self).__init__(arch)
