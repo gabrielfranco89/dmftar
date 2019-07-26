@@ -121,11 +121,11 @@ class MyInstall(Install):
 
         # distutils has no normal way of installing config files
         # so we do it like this
-        self.install_config(['dmftar.conf',])
+        self.install_config(['dmftar.conf', ])
 
         # distutils has no normal way of installing man pages
         # so we do it ourselves
-        self.install_man(['dmftar.1',])
+        self.install_man(['dmftar.1', ])
 
     def install_config(self, config_files):
         '''install config files'''
@@ -176,7 +176,7 @@ class MyInstall(Install):
                 try:
                     MyInstall.compress_man_page(dest_filename)
                 except OSError as err:
-                    print 'error: failed to gzip compress %s: %s' % (filename, err.strerror)
+                    print('error: failed to gzip compress %s: %s' % (filename, err.strerror))
                 else:
                     dest_filename += '.gz'
                     filename += '.gz'
@@ -260,7 +260,7 @@ class MyInstallScripts(install_scripts):
             with f:
                 f.write(data)
         except IOError as err:
-            print 'error: failed to write %s: %s' % (filename, err.strerror)
+            print('error: failed to write %s: %s' % (filename, err.strerror))
             sys.exit(-1)
 
 
@@ -287,16 +287,14 @@ dmftar relies on GNU tar for its multi-volume feature.
                    'Natural Language :: English',
                    'Operating System :: Unix',
                    'Programming Language :: Python',
-                   'Topic :: System :: Archiving'
-                  ],
+                   'Topic :: System :: Archiving'],
       package_dir={'dmftar': 'dmftar'},
       packages=['dmftar'],
       scripts=['scripts/dmftar', 'scripts/dmftar-server',
                'scripts/dmftar-volume-changer'],
       data_files=[('sbin', ['dmftar_main.py', 'dmftar-server.py',
-                            'dmftar-volume-changer.py']),])
-
-    # 'dmftar.conf' is copied by class MyInstall
-    # 'dmftar.1'    is copied by class MyInstall
+                            'dmftar-volume-changer.py']), ])
+# 'dmftar.conf' is copied by class MyInstall
+# 'dmftar.1'    is copied by class MyInstall
 
 # EOB
