@@ -396,11 +396,7 @@ class Archive:
         # put params in environment variables
         env = TarEnv()
         env.tar_subcommand = '-c'
-        # FIXME so much for OOP
-        if isinstance(vol, RemoteVolume):
-            env.tar_archive = vol.cache_filename()
-        else:
-            env.tar_archive = str(vol)
+        env.tar_archive = str(vol)
         env.tar_volume = vol.number + 1
         env.tar_fd = -1
         env.putenv()
@@ -527,11 +523,7 @@ class Archive:
         else:
             from_file = ''
 
-        # FIXME so much for OOP
-        if isinstance(vol, RemoteVolume):
-            tarfile = vol.cache_filename()
-        else:
-            tarfile = str(vol)
+        tarfile = str(vol)
 
         cmd_arr = make_cmd_arr(Archive.CMD_TAR_EXTRACT,
                                {'$TAR_BINARY': self.config.tar_binary,

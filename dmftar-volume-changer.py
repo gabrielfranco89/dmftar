@@ -57,11 +57,7 @@ def tell_tar(tar_fd: int, vol: Optional[Volume]) -> None:
     # write name to tar_fd
     # I do it like this because os.write() may return a short write count
     # (which never goes wrong really, but hey)
-    # FIXME bad coding style, but OK for now
-    if isinstance(vol, RemoteVolume):
-        tarfile = vol.cache_filename()
-    else:
-        tarfile = str(vol)
+    tarfile = str(vol)
     try:
         f = os.fdopen(tar_fd, 'wb')
     except OSError as err:
@@ -99,11 +95,16 @@ def change_volume() -> None:
             raise ValueError('invalid volume seq number: %d' % (env.tar_volume - 1))
         assert vol is not None  # this helps mypy
 
+        # FIXME can't we use str(arch) in both cases?
         # FIXME so much for OOP
         if isinstance(vol, RemoteVolume):
+            print('TD it is a RemoteVolume')
             batch_dir = os.path.dirname(vol.cache_dir)
         else:
+            print('TD it is a local Volume and Archive')
             batch_dir = str(arch)
+        print('TD str(arch) == %s' % str(arch))
+        print('TD batch_dir == %s' % batch_dir)
 
         # dmget the next-next batch of files
         # DMF is running ahead of tar
