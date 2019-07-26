@@ -156,13 +156,13 @@ class Checksum:
         May raise IOError, ValueError
         '''
 
-        checksum_file = self.filename + '.chksum'
-        debug('saving checksum as %s' % checksum_file)
+        checksum_filename = self.filename + '.chksum'
+        debug('saving checksum as %s' % checksum_filename)
 
         if self.sum is None:
             raise ValueError('checksum is None, not saving it')
 
-        f = open(checksum_file)
+        f = open(checksum_filename, 'w')
         with f:
             f.write('%s\n' % self)
 
