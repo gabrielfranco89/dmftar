@@ -297,4 +297,7 @@ dmftar relies on GNU tar for its multi-volume feature.
 # 'dmftar.conf' is copied by class MyInstall
 # 'dmftar.1'    is copied by class MyInstall
 
+if sys.version_info < (3, 6):
+    print('warning: dmftar needs Python 3.6 or higher')
+
 # EOB
