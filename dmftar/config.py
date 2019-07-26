@@ -48,8 +48,7 @@ class Config(object):
     DEFAULT_CMD_FIND_BATCH = '${find} $SRCDIR -print0'
 
     @staticmethod
-    def find_config():
-        # type: () -> None
+    def find_config() -> None:
         '''set the default config file'''
 
         # load system-wide config
@@ -72,8 +71,7 @@ class Config(object):
         # but Python is a dynamic language, so we can
         Config.DEFAULT_CONFIG = filename.replace('$PREFIX', prefix)
 
-    def __init__(self):
-        # type: () -> None
+    def __init__(self) -> None:
         '''initialise instance
         May raise ValueError
         '''
@@ -150,8 +148,7 @@ class Config(object):
         if '$PREFIX' in Config.DEFAULT_CONFIG:
             Config.find_config()
 
-    def load(self, filename=None, hard_fail=False, pure=True):
-        # type: (str, bool, bool) -> None
+    def load(self, filename: Optional[str] = None, hard_fail: bool = False, pure: bool = True) -> None:
         '''load config file
         if not hard_fail then certain exceptions are ignored
         if pure then only 'true' configurables are loaded,
@@ -223,14 +220,12 @@ class Config(object):
         if errors:
             raise RuntimeError('failed to load config %s' % filename)
 
-    def load_params(self, filename):
-        # type: (str) -> None
+    def load_params(self, filename: str) -> None:
         '''load parameters'''
 
         self.load(filename, hard_fail=True, pure=False)
 
-    def set_value(self, var, val, pure=True):
-        # type: (str, Union[str, bool], bool) -> None
+    def set_value(self, var: str, val: Union[str, bool], pure: bool = True) -> None:
         '''set value
         May raise ValueError
         '''
@@ -239,8 +234,7 @@ class Config(object):
         # the different default in argument 'pure'
         self.set(var, val, pure)
 
-    def set(self, var, val, pure=False):
-        # type: (str, Union[str, bool], bool) -> None
+    def set(self, var: str, val: Union[str, bool], pure: bool = False) -> None:
         '''set config setting or parameter
         May raise ValueError
         '''
@@ -487,8 +481,7 @@ class Config(object):
             raise ValueError('unknown config parameter: %s' % var)
 
     @staticmethod
-    def set_boolean(var, value):
-        # type: (str, Union[str, bool]) -> bool
+    def set_boolean(var: str, value: Union[str, bool]) -> bool:
         '''Interpret string value as boolean parameter
         Returns boolean value
 
@@ -501,7 +494,7 @@ class Config(object):
         # pylint: disable=I0011,C0123
         if isinstance(value, bool):
             # value already is a boolean
-            return value        # type: ignore
+            return value
 
         assert isinstance(value, str)
         value = value.lower()
@@ -514,8 +507,7 @@ class Config(object):
         raise ValueError('invalid boolean value: %s = %s' % (var, value))
 
     @staticmethod
-    def error(filename, lineno, msg):
-        # type: (Optional[str], int, str) -> None
+    def error(filename: Optional[str], lineno: int, msg: str) -> None:
         '''print error message with filename + line number'''
 
         if filename is None:
@@ -523,8 +515,7 @@ class Config(object):
         else:
             stdio.error('%s:%d: %s' % (filename, lineno, msg))
 
-    def getenv(self):
-        # type: () -> None
+    def getenv(self) -> None:
         '''get config + parameters via tempfile
         temp filename is in environment variable DMFTAR_TMPFILE
         May raise EnvironmentError
@@ -542,8 +533,7 @@ class Config(object):
 
         self.tmpfile = filename
 
-    def putenv(self):
-        # type: () -> None
+    def putenv(self) -> None:
         '''put config settings + params in a temp file
         The temp filename is published in
         environment variable DMFTAR_TMPFILE
@@ -620,8 +610,7 @@ archive_dir = %s
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename
 
-    def cleanup(self):
-        # type: () -> None
+    def cleanup(self) -> None:
         '''delete temp file'''
 
         if self.tmpfile is None:
@@ -641,8 +630,7 @@ archive_dir = %s
         except KeyError:
             pass
 
-    def require_gnu_tar(self):
-        # type: () -> None
+    def require_gnu_tar(self) -> None:
         '''verify that we have GNU tar
         May raise ExecError, RuntimeError
         '''
@@ -650,7 +638,7 @@ archive_dir = %s
         debug('running %s --version' % self.tar_binary)
         sys.stdout.flush()
         try:
-            f = subprocess.Popen([self.tar_binary, '--version'],    # type: ignore
+            f = subprocess.Popen([self.tar_binary, '--version'],
                                  bufsize=-1, shell=False,
                                  stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT).stdout

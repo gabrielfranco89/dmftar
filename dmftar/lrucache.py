@@ -13,35 +13,30 @@ from collections import OrderedDict
 class LRUCache:
     '''an LRU cache storage container'''
 
-    def __init__(self, maxsize=1000):
-        # type: (int) -> None
+    def __init__(self, maxsize: int = 1000) -> None:
         '''initialize instance'''
 
         self.maxsize = maxsize
         self.contents = OrderedDict()   # type: OrderedDict[Any, Any]
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         '''Returns string value'''
 
         return str(self.contents)
 
-    def __len__(self):
-        # type: () -> int
+    def __len__(self) -> int:
         '''Returns number of stored items'''
 
         return len(self.contents)
 
-    def __getitem__(self, key):
-        # type: (str) -> Any
+    def __getitem__(self, key: str) -> Any:
         '''Returns item by key
         Raises KeyError if no such item
         '''
 
         return self.contents[key]
 
-    def __setitem__(self, key, item):
-        # type: (str, Any) -> None
+    def __setitem__(self, key: str, item: Any) -> None:
         '''add item to the cache'''
 
         if len(self.contents) >= self.maxsize:
@@ -49,22 +44,19 @@ class LRUCache:
 
         self.contents[key] = item
 
-    def expire(self):
-        # type: () -> None
+    def expire(self) -> None:
         '''expire items from cache'''
 
         while len(self.contents) >= self.maxsize:
             # pop the first item (FIFO manner)
             _ = self.contents.popitem(last=False)
 
-    def __delitem__(self, key):
-        # type: (str) -> None
+    def __delitem__(self, key: str) -> None:
         '''delete item from cache by key'''
 
         del self.contents[key]
 
-    def __contains__(self, key):
-        # type: (str) -> bool
+    def __contains__(self, key: str) -> bool:
         '''Returns True if key is present'''
 
         return key in self.contents

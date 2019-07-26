@@ -19,7 +19,7 @@ from dmftar.filesystem import dmf_capable
 from dmftar import lib
 
 # only used for typing:
-import dmftar.config        # pylint: disable=I0011,W0611
+from dmftar.config import Config    # pylint: disable=I0011,W0611
 
 
 class Batch:
@@ -28,8 +28,7 @@ class Batch:
 
     TAR_HEADER_SIZE = 512
 
-    def __init__(self, path, conf):
-        # type: (str, dmftar.config.Config) -> None
+    def __init__(self, path: str, conf: Config) -> None:
         '''initialise instance'''
 
         self.path = path
@@ -38,15 +37,13 @@ class Batch:
         self.size = Batch.TAR_HEADER_SIZE
         self.filelist = []  # type: List[str]
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         '''Returns string object; the filename'''
 
         return os.path.join(self.path, 'tmp', '%04d' % (self.volnum // 1000),
                             'batch-%d.tmp' % self.volnum)
 
-    def make(self, patterns):
-        # type: (List[str]) -> None
+    def make(self, patterns: List[str]) -> None:
         '''make set of 'batch' files
         These are file lists, needed for dmget to get to work
         May raise ExecError, OSError
@@ -72,12 +69,12 @@ class Batch:
             # but type of proc.stdout is Optional[IO[Any]]
             # so we have a bunch of type:ignore annotations here
             f = proc.stdout
-            with f:     # type: ignore
+            with f:
                 # read nul-terminated filenames
                 # add them to this batch
                 # sync the batch to disk (temp file)
 
-                for filename in lib.read_nul_strings(f):    # type: ignore
+                for filename in lib.read_nul_strings(f):
                     if not filename:
                         continue
 
@@ -105,8 +102,7 @@ class Batch:
                 prog = os.path.basename(cmd_arr[0])
                 raise lib.ExecError('%s exited with return code %d' % (prog, proc.returncode))
 
-    def check_access(self, filename):
-        # type: (str) -> None
+    def check_access(self, filename: str) -> None:
         '''check access to file or directory
         May raise OSError
         '''
@@ -130,8 +126,7 @@ class Batch:
             if not os.access(filename, os.R_OK):
                 raise OSError(errno.EACCES, 'Permission denied', filename)
 
-    def add(self, filename):
-        # type: (str) -> None
+    def add(self, filename: str) -> None:
         '''add filename to filelist, splitting the volume as appropriate
         May raise ValueError, OSError, RuntimeError
         '''
@@ -177,8 +172,7 @@ class Batch:
             # because DMF will already dmget it
             self.filelist = []
 
-    def sync(self):
-        # type: () -> None
+    def sync(self) -> None:
         '''write filelist to (temp) file
         May raise OSError, RuntimeError
         '''
@@ -210,8 +204,7 @@ class Batch:
         # no need to keep this in memory
         self.filelist = []
 
-    def dmget(self, volnum):
-        # type: (int) -> None
+    def dmget(self, volnum: int) -> None:
         '''invoke dmget for volume number to get a batch of files online
         May raise ExecError, OSError
         '''
@@ -223,8 +216,7 @@ class Batch:
         # afterwards, delete the temp file
         self.cleanup()
 
-    def _do_dmget(self):
-        # type: () -> None
+    def _do_dmget(self) -> None:
         '''dmget a batch of files
         May raise ExecError, OSError
         '''
@@ -308,8 +300,7 @@ class Batch:
             # Note: returncode of dmget is ignored
             # Also, dmget does not have a well-documented return code
 
-    def cleanup(self):
-        # type: () -> None
+    def cleanup(self) -> None:
         '''delete batch file'''
 
         filename = str(self)
@@ -340,8 +331,7 @@ class Batch:
 
 
 
-def tarred_size(filename):
-    # type: (str) -> int
+def tarred_size(filename: str) -> int:
     '''Returns the size of file + tar header
     It is a rough estimate
     '''

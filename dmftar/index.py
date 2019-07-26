@@ -39,8 +39,7 @@ MODE_CACHE = {}     # type: Dict[str, int]
 class IndexEntry:
     '''represents a single index entry'''
 
-    def __init__(self):
-        # type: () -> None
+    def __init__(self) -> None:
         '''initialize instance'''
 
         # fields with defaults just for clarity
@@ -64,32 +63,27 @@ class IndexEntry:
         # these are only valid after parse(init_mode=True)
         self.imode = self.ifmt = 0
 
-    def isdir(self):
-        # type: () -> bool
+    def isdir(self) -> bool:
         '''Returns True if this entry is a directory'''
 
         return self.mode[0] == 'd'
 
-    def isfile(self):
-        # type: () -> bool
+    def isfile(self) -> bool:
         '''Returns True if this entry is a file'''
 
         return self.mode[0] == '-'
 
-    def islink(self):
-        # type: () -> bool
+    def islink(self) -> bool:
         '''Returns True if this entry is a symbolic link'''
 
         return self.mode[0] == 'l'
 
-    def ishardlink(self):
-        # type: () -> bool
+    def ishardlink(self) -> bool:
         '''Returns True if this entry is a hard link'''
 
         return self.mode[0] == 'h'
 
-    def __repr__(self):
-        # type: () -> str
+    def __repr__(self) -> str:
         '''returns string representation
         (used only for debugging)
         '''
@@ -101,8 +95,7 @@ class IndexEntry:
 
         return '<IndexEntry>(%s,%s)' % (self.name, isdir)
 
-    def parse(self, line, init_unescape=False, init_mode=False):
-        # type: (str, bool, bool) -> None
+    def parse(self, line: str, init_unescape: bool = False, init_mode: bool = False) -> None:
         '''fill in stat info from dmftar index line
         May raise ValueError
         '''
@@ -138,8 +131,7 @@ class IndexEntry:
             self.ifmt = stat.S_IFMT(mode)
 
     @staticmethod
-    def split_line(line):
-        # type: (str) -> Tuple[str, str, str, str, str, str, Optional[str]]
+    def split_line(line: str) -> Tuple[str, str, str, str, str, str, Optional[str]]:
         '''splits an index line into fields (all string values)
         Returns tuple: mode, owner, group, size, mtime, path, linkdest
         May raise ValueError
@@ -191,8 +183,7 @@ class IndexEntry:
         return mode, owner, group, size, mtime, path, linkdest
 
     @staticmethod
-    def parse_mode(mode_bits):
-        # type: (str) -> int
+    def parse_mode(mode_bits: str) -> int:
         '''Parse the mode_bits string
         Returns the numeric mode
         May raise IndexError on invalid mode bits string
@@ -241,8 +232,7 @@ class IndexEntry:
         return mode
 
 
-def unescape(filename):
-    # type: (str) -> str
+def unescape(filename: str) -> str:
     '''Filenames in the index are escaped with backslash notation.
     Returns the unescaped filename
     '''

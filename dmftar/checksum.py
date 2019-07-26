@@ -26,8 +26,7 @@ class Checksum:
 
     IOSIZE = 32 * 1024 * 1024
 
-    def __init__(self, filename, algorithm=None):
-        # type: (str, Optional[str]) -> None
+    def __init__(self, filename: str, algorithm: Optional[str] = None) -> None:
         '''initialise object'''
 
         self.filename = filename
@@ -36,18 +35,18 @@ class Checksum:
         # 'sum' is the hex digest string
         self.sum = None     # type: Optional[str]
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         '''Returns string object'''
 
         return '%s %s %s' % (self.algorithm, self.sum,
                              os.path.basename(self.filename))
 
-    def __eq__(self, other):    # type: ignore # incompatible with supertype "object"
-        # type: (Checksum) -> bool
+    def __eq__(self, other: object) -> bool:
         '''Returns True if checksums match'''
 
-        assert isinstance(other, Checksum)
+        if not isinstance(other, Checksum):
+            # return, not raise (!)
+            return NotImplemented
 
         if self.algorithm is None or other.algorithm is None:
             debug('checksums do not match (algorithm is None)')
@@ -60,22 +59,22 @@ class Checksum:
         debug('checksums do not match')
         return False
 
-    def __ne__(self, other):    # type: ignore # incompatible with supertype "object"
-        # type: (Checksum) -> bool
+    def __ne__(self, other: object) -> bool:
         '''Returns True if checksums do not match'''
 
-        assert isinstance(other, Checksum)
+        if not isinstance(other, Checksum):
+            # return, not raise (!)
+            return NotImplemented
+
         return not self.__eq__(other)
 
     @staticmethod
-    def algorithms():
-        # type: () -> AbstractSet[str]
+    def algorithms() -> AbstractSet[str]:
         '''Returns set of supported algorithms'''
 
         return hashlib.algorithms_guaranteed
 
-    def calc(self):
-        # type: () -> None
+    def calc(self) -> None:
         '''Calculate checksum of file data
         May raise OSError, ValueError
         '''
@@ -106,8 +105,7 @@ class Checksum:
         # get the hex digest
         self.sum = chksum.hexdigest()
 
-    def load(self):
-        # type: () -> None
+    def load(self) -> None:
         '''load checksum file
         May raise OSError, ValueError
         '''
@@ -150,8 +148,7 @@ class Checksum:
 
             self.sum = arr[1]
 
-    def save(self):
-        # type: () -> None
+    def save(self) -> None:
         '''save checksum file
         May raise OSError, ValueError
         '''

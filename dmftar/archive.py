@@ -41,8 +41,7 @@ class Archive:
                        '-M -F $VOLUME_CHANGER $FORCE_LOCAL $FROM_FILE '
                        '$TAR_OPTIONS')
 
-    def __init__(self, conf, archive_dir=None):
-        # type: (Config, Optional[str]) -> None
+    def __init__(self, conf: Config, archive_dir: Optional[str] = None) -> None:
         '''initialise instance'''
 
         self.config = conf
@@ -62,16 +61,14 @@ class Archive:
         self.tar_subcommand = None  # type: Optional[str]
         self.num_volumes = 0
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         '''Returns string object: archive directory'''
 
         assert self.path is not None
         # the 'archive' equals the path to the archive
         return self.path
 
-    def init_from_env(self, env):
-        # type: (TarEnv) -> None
+    def init_from_env(self, env: TarEnv) -> None:
         '''initialize from a TarEnv object'''
 
         # Note: does not set self.config;
@@ -99,7 +96,7 @@ class Archive:
         debug('archive.path = %s' % self.path)
         debug('archive.name = %s' % self.name)
 
-        self.tar_subcommand = env.tar_subcommand    # type: ignore
+        self.tar_subcommand = env.tar_subcommand
 
         # set number of volumes (if available)
         if 'DMFTAR_NUMVOLS' in os.environ:
@@ -111,8 +108,7 @@ class Archive:
             self.num_volumes = 0
         debug('archive.num_volumes = %d' % self.num_volumes)
 
-    def mkdir(self):
-        # type: () -> None
+    def mkdir(self) -> None:
         '''make archive directory
         May raise OSError
         '''
@@ -120,11 +116,13 @@ class Archive:
         dstdir = '%s' % self
         lib.mkdir_p(dstdir)
 
-    def volume_bynumber(self, num, local=False):
-        # type: (int, bool) -> Optional[Union[Volume, RemoteVolume]]
+    def volume_bynumber(self, num: int, local: bool = False) -> Optional[Union[Volume, RemoteVolume]]:
         '''Returns Volume object, with given seq number
-        or Returns RemoteVolume object when REMOTE is set
+        or returns RemoteVolume object when REMOTE is set
+        or returns None
         '''
+
+        # FIXME should we raise RuntimeError rather than return None?
 
         if self.tar_subcommand != '-c':
             # when not creating a new archive, disallow erroneous
@@ -147,8 +145,7 @@ class Archive:
         v.number = num
         return v
 
-    def count_volumes(self, count_local=False):
-        # type: (bool) -> None
+    def count_volumes(self, count_local: bool = False) -> None:
         '''get number of volumes
         This initialises self.num_volumes
         May raise OSError, ValueError, RemoteError
@@ -164,8 +161,7 @@ class Archive:
         # put into environment for volume-changer
         os.environ['DMFTAR_NUMVOLS'] = '%d' % self.num_volumes
 
-    def _remote_count(self):
-        # type: () -> None
+    def _remote_count(self) -> None:
         '''get the number of remote volumes stored on the server
         May raise RemoteError, ValueError
         '''
@@ -182,8 +178,7 @@ class Archive:
         if self.num_volumes <= 0:
             raise ValueError('invalid number of volumes: %d' % self.num_volumes)
 
-    def _local_count(self):
-        # type: () -> None
+    def _local_count(self) -> None:
         '''get the number of local volumes
         May raise OSError, ValueError
         '''
@@ -256,8 +251,7 @@ class Archive:
         # volume count equals the highest volume number
         self.num_volumes = highest
 
-    def create(self, patterns):
-        # type: (List[str]) -> None
+    def create(self, patterns: List[str]) -> None:
         '''create the archive
         May raise ExecError, OSError
         '''
@@ -266,15 +260,13 @@ class Archive:
         self._do_create(patterns)
         self.cleanup_environment()
 
-    def _do_create(self, patterns):
-        # type: (List[str]) -> None
+    def _do_create(self, patterns: List[str]) -> None:
         '''create an archive from files or directory
         May raise ExecError, OSError
         '''
 
         # first, define a local cleanup function
-        def _cleanup_broken_archive(archive_path):
-            # type: (str) -> None
+        def _cleanup_broken_archive(archive_path: str) -> None:
             '''delete (broken) archive
             This will delete the entire archive directory
 
@@ -344,8 +336,7 @@ class Archive:
             warning('leaving behind a half-finished archive in %s' % archive_dir)
             raise err
 
-    def _run_tar_create(self, patterns, tarvolume_filename):
-        # type: (List[str], str) -> None
+    def _run_tar_create(self, patterns: List[str], tarvolume_filename: str) -> None:
         '''execute tar command to create volume
         May raise ExecError
         '''
@@ -388,8 +379,7 @@ class Archive:
             prog = os.path.basename(cmd_arr[0])
             warning('%s exited with a warning' % prog)
 
-    def _create_final_volume(self):
-        # type: () -> None
+    def _create_final_volume(self) -> None:
         '''run volume-changer for the final volume
         because tar does not run it by itself
         May raise ExecError
@@ -440,8 +430,7 @@ class Archive:
             prog = os.path.basename(self.config.volume_changer)
             raise ExecError('%s exited with return code %d' % (prog, ret))
 
-    def do_list(self):
-        # type: () -> None
+    def do_list(self) -> None:
         '''list archive contents
         May raise OSError, RemoteError
         '''
@@ -450,8 +439,7 @@ class Archive:
         # no cleanup needed; only displaying index files
         self.list_index()
 
-    def list_index(self):
-        # type: () -> None
+    def list_index(self) -> None:
         '''display archive contents
         This displays all index files
         May raise OSError, RemoteError
@@ -493,8 +481,7 @@ class Archive:
 
             volnum += 1
 
-    def extract(self, patterns=None):
-        # type: (List[str]) -> None
+    def extract(self, patterns: Optional[List[str]] = None) -> None:
         '''extract the archive
         patterns can be a list of globbing patterns to extract
         May raise ExecError
@@ -504,8 +491,7 @@ class Archive:
         self._do_extract(patterns)
         self.cleanup_environment()
 
-    def _do_extract(self, patterns=None):
-        # type: (Optional[List[str]]) -> None
+    def _do_extract(self, patterns: Optional[List[str]] = None) -> None:
         '''extract an archive
         patterns can be a list of globbing patterns to extract
         May raise ExecError
@@ -586,8 +572,7 @@ class Archive:
         vol.cleanup_cache()
         vol.cleanup_cachedir()
 
-    def download(self):
-        # type: () -> None
+    def download(self) -> None:
         '''download the archive
         May raise ValueError, ChecksumError, OSError
         '''
@@ -596,8 +581,7 @@ class Archive:
         self._do_download()
         self.cleanup_environment()
 
-    def _do_download(self):
-        # type: () -> None
+    def _do_download(self) -> None:
         '''download archive to local disk
         May raise ValueError, ChecksumError, OSError
         '''
@@ -625,8 +609,7 @@ class Archive:
         self.config.keep_cache = True
         vol.cleanup_cachedir()
 
-    def verify(self):
-        # type: () -> bool
+    def verify(self) -> bool:
         '''verify all volume checksums
         Returns True if checksums check out
         May raise OSError, ValueError, RuntimeError, RemoteError
@@ -639,8 +622,7 @@ class Archive:
         finally:
             self.cleanup_environment()
 
-    def _do_verify(self):
-        # type: () -> bool
+    def _do_verify(self) -> bool:
         '''verify checksum of all volumes in archive
         Returns True if checksums are OK
         May raise OSError, ValueError, RuntimeError, RemoteError
@@ -674,8 +656,7 @@ class Archive:
         stdout('OK')
         return True
 
-    def regenerate(self):
-        # type: () -> None
+    def regenerate(self) -> None:
         '''re-create index and/or checksum files
         May raise OSError, ValueError, RuntimeError, ChecksumError, RemoteError
         '''
@@ -684,8 +665,7 @@ class Archive:
         self._do_regenerate()
         self.cleanup_environment()
 
-    def _do_regenerate(self):
-        # type: () -> None
+    def _do_regenerate(self) -> None:
         '''recreate index + checksum files
         May raise OSError, ValueError, RuntimeError, ChecksumError, RemoteError
         '''
@@ -735,8 +715,7 @@ class Archive:
         assert vol is not None
         vol.cleanup_cachedir()
 
-    def delete(self):
-        # type: () -> None
+    def delete(self) -> None:
         '''delete archive
         May raise OSError, ExecError, RemoteError
         '''
@@ -750,14 +729,12 @@ class Archive:
             debug('delete local archive')
             self.delete_local()
 
-    def delete_local(self):
-        # type: () -> None
+    def delete_local(self) -> None:
         '''delete local archive from disk
         May raise OSError
         '''
 
-        def _remove_dir(dirname):
-            # type: (str) -> None
+        def _remove_dir(dirname: str) -> None:
             '''local func: delete directory
             May raise OSError
             '''
@@ -834,8 +811,7 @@ class Archive:
         _remove_dir(os.path.join(dirname, '0000'))
         _remove_dir(dirname)
 
-    def delete_remote(self):
-        # type: () -> None
+    def delete_remote(self) -> None:
         '''let server delete remote archive
         May raise ExecError, RemoteError
         '''
@@ -851,8 +827,7 @@ class Archive:
         if output:
             stdout(output)
 
-    def cleanup_environment(self):
-        # type: () -> None
+    def cleanup_environment(self) -> None:
         '''unset TAR_xxx environment variables'''
 
         for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
@@ -861,8 +836,7 @@ class Archive:
             except KeyError:
                 pass
 
-    def make_volume_batch(self, start_number):
-        # type: (int) -> List[Volume]
+    def make_volume_batch(self, start_number: int) -> List[Volume]:
         '''make list of volumes to get as a single batch of volumes'''
 
         if self.remote is not None:
@@ -907,8 +881,7 @@ class Archive:
 
         return volume_list
 
-    def dmget_volume_batch(self, volume_list, index_only=False):
-        # type: (List[Volume], Optional[bool]) -> None
+    def dmget_volume_batch(self, volume_list: List[Volume], index_only: bool = False) -> None:
         '''issue dmget to bring list of volumes online
         May raise ExecError, OSError
         '''

@@ -18,15 +18,14 @@ from dmftar.stdio import error, warning, stdout, debug
 from dmftar.index import IndexEntry
 
 # only used for typing:
-import dmftar.archive   # pylint: disable=I0011,W0611
+from dmftar.archive import Archive  # pylint: disable=I0011,W0611
 
 # caches for uid/gid -> owner/group
 UID_CACHE = {}  # type: Dict[int, str]
 GID_CACHE = {}  # type: Dict[int, str]
 
 
-def is_gnu_fileparts(filename):
-    # type: (str) -> bool
+def is_gnu_fileparts(filename: str) -> bool:
     '''Returns True if filename looks like a continued multi-volume file
     with special subdir 'GNUFileParts.<pid number>'
     '''
@@ -63,8 +62,7 @@ def is_gnu_fileparts(filename):
     return True
 
 
-def verify_content(arch):
-    # type: (dmftar.archive.Archive) -> bool
+def verify_content(arch: Archive) -> bool:
     '''Returns True when the archive content matches
     the filesystem directory content
 
@@ -176,10 +174,10 @@ def verify_content(arch):
     return errs == 0
 
 
-def compare_directory(idx_set, verbose=False):
-    # type: (Set[IndexEntry], bool) -> int
+def compare_directory(idx_set: Set[IndexEntry], verbose: bool = False) -> int:
     '''compare directory content with set of IndexEntry instances
-    Returns 0 if no issues found
+    Returns number of mismatches
+    and returns 0 if no issues found
     '''
 
     if not idx_set:
@@ -220,8 +218,7 @@ def compare_directory(idx_set, verbose=False):
     return errs
 
 
-def compare_entry(entry):
-    # type: (IndexEntry) -> bool
+def compare_entry(entry: IndexEntry) -> bool:
     '''check an IndexEntry instance against filesystem
     Returns True if OK (but mind that it may report a warning)
     '''
@@ -309,8 +306,7 @@ def compare_entry(entry):
     return True
 
 
-def owner_for_uid(uid):
-    # type: (int) -> str
+def owner_for_uid(uid: int) -> str:
     '''Returns owner (string) for numeric uid'''
 
     if uid in UID_CACHE:
@@ -326,8 +322,7 @@ def owner_for_uid(uid):
     return owner
 
 
-def group_for_gid(gid):
-    # type: (int) -> str
+def group_for_gid(gid: int) -> str:
     '''Returns group (string) for numeric gid'''
 
     if gid in GID_CACHE:

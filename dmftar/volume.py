@@ -21,21 +21,19 @@ from dmftar.filesystem import dmf_capable
 from dmftar import remote
 
 # only used for typing:
-import dmftar.archive   # pylint: disable=I0011,W0611
+from dmftar.archive import Archive  # pylint: disable=I0011,W0611
 
 
 class Volume:
     '''represents a single volume in an archive'''
 
-    def __init__(self, arch):
-        # type: (dmftar.archive.Archive) -> None
+    def __init__(self, arch: Archive) -> None:
         '''initialise instance'''
 
         self.archive = arch
         self.number = 1
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         '''Returns string object: volume filename'''
 
         assert self.archive.name is not None    # this helps mypy
@@ -47,8 +45,7 @@ class Volume:
                             '%04d' % (self.number // 1000),
                             self.archive.name + '.tar-%d' % self.number)
 
-    def mkdir(self):
-        # type: () -> None
+    def mkdir(self) -> None:
         '''make directory where to put this volume
         May raise OSError, RuntimeError
         '''
@@ -63,8 +60,7 @@ class Volume:
 
             raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
 
-    def getsize(self):
-        # type: () -> int
+    def getsize(self) -> int:
         '''Return size of this volume
         May raise OSError
         '''
@@ -72,8 +68,7 @@ class Volume:
         filename = str(self)
         return os.path.getsize(filename)
 
-    def stage(self, missing_checksum_is_error=False):
-        # type: (bool) -> None
+    def stage(self, missing_checksum_is_error: bool = False) -> None:
         '''get files here
         May raise ValueError, ChecksumError, OSError
         '''
@@ -83,8 +78,7 @@ class Volume:
 
         self.verify_chksum(missing_checksum_is_error)
 
-    def store(self):
-        # type: () -> None
+    def store(self) -> None:
         '''put files on server
         May raise OSError, ValueError
         '''
@@ -94,24 +88,21 @@ class Volume:
         self.create_chksum()
         self.dmput()
 
-    def dmget(self):
-        # type: () -> None
+    def dmget(self) -> None:
         '''get files from tape
         May raise OSError
         '''
 
         self._dmputget(self.archive.config.cmd_dmget)
 
-    def dmput(self):
-        # type: () -> None
+    def dmput(self) -> None:
         '''put files to tape
         May raise OSError
         '''
 
         self._dmputget(self.archive.config.cmd_dmput)
 
-    def _dmputget(self, cmd_putget):
-        # type: (Optional[str]) -> None
+    def _dmputget(self, cmd_putget: Optional[str]) -> None:
         '''dmput or dmget a volume + index file
         May raise OSError
         '''
@@ -152,8 +143,7 @@ class Volume:
         except OSError as err:
             raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
-    def dmget_idx(self):
-        # type: () -> None
+    def dmget_idx(self) -> None:
         '''dmget only the volume index
         This is used by do_list() to prefetch next index file
         May raise OSError
@@ -188,30 +178,26 @@ class Volume:
         except OSError as err:
             raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
 
-    def prefetch(self):
-        # type: () -> None
+    def prefetch(self) -> None:
         '''issue dmget to fetch bunch of volumes'''
 
         if self.number <= self.archive.num_volumes:
             volume_batch = self.archive.make_volume_batch(self.number)
             self.archive.dmget_volume_batch(volume_batch)
 
-    def cleanup_cache(self):
-        # type: () -> None
+    def cleanup_cache(self) -> None:
         '''delete caches'''
 
         # this is a no-op for local volumes
         #pass
 
-    def cleanup_cachedir(self):
-        # type: () -> None
+    def cleanup_cachedir(self) -> None:
         '''delete top-level directory'''
 
         # this is a no-op for local volumes
         #pass
 
-    def create_index(self):
-        # type: () -> None
+    def create_index(self) -> None:
         '''create an index file for volume
         May raise OSError, ValueError, ExecError
         '''
@@ -246,8 +232,7 @@ class Volume:
 
         self.make_index_readonly()
 
-    def create_chksum(self):
-        # type: () -> None
+    def create_chksum(self) -> None:
         '''create a checksum file for volume
         May raise OSError, ValueError
         '''
@@ -264,8 +249,7 @@ class Volume:
         chksum.save()
         self.make_checksum_readonly()
 
-    def verify_chksum(self, missing_is_error=False):
-        # type: (bool) -> None
+    def verify_chksum(self, missing_is_error: bool = False) -> None:
         '''verify volume data against .chksum file
         May raise OSError, ValueError, ChecksumError
         '''
@@ -298,8 +282,7 @@ class Volume:
         if chksum1 != chksum2:
             raise ChecksumError('checksum failure: %s' % self)
 
-    def make_readonly(self):
-        # type: () -> None
+    def make_readonly(self) -> None:
         '''remove write access bit'''
 
         filename = str(self)
@@ -314,8 +297,7 @@ class Volume:
             warning('failed to make volume #%d read-only: %s' %
                     (self.number, err.strerror))
 
-    def make_index_readonly(self):
-        # type: () -> None
+    def make_index_readonly(self) -> None:
         '''remove write access bit from index file'''
 
         filename = '%s.idx' % self
@@ -330,8 +312,7 @@ class Volume:
             warning('failed to make volume index #%d read-only: %s' %
                     (self.number, err.strerror))
 
-    def make_checksum_readonly(self):
-        # type: () -> None
+    def make_checksum_readonly(self) -> None:
         '''remove write access bit from checksum file'''
 
         filename = '%s.chksum' % self
@@ -346,15 +327,13 @@ class Volume:
             warning('failed to make volume checksum #%d read-only: %s' %
                     (self.number, err.strerror))
 
-    def recreate_index(self):
-        # type: () -> None
+    def recreate_index(self) -> None:
         '''re-create the volume index file'''
 
         self.make_index_writeable()
         self.create_index()
 
-    def make_index_writeable(self):
-        # type: () -> None
+    def make_index_writeable(self) -> None:
         '''set write access bit on index file
         (so that it can be rewritten, regenerated)
         '''
@@ -372,15 +351,13 @@ class Volume:
             debug('failed to set write access bit on volume index '
                   '#%d : %s' % (self.number, err.strerror))
 
-    def recreate_chksum(self):
-        # type: () -> None
+    def recreate_chksum(self) -> None:
         '''re-create the volume checksum file'''
 
         self.make_checksum_writeable()
         self.create_chksum()
 
-    def make_checksum_writeable(self):
-        # type: () -> None
+    def make_checksum_writeable(self) -> None:
         '''set write access bit on checksum file
         (so that it can be rewritten, regenerated)
         '''
@@ -398,8 +375,7 @@ class Volume:
             debug('failed to set write access bit on volume checksum '
                   '#%d : %s' % (self.number, err.strerror))
 
-    def lock_directory(self):
-        # type: () -> None
+    def lock_directory(self) -> None:
         '''sets the directory as read-only'''
 
         path = os.path.dirname(str(self))
@@ -423,8 +399,7 @@ class Volume:
                 warning('failed to set directory %s read-only: %s' %
                         (path, err.strerror))
 
-    def unlock_directory(self):
-        # type: () -> None
+    def unlock_directory(self) -> None:
         '''sets the directory as writeable (by user)'''
 
         path = os.path.dirname(str(self))
@@ -457,8 +432,7 @@ class RemoteVolume(Volume):
     so that it copies volume files from and to the remote server
     '''
 
-    def __init__(self, arch):
-        # type: (dmftar.archive.Archive) -> None
+    def __init__(self, arch: Archive) -> None:
         '''initialise instance'''
 
         super(RemoteVolume, self).__init__(arch)
@@ -478,8 +452,7 @@ class RemoteVolume(Volume):
             os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
         debug('cache_dir = %s' % self.cache_dir)
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         '''Returns path+filename of volume in local cache'''
 
         assert self.archive.name is not None    # this helps mypy
@@ -491,14 +464,12 @@ class RemoteVolume(Volume):
         return os.path.join(self.cache_dir, '%04d' % (self.number // 1000),
                             self.archive.name + '.tar-%d' % self.number)
 
-    def cache_filename(self):
-        # type: () -> str
+    def cache_filename(self) -> str:
         '''Returns path+filename of volume in local cache'''
 
         return str(self)
 
-    def remote_filename(self):
-        # type: () -> str
+    def remote_filename(self) -> str:
         '''Returns remote path+filename
         (but without leading user@server part)
         '''
@@ -507,8 +478,7 @@ class RemoteVolume(Volume):
 
         return super(RemoteVolume, self).__str__()
 
-    def mkdir(self):
-        # type: () -> None
+    def mkdir(self) -> None:
         '''make cache directory where to put this volume
         May raise RuntimeError, OSError
         '''
@@ -523,8 +493,7 @@ class RemoteVolume(Volume):
 
             raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
 
-    def getsize(self):
-        # type: () -> int
+    def getsize(self) -> int:
         '''Return size of this volume
         May raise RemoteError, ValueError
         '''
@@ -536,8 +505,7 @@ class RemoteVolume(Volume):
         except ValueError:
             raise ValueError('invalid server response: %s' % output)
 
-    def stage(self, missing_checksum_is_error=False):
-        # type: (bool) -> None
+    def stage(self, missing_checksum_is_error: bool = False) -> None:
         '''get files here
         May raise OSError, ValueError, ChecksumError, RemoteError
         '''
@@ -548,8 +516,7 @@ class RemoteVolume(Volume):
         self.remote_copy_stage()
         self.verify_chksum(missing_checksum_is_error)
 
-    def store(self):
-        # type: () -> None
+    def store(self) -> None:
         '''put files on server
         May raise OSError, ValueError, RemoteError
         '''
@@ -562,8 +529,7 @@ class RemoteVolume(Volume):
         # issue remote dmput
         self.dmput()
 
-    def dmget(self):
-        # type: () -> None
+    def dmget(self) -> None:
         '''issue remote dmget command and
         copy the file over to local cache
         May raise OSError, RemoteError
@@ -572,8 +538,7 @@ class RemoteVolume(Volume):
         # issue remote dmget
         remote.command(self.archive.remote, 'dmget %s' % self.remote_filename())
 
-    def dmput(self):
-        # type: () -> None
+    def dmput(self) -> None:
         '''copy the file over to remote server and
         issue remote dmput command
         May raise OSError, RemoteError
@@ -582,8 +547,7 @@ class RemoteVolume(Volume):
         # issue remote dmput
         remote.command(self.archive.remote, 'dmput %s' % self.remote_filename())
 
-    def dmget_idx(self):
-        # type: () -> None
+    def dmget_idx(self) -> None:
         '''dmget only the volume index'''
 
         # this is a no-op for remote volumes
@@ -592,8 +556,7 @@ class RemoteVolume(Volume):
         # index files 'locally' on the remote side
         #pass
 
-    def prefetch(self):
-        # type: () -> None
+    def prefetch(self) -> None:
         '''issue remote prefetch to dmget next bunch of volumes'''
 
         # calc number of volumes to stage
@@ -626,8 +589,7 @@ class RemoteVolume(Volume):
         except remote.RemoteError:
             pass
 
-    def remote_copy_stage(self):
-        # type: () -> None
+    def remote_copy_stage(self) -> None:
         '''run remote-copy-cmd to copy remote files to here
         May raise RuntimeError, OSError, RemoteError
         '''
@@ -651,8 +613,7 @@ class RemoteVolume(Volume):
         # this volume is now cached
         self.cached = True
 
-    def remote_copy_store(self):
-        # type: () -> None
+    def remote_copy_store(self) -> None:
         '''copy volume, index, and checksum files to remote server
         May raise OSError, RemoteError
         '''
@@ -682,8 +643,7 @@ class RemoteVolume(Volume):
         # on success, cleanup local cache
         self.cleanup_cache()
 
-    def verify_chksum(self, missing_is_error=False):
-        # type: (bool) -> None
+    def verify_chksum(self, missing_is_error: bool = False) -> None:
         '''verify volume data against .chksum file
         May raise OSError, ValueError, ChecksumError
         '''
@@ -722,8 +682,7 @@ class RemoteVolume(Volume):
         if chksum1 != chksum2:
             raise ChecksumError('checksum failure: %s' % self)
 
-    def cleanup_cache(self):
-        # type: () -> None
+    def cleanup_cache(self) -> None:
         '''delete local cache'''
 
         filename = self.cache_filename()
@@ -759,8 +718,7 @@ class RemoteVolume(Volume):
         # we may still need it;
         # it will finally be cleaned up by cleanup_cachedir()
 
-    def cleanup_cachedir(self):
-        # type: () -> None
+    def cleanup_cachedir(self) -> None:
         '''remove top-level local cache dir'''
 
         if self.archive.config.keep_cache:
@@ -789,8 +747,7 @@ class RemoteVolume(Volume):
                 warning('failed to cleanup %s/ : %s' %
                         (cache_dir, err.strerror))
 
-    def lock_directory(self):
-        # type: () -> None
+    def lock_directory(self) -> None:
         '''locks remote directory'''
 
         path = os.path.dirname(self.remote_filename())
@@ -799,8 +756,7 @@ class RemoteVolume(Volume):
         except remote.RemoteError:
             warning('failed to set remote directory %s read-only' % path)
 
-    def unlock_directory(self):
-        # type: () -> None
+    def unlock_directory(self) -> None:
         '''unlocks remote directory'''
 
         path = os.path.dirname(self.remote_filename())

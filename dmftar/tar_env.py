@@ -8,6 +8,8 @@
 import os
 import errno
 
+from typing import Optional
+
 from dmftar.stdio import error, debug
 
 
@@ -16,8 +18,7 @@ class TarEnv:
 
     VARS = ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD')
 
-    def __init__(self, subcommand=None, archive=None, volume=1, fd=-1):
-        # type: (str, str, int, int) -> None
+    def __init__(self, subcommand: Optional[str] = None, archive: Optional[str] = None, volume: int = 1, fd: int = -1):
         '''initialise instance'''
 
         self.tar_subcommand = subcommand
@@ -25,8 +26,7 @@ class TarEnv:
         self.tar_volume = volume
         self.tar_fd = fd
 
-    def check(self):
-        # type: () -> None
+    def check(self) -> None:
         '''only checks if the environment vars are present at all
         May raise EnvironmentError
         '''
@@ -47,8 +47,7 @@ class TarEnv:
                 error(msg)
             raise EnvironmentError(errno.EINVAL, last_msg)
 
-    def getenv(self):
-        # type: () -> None
+    def getenv(self) -> None:
         '''get variables from environment
         Requirement: the environment _must_ have been set up
         May raise EnvironmentError
@@ -90,8 +89,7 @@ class TarEnv:
         else:
             debug('TAR_FD = %d' % self.tar_fd)
 
-    def putenv(self):
-        # type: () -> None
+    def putenv(self) -> None:
         '''put variables into environment'''
 
         assert self.tar_subcommand is not None

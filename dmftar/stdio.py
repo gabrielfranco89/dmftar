@@ -19,16 +19,14 @@ DEBUG = False
 DEBUG_COLORS = True
 
 
-def stdout(msg):
-    # type: (str) -> None
+def stdout(msg: str) -> None:
     '''print message, if not quiet'''
 
     if not QUIET:
         print(msg)
 
 
-def stderr(msg):
-    # type: (str) -> None
+def stderr(msg: str) -> None:
     '''print message to stderr'''
 
     sys.stdout.flush()
@@ -36,23 +34,20 @@ def stderr(msg):
     sys.stderr.flush()
 
 
-def warning(msg):
-    # type: (str) -> None
+def warning(msg: str) -> None:
     '''print warning message'''
 
     if not QUIET:
         stderr(PROG + ': warning: ' + msg)
 
 
-def error(msg):
-    # type: (str) -> None
+def error(msg: str) -> None:
     '''print error message'''
 
     stderr(PROG + ': error: ' + msg)
 
 
-def debug(msg):
-    # type: (str) -> None
+def debug(msg: str) -> None:
     '''print debug message'''
 
     if DEBUG:
@@ -80,8 +75,8 @@ def debug(msg):
             del frames
 
 
-def getch():
-    # type: () -> str
+# FIXME remove unused function (?)
+def getch() -> str:
     '''Returns character read from stdin
     This implementation leaves ECHO enabled
     '''

@@ -14,8 +14,7 @@ from dmftar.stdio import error, debug
 DMF_CAPABLE = None  # type: ignore  # type: Optional[Set[int]]
 
 
-def _init():
-    # type: () -> None
+def _init() -> None:
     '''gather mount info'''
 
     global DMF_CAPABLE
@@ -77,8 +76,7 @@ def _init():
         error('read error: /etc/mtab: %s' % err.strerror)
 
 
-def dmf_capable(path):
-    # type: (str) -> bool
+def dmf_capable(path: str) -> bool:
     '''Returns True if filesystem for path is DMF capable'''
 
     if DMF_CAPABLE is None:

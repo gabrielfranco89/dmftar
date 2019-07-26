@@ -32,8 +32,7 @@ class RemoteError(Exception):
 
 
 
-def init_cmd_rsh(cmd_rsh):
-    # type: (str) -> None
+def init_cmd_rsh(cmd_rsh: str) -> None:
     '''initialize module global'''
 
     global CMD_RSH
@@ -41,8 +40,7 @@ def init_cmd_rsh(cmd_rsh):
     CMD_RSH = cmd_rsh
 
 
-def init_cmd_rcp(cmd_rcp):
-    # type: (str) -> None
+def init_cmd_rcp(cmd_rcp: str) -> None:
     '''initialize module global'''
 
     global CMD_RCP
@@ -50,8 +48,7 @@ def init_cmd_rcp(cmd_rcp):
     CMD_RCP = cmd_rcp
 
 
-def command(remote_addr, cmd):
-    # type: (Optional[str], str) -> str
+def command(remote_addr: Optional[str], cmd: str) -> str:
     '''issue a remote command
     The command is handled by dmftar-server
     Returns output
@@ -117,8 +114,7 @@ def command(remote_addr, cmd):
     return output
 
 
-def test_rsh(remote_addr):
-    # type: (str) -> None
+def test_rsh(remote_addr: str) -> None:
     '''test if the remote shell is clean
     May raise ExecError, RemoteError
     '''
@@ -160,8 +156,7 @@ def test_rsh(remote_addr):
         raise RemoteError('remote shell is not clean')
 
 
-def copy_stage(remote_addr, filelist, dstdir):
-    # type: (str, List[str], str) -> None
+def copy_stage(remote_addr: str, filelist: List[str], dstdir: str) -> None:
     '''remote-copy filelist from server to local destination directory
     May raise OSError, RemoteError
     '''
@@ -191,8 +186,7 @@ def copy_stage(remote_addr, filelist, dstdir):
         raise RemoteError('remote-copy error code: %d' % ret)
 
 
-def copy_store(filelist, remote_addr, dstdir):
-    # type: (List[str], str, str) -> None
+def copy_store(filelist: List[str], remote_addr: str, dstdir: str) -> None:
     '''remote-copy filelist to remote destination directory
     May raise OSError, RemoteError
     '''
