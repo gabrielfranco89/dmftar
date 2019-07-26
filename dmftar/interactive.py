@@ -1176,7 +1176,7 @@ def cmd_show(argv):
         out('no files selected for extraction yet')
         return
 
-    dirlist = sorted(dirlist)
+    dirlist = sorted(dirlist)   # type: ignore # dirlist is an iterable
     for path in dirlist:
         arr = EXTRACT[path]
 
