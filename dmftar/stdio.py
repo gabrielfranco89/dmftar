@@ -75,22 +75,4 @@ def debug(msg: str) -> None:
             del frames
 
 
-# FIXME remove unused function (?)
-def getch() -> str:
-    '''Returns character read from stdin
-    This implementation leaves ECHO enabled
-    '''
-
-    # Note: you should only use this when on a TTY;
-    # use isatty() to find out
-
-    fd = sys.stdin.fileno()
-    old_settings = termios.tcgetattr(fd)
-    try:
-        tty.setraw(sys.stdin.fileno())
-        ch = sys.stdin.read(1)
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
-    return ch
-
 # EOB
