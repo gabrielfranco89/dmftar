@@ -95,16 +95,11 @@ def change_volume() -> None:
             raise ValueError('invalid volume seq number: %d' % (env.tar_volume - 1))
         assert vol is not None  # this helps mypy
 
-        # FIXME can't we use str(arch) in both cases?
         # FIXME so much for OOP
         if isinstance(vol, RemoteVolume):
-            print('TD it is a RemoteVolume')
             batch_dir = os.path.dirname(vol.cache_dir)
         else:
-            print('TD it is a local Volume and Archive')
             batch_dir = str(arch)
-        print('TD str(arch) == %s' % str(arch))
-        print('TD batch_dir == %s' % batch_dir)
 
         # dmget the next-next batch of files
         # DMF is running ahead of tar
