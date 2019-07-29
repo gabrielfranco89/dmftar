@@ -93,8 +93,8 @@ class Archive:
 #            raise EnvironmentError(errno.EINVAL, 'invalid path in TAR_ARCHIVE environment variable')
 #
 #        self.path = os.sep.join(arr)
-        debug('archive.path = %s' % self.path)
-        debug('archive.name = %s' % self.name)
+        debug(f'archive.path = {self.path}')
+        debug(f'archive.name = {self.name}')
 
         self.tar_subcommand = env.tar_subcommand
 
@@ -103,17 +103,17 @@ class Archive:
             try:
                 self.num_volumes = int(os.environ['DMFTAR_NUMVOLS'])
             except ValueError:
-                raise EnvironmentError(errno.EINVAL, "invalid value for DMFTAR_NUMVOLS: '%s'" % os.environ['DMFTAR_NUMVOLS'])
+                raise EnvironmentError(errno.EINVAL, f"invalid value for DMFTAR_NUMVOLS: '{os.environ['DMFTAR_NUMVOLS']}'")
         else:
             self.num_volumes = 0
-        debug('archive.num_volumes = %d' % self.num_volumes)
+        debug(f'archive.num_volumes = {self.num_volumes}')
 
     def mkdir(self) -> None:
         '''make archive directory
         May raise OSError
         '''
 
-        dstdir = '%s' % self
+        dstdir = str(self)
         lib.mkdir_p(dstdir)
 
     def volume_bynumber(self, num: int, local: bool = False) -> Optional[Volume]:
@@ -156,10 +156,10 @@ class Archive:
         else:
             self._remote_count()
 
-        debug('archive.num_volumes = %d' % self.num_volumes)
+        debug(f'archive.num_volumes = {self.num_volumes}')
 
         # put into environment for volume-changer
-        os.environ['DMFTAR_NUMVOLS'] = '%d' % self.num_volumes
+        os.environ['DMFTAR_NUMVOLS'] = f'{self.num_volumes}'
 
     def _remote_count(self) -> None:
         '''get the number of remote volumes stored on the server
@@ -167,16 +167,19 @@ class Archive:
         '''
 
         # find out how many volumes there are
-        output = remote.command(self.remote, 'count %s' % self)
+        archive_dir = str(self)
+        output = remote.command(self.remote, f'count {archive_dir}')
 
+        # TODO if output is None: raise ValueError or RemoteError
         assert output is not None
+
         try:
             self.num_volumes = int(output)
         except ValueError:
-            raise ValueError("got invalid value from server: '%s'" % output.strip())
+            raise ValueError(f"got invalid value from server: '{output.strip()}'")
 
         if self.num_volumes <= 0:
-            raise ValueError('invalid number of volumes: %d' % self.num_volumes)
+            raise ValueError(f'invalid number of volumes: {self.num_volumes}')
 
     def _local_count(self) -> None:
         '''get the number of local volumes
@@ -193,7 +196,7 @@ class Archive:
             raise OSError(errno.ENOENT, 'No such directory', local_dir)
 
         if not os.path.isdir(os.path.join(local_dir, '0000')):
-            raise ValueError('%s: not an archive directory' % local_dir)
+            raise ValueError(f'{local_dir}: not an archive directory')
 
         # we don't use 'find | wc -l' because it's slow for large archives
         # and it wouldn't work if the cached files are already removed, so
@@ -201,7 +204,7 @@ class Archive:
         try:
             subdirs = os.listdir(local_dir)
         except OSError as err:
-            raise OSError(err.errno, 'listdir failed: %s' % err.strerror, local_dir)
+            raise OSError(err.errno, f'listdir failed: {err.strerror}', local_dir)
 
         # get the highest numbered subdir
         subdirs = sorted(subdirs, reverse=True)
@@ -215,14 +218,14 @@ class Archive:
                 break
 
         if sub < 0:
-            raise ValueError('%s: not an archive directory' % local_dir)
+            raise ValueError(f'{local_dir}: not an archive directory')
 
         # sub is highest numbered subdir under archive/
-        archive_subdir = os.path.join(local_dir, '%04d' % sub)
+        archive_subdir = os.path.join(local_dir, f'{sub:04}')
         try:
             files = os.listdir(archive_subdir)
         except OSError as err:
-            raise OSError('listdir failed: %s' % err.strerror, archive_subdir)
+            raise OSError(f'listdir failed: {err.strerror}', archive_subdir)
 
         prog = re.compile(Archive.REGEX_VOLUME)
 
@@ -246,7 +249,7 @@ class Archive:
                 highest = num
 
         if highest < 1:
-            raise ValueError('%s: no volumes found' % local_dir)
+            raise ValueError(f'{local_dir}: no volumes found')
 
         # volume count equals the highest volume number
         self.num_volumes = highest
@@ -277,11 +280,11 @@ class Archive:
                 return
 
             if archive_path in ('/', '.'):
-                error("cowardly refusing to delete '%s'" % self.path)
+                error(f"cowardly refusing to delete '{self.path}'")
                 return
 
             # delete entire tree
-            debug('deleting broken archive: %s' % archive_path)
+            debug(f'deleting broken archive: {archive_path}')
             try:
                 shutil.rmtree(archive_path)
             except OSError as err:
@@ -289,7 +292,7 @@ class Archive:
                 return
             #return (local func ends here)
 
-        debug('creating archive: %s' % self)
+        debug(f'creating archive: {self}')
 
         if self.remote is None:
             vol = Volume(self)
@@ -324,16 +327,17 @@ class Archive:
         # run dmget for second batch, too (DMF gets a head start)
         batch.dmget(2)
 
+        s_patterns = ' '.join(patterns)
         if self.remote is None:
-            stdout('tarring %s to %s' % (' '.join(patterns), self))
+            stdout(f'tarring {s_patterns} to {self}')
         else:
-            stdout('tarring %s to %s:%s' % (' '.join(patterns), self.remote, self))
+            stdout(f'tarring {s_patterns} to {self.remote}:{self}')
         # exec tar
         try:
             self._run_tar_create(patterns, tarvolume_filename)
             self._create_final_volume()
         except ExecError as err:
-            warning('leaving behind a half-finished archive in %s' % archive_dir)
+            warning(f'leaving behind a half-finished archive in {archive_dir}')
             raise err
 
     def _run_tar_create(self, patterns: List[str], tarvolume_filename: str) -> None:
@@ -358,7 +362,7 @@ class Archive:
                                {'$TAR_BINARY': self.config.tar_binary,
                                 '$VERBOSE': verbose,
                                 '$FIRST_VOLUME': tarvolume_filename,
-                                '$TAPELEN': '%d' % tape_length,
+                                '$TAPELEN': f'{tape_length}',
                                 '$VOLUME_CHANGER': self.config.volume_changer,
                                 '$FORCE_LOCAL': force_local,
                                 '$TAR_OPTIONS': self.config.tar_options})
@@ -369,15 +373,15 @@ class Archive:
         try:
             ret = subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
 
         if ret >= 2:
             prog = os.path.basename(cmd_arr[0])
-            raise ExecError('%s exited with return code %d' % (prog, ret))
+            raise ExecError(f'{prog} exited with return code {ret}')
 
         if ret == 1:
             prog = os.path.basename(cmd_arr[0])
-            warning('%s exited with a warning' % prog)
+            warning(f'{prog} exited with a warning')
 
     def _create_final_volume(self) -> None:
         '''run volume-changer for the final volume
@@ -406,7 +410,7 @@ class Archive:
         try:
             ret = subprocess.call([self.config.volume_changer, ], shell=False)
         except OSError as err:
-            raise ExecError('failed to run %s: %s' % (self.config.volume_changer, err.strerror))
+            raise ExecError(f'failed to run {self.config.volume_changer}: {err.strerror}')
 
         # this cleanup is run by the final volume-changer
         #vol.cleanup_cache()
@@ -424,7 +428,7 @@ class Archive:
 
         if ret != 0:
             prog = os.path.basename(self.config.volume_changer)
-            raise ExecError('%s exited with return code %d' % (prog, ret))
+            raise ExecError(f'{prog} exited with return code {ret}')
 
     def do_list(self) -> None:
         '''list archive contents
@@ -455,7 +459,7 @@ class Archive:
         volnum = 1
         while volnum <= self.num_volumes:
             # cat the index
-            stdout('volume #%d' % volnum)
+            stdout(f'volume #{volnum}')
             vol = self.volume_bynumber(volnum)
 
             if self.remote is None:
@@ -465,12 +469,12 @@ class Archive:
                     if next_vol is not None:
                         next_vol.dmget_idx()
 
-                lib.cat_file('%s.idx' % vol)
+                lib.cat_file(f'{vol}.idx')
 
             else:
                 # list remote index
                 assert isinstance(vol, RemoteVolume)    # this helps mypy
-                output = remote.command(self.remote, 'index %s' % vol.remote_filename())
+                output = remote.command(self.remote, f'index {vol.remote_filename()}')
                 if output is not None:
                     sys.stdout.write(output)
                     sys.stdout.flush()
@@ -493,7 +497,7 @@ class Archive:
         May raise ExecError
         '''
 
-        debug('extracting archive: %s' % self)
+        debug(f'extracting archive: {self}')
 
         # first find out how many volumes there are
         self.count_volumes()
@@ -506,7 +510,7 @@ class Archive:
         # this will automatically dmget volume #2
         vol.stage()
 
-        stdout('extracting %s' % self)
+        stdout(f'extracting {self}')
 
         # make tar -x command and execute it
         verbose = ''
@@ -548,15 +552,15 @@ class Archive:
         try:
             ret = subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
 
         if ret >= 2:
             prog = os.path.basename(cmd_arr[0])
-            raise ExecError('%s exited with return code %d' % (prog, ret))
+            raise ExecError(f'{prog} exited with return code {ret}')
 
         if ret == 1:
             prog = os.path.basename(cmd_arr[0])
-            warning('%s exited with a warning' % prog)
+            warning(f'{prog} exited with a warning')
 
         # cleanup cache of final volume
         vol = self.volume_bynumber(self.num_volumes)
@@ -586,7 +590,7 @@ class Archive:
 
         vol = self.volume_bynumber(1)
         assert isinstance(vol, RemoteVolume)    # this helps mypy
-        stdout('downloading %d volumes to %s' % (self.num_volumes, vol.cache_dir))
+        stdout(f'downloading {self.num_volumes} volumes to {vol.cache_dir}')
 
         volnum = 1
         while volnum <= self.num_volumes:
@@ -595,7 +599,7 @@ class Archive:
             vol.stage()
             volnum += 1
 
-        stdout('%s download finished' % self.name)
+        stdout(f'{self.name} download finished')
 
         # this will move the cache to destination dir
         self.config.keep_cache = True
@@ -623,7 +627,7 @@ class Archive:
         # first find out how many volumes there are
         self.count_volumes()
 
-        stdout('verifying checksum for %d volumes' % self.num_volumes)
+        stdout(f'verifying checksum for {self.num_volumes} volumes')
         vol = None
         try:
             volnum = 1
@@ -676,8 +680,7 @@ class Archive:
             options += 2
         assert options != 0
         text_options = ('', 'index', 'checksum', 'index and checksum')
-        stdout('regenerating %s files for %d volumes' % (text_options[options],
-                                                         self.num_volumes))
+        stdout(f'regenerating {text_options[options]} files for {self.num_volumes} volumes')
         vol = None
         volnum = 1
         while volnum <= self.num_volumes:
@@ -731,16 +734,16 @@ class Archive:
             May raise OSError
             '''
 
-            stdout('deleting %s' % dirname)
+            stdout(f'deleting {dirname}')
             try:
-                debug('rmdir %s' % dirname)
+                debug(f'rmdir {dirname}')
                 os.rmdir(dirname)
             except OSError as err:
                 if err.errno == errno.ENOENT:
                     # silently ignore (unless debug mode)
-                    debug('rmdir %s: error: %s' % (dirname, err.strerror))
+                    debug(f'rmdir {dirname}: error: {err.strerror}')
                 else:
-                    raise OSError(err.errno, 'failed to remove directory %s: %s' % (dirname, err.strerror))
+                    raise OSError(err.errno, f'failed to remove directory {dirname}: {err.strerror}')
             #return; local func ends here
 
         # first find out how many volumes there are
@@ -763,30 +766,30 @@ class Archive:
 
             # delete checksum file
             try:
-                debug('unlink %s.chksum' % filename)
-                os.unlink('%s.chksum' % filename)
+                debug(f'unlink {filename}.chksum')
+                os.unlink(f'{filename}.chksum')
             except OSError as err:
                 # silently ignore any error (unless debug mode)
-                debug('unlink %s.chksum: error: %s' % (filename, err.strerror))
+                debug(f'unlink {filename}.chksum: error: {err.strerror}')
 
             # delete index
             try:
-                debug('unlink %s.idx' % filename)
-                os.unlink('%s.idx' % filename)
+                debug(f'unlink {filename}.idx')
+                os.unlink(f'{filename}.idx')
             except OSError as err:
                 # silently ignore any error (unless debug mode)
-                debug('unlink %s.idx: error: %s' % (filename, err.strerror))
+                debug(f'unlink {filename}.idx: error: {err.strerror}')
 
             # delete volume file
             try:
-                debug('unlink %s' % filename)
+                debug(f'unlink {filename}')
                 os.unlink(filename)
             except OSError as err:
                 if err.errno == errno.ENOENT:
                     # silently ignore (unless debug mode)
-                    debug('unlink %s: error: %s' % (filename, err.strerror))
+                    debug(f'unlink {filename}: error: {err.strerror}')
                 else:
-                    raise OSError(err.errno, 'failed to delete %s: %s' % (filename, err.strerror))
+                    raise OSError(err.errno, f'failed to delete {filename}: {err.strerror}')
 
             if volnum % 1000 == 0:
                 # delete the volume directory
@@ -811,7 +814,7 @@ class Archive:
         assert self.remote is not None
 
         archive_dir = str(self)
-        output = remote.command(self.remote, 'delete-archive %s' % archive_dir)
+        output = remote.command(self.remote, f'delete-archive {archive_dir}')
 
         # workaround; stdout() will add an extra newline
         if output and output[-1] == '\n':
@@ -842,7 +845,7 @@ class Archive:
         # volbatch_start is a var passed to volume-changer through
         # a temp config file
         if start_number < self.config.volbatch_start:
-            debug('dmget already issued for volume #%d' % start_number)
+            debug(f'dmget already issued for volume #{start_number}')
             return []
 
         batch_size = 0
@@ -862,12 +865,12 @@ class Archive:
             volume_list.append(vol)
             idx += 1
 
-        debug('batch_size == %s' % bytesize.sprint(batch_size))
+        debug(f'batch_size == {bytesize.sprint(batch_size)}')
 
         if idx > self.config.volbatch_start:
             # save the volume number where we left off
             # the next batch starts at the next volume index
-            debug('next volbatch_start := %d' % idx)
+            debug(f'next volbatch_start := {idx}')
             self.config.volbatch_start = idx
             self.config.putenv()
 
@@ -915,7 +918,7 @@ class Archive:
             proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
                                     stdin=subprocess.PIPE)
         except OSError as err:
-            raise lib.ExecError('failed to run %s: %s' % (cmd_pipe_dmget[0], err.strerror))
+            raise lib.ExecError(f'failed to run {cmd_pipe_dmget[0]}: {err.strerror}')
 
         # any output from dmget will appear on stdout/stderr
         # because we didn't redirect those
