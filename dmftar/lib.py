@@ -92,7 +92,7 @@ def mkdir_p(dirname: str, mode: int = 0o750) -> None:
     try:
         os.makedirs(dirname, mode)
     except OSError as err:
-        raise RuntimeError('failed to make directory %s: %s' % (dirname, err.strerror))
+        raise RuntimeError(f'failed to make directory {dirname}: {err.strerror}')
 
 
 def search_path(cmd: str) -> str:
@@ -119,7 +119,7 @@ def search_path(cmd: str) -> str:
     except (OSError, KeyError):
         # fallthrough to raise ValueError
         pass
-    raise ValueError('%s: command not found on PATH' % cmd)
+    raise ValueError(f'{cmd}: command not found on PATH')
 
 
 def expand_cmd(cmd_str: str) -> str:
@@ -135,7 +135,7 @@ def expand_cmd(cmd_str: str) -> str:
 
         cmd = m.groups()[0]
         fullpath = search_path(cmd)
-        cmd_var = '${%s}' % cmd
+        cmd_var = f'${{{cmd}}}'
         cmd_str = cmd_str.replace(cmd_var, fullpath)
 
     return cmd_str
