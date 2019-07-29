@@ -117,8 +117,8 @@ def sprint(num: float, metric: int = SUFFIX_SI, precision: int = 0) -> str:
             raise RuntimeError("bug: invalid suffix value (again)")
 
     if precision <= 0:
-        return '%d %s' % (num, suffix)
+        return f'{num} {suffix}'
 
-    return '%.*f %s' % (precision, num, suffix)
+    return f'{num:.{precision}f} {suffix}'
 
 # EOB
