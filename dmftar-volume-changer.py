@@ -55,7 +55,7 @@ def tell_tar(tar_fd: int, vol: Optional[Volume]) -> None:
         # it's OK
         return
 
-    stdout('switching to volume #%d' % vol.number)
+    stdout(f'switching to volume #{vol.number}')
 
     # write name to tar_fd
     # I do it like this because os.write() may return a short write count
@@ -64,7 +64,7 @@ def tell_tar(tar_fd: int, vol: Optional[Volume]) -> None:
     try:
         f = os.fdopen(tar_fd, 'wb')
     except OSError as err:
-        raise RuntimeError('failed to open TAR_FD %d: %s' % (tar_fd, err.strerror))
+        raise RuntimeError(f'failed to open TAR_FD {tar_fd}: {err.strerror}')
 
     with f:
         f.write(tarfile.encode())
@@ -95,7 +95,7 @@ def change_volume() -> None:
         # note that the TAR_VOLUME number is always 1 ahead
         vol = arch.volume_bynumber(env.tar_volume - 1)
         if vol is None:
-            raise ValueError('invalid volume seq number: %d' % (env.tar_volume - 1))
+            raise ValueError(f'invalid volume seq number: {env.tar_volume - 1}')
         assert vol is not None  # this helps mypy
 
         # FIXME so much for OOP
@@ -140,7 +140,7 @@ def change_volume() -> None:
             vol.cleanup_cache()
 
     else:
-        raise EnvironmentError(errno.EINVAL, 'invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)
+        raise EnvironmentError(errno.EINVAL, f'invalid TAR_SUBCOMMAND: {arch.tar_subcommand}')
 
     # tell 'tar' name of next volume
     vol = arch.volume_bynumber(env.tar_volume)
@@ -163,7 +163,7 @@ if __name__ == '__main__':
         sys.exit(-1)
     except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
-            error('%s: %s' % (_err.filename, _err.strerror))
+            error(f'{_err.filename}: {_err.strerror}')
         else:
             error(_err.strerror)
         sys.exit(-1)
