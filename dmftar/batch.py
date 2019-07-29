@@ -40,8 +40,8 @@ class Batch:
     def __str__(self) -> str:
         '''Returns string object; the filename'''
 
-        return os.path.join(self.path, 'tmp', '%04d' % (self.volnum // 1000),
-                            'batch-%d.tmp' % self.volnum)
+        return os.path.join(self.path, 'tmp', f'{self.volnum // 1000:04}',
+                            f'batch-{self.volnum}.tmp')
 
     def make(self, patterns: List[str]) -> None:
         '''make set of 'batch' files
@@ -61,7 +61,7 @@ class Batch:
                 proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
                                         stdout=subprocess.PIPE)
             except OSError as err:
-                raise lib.ExecError('failed to run command: %s: %s' % (cmd_arr[0], err.strerror))
+                raise lib.ExecError(f'failed to run command: {cmd_arr[0]}: {err.strerror}')
 
             num_errors = 0
 
@@ -83,7 +83,7 @@ class Batch:
                     except OSError as err:
                         # print error message and continue for now
                         if hasattr(err, 'filename') and err.filename is not None:
-                            error('%s: %s' % (err.filename, err.strerror))
+                            error(f'{err.filename}: {err.strerror}')
                         else:
                             error(err.strerror)
                         num_errors += 1
@@ -100,7 +100,7 @@ class Batch:
 
             if proc.returncode != 0:
                 prog = os.path.basename(cmd_arr[0])
-                raise lib.ExecError('%s exited with return code %d' % (prog, proc.returncode))
+                raise lib.ExecError(f'{prog} exited with return code {proc.returncode}')
 
     def check_access(self, filename: str) -> None:
         '''check access to file or directory
@@ -132,7 +132,7 @@ class Batch:
         '''
 
         if self.config.volume_size < 0:
-            raise ValueError('illegal volume size: %d' % self.config.volume_size)
+            raise ValueError(f'illegal volume size: {self.config.volume_size}')
 
         # Note: it's sufficient to put only offline (OFL) files on this list
         # but getting the migration state in Python is not efficient
@@ -141,7 +141,7 @@ class Batch:
             self.filelist.append(filename)
 
         size = tarred_size(filename)
-#        debug('%12u  %s' % (size, filename))
+#        debug(f'{size:12}  {filename}')
 
         # split volume
         # note that a file may stretch over multiple volumes if
@@ -177,7 +177,7 @@ class Batch:
         May raise OSError, RuntimeError
         '''
 
-        debug('creating batch #%d' % self.volnum)
+        debug(f'creating batch #{self.volnum}')
 
         filename = str(self)
         # make directory
@@ -199,7 +199,7 @@ class Batch:
                     f.write(data)
 
         except OSError as err:
-            raise OSError('write failed: %s' % err.strerror, filename)
+            raise OSError(err.errno, f'write failed: {err.strerror}', filename)
 
         # no need to keep this in memory
         self.filelist = []
@@ -209,7 +209,7 @@ class Batch:
         May raise ExecError, OSError
         '''
 
-#        debug('dmgetting batch #%d' % volnum)
+#        debug(f'dmgetting batch #{volnum}')
         self.volnum = volnum
 
         self._do_dmget()
@@ -249,23 +249,23 @@ class Batch:
         try:
             filesize = os.path.getsize(filename)
             if filesize <= 0:
-                debug('batch #%d is empty; no files to dmget' % self.volnum)
+                debug(f'batch #{self.volnum} is empty; no files to dmget')
                 return
         except OSError as err:
-            debug('getsize(%s): %s' % (filename, err.strerror))
+            debug(f'getsize({filename}): {err.strerror}')
 
         # is this file on a DMF filesystem?
         if not dmf_capable(filename):
             # can not use dmget here
             return
 
-        stdout('dmgetting batch #%d' % self.volnum)
+        stdout(f'dmgetting batch #{self.volnum}')
 
         # open the batch data file
         try:
             f = open(filename, 'rb')
         except OSError as err:
-            raise OSError(err.errno, 'read failed: %s' % err.strerror, filename)
+            raise OSError(err.errno, f'read failed: {err.strerror}', filename)
 
         with f:
             # go run pipe dmget -0
@@ -279,7 +279,7 @@ class Batch:
                 proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
                                         stdin=subprocess.PIPE)
             except OSError as err:
-                raise lib.ExecError('failed to run %s: %s' % (cmd_pipe_dmget[0], err.strerror))
+                raise lib.ExecError(f'failed to run {cmd_pipe_dmget[0]}: {err.strerror}')
 
             while True:
                 # copy data from batch file to xargs -0
@@ -287,7 +287,7 @@ class Batch:
                 try:
                     data = f.read(4096)
                 except OSError as err:
-                    raise OSError(err.errno, 'read failed: %s' % err.strerror, filename)
+                    raise OSError(err.errno, f'read failed: {err.strerror}', filename)
 
                 if not data:
                     break
@@ -304,7 +304,7 @@ class Batch:
         '''delete batch file'''
 
         filename = str(self)
-        debug('cleanup: deleting %s' % filename)
+        debug(f'cleanup: deleting {filename}')
         try:
             os.unlink(filename)
         except OSError:
@@ -334,15 +334,14 @@ class Batch:
 def tarred_size(filename: str) -> int:
     '''Returns the size of file + tar header
     It is a rough estimate
+    May raise OSError
     '''
 
     size = 0
 
     if os.path.isfile(filename) and not os.path.islink(filename):
-        try:
-            size = os.path.getsize(filename)
-        except OSError as err:
-            raise OSError(err.errno, err.strerror, filename)
+        # this might raise OSError
+        size = os.path.getsize(filename)
 
     # tar uses blocks
     if size % 1024 > 0:
