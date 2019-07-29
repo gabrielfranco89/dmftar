@@ -54,7 +54,7 @@ def debug(msg: str) -> None:
         try:
             if DEBUG_COLORS:
                 sys.stdout.write('\x1b[32m')
-            sys.stdout.write('%% %s %s(): ' % (PROG, frames[1][3]))
+            sys.stdout.write(f'% {PROG} {frames[1][3]}(): ')
             if DEBUG_COLORS:
                 sys.stdout.write('\x1b[0m')
             print(msg)
@@ -63,7 +63,7 @@ def debug(msg: str) -> None:
 #            for local_var in context.f_locals:
 #                if DEBUG_COLORS:
 #                    sys.stdout.write('\x1b[32m')
-#                print('%% %16s = ' % local_var, end='')
+#                print(f'% {local_var:16} = ', end='')
 #                if DEBUG_COLORS:
 #                    sys.stdout.write('\x1b[0m')
 #                print(context.f_locals[local_var])
