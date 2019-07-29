@@ -88,12 +88,8 @@ class IndexEntry:
         (used only for debugging)
         '''
 
-        if self.isdir():
-            isdir = 'DIR'
-        else:
-            isdir = '-'
-
-        return '<IndexEntry>(%s,%s)' % (self.name, isdir)
+        isdir = 'DIR' if self.isdir() else '-'
+        return f'<IndexEntry>({self.name},{isdir})'
 
     def parse(self, line: str, init_unescape: bool = False, init_mode: bool = False) -> None:
         '''fill in stat info from dmftar index line
@@ -106,12 +102,12 @@ class IndexEntry:
         try:
             self.size = int(size)
         except ValueError:
-            raise ValueError('invalid size: %s %s' % (size, self.path))
+            raise ValueError(f'invalid size: {size} {self.path}')
 
         try:
             self.mtime = time.strptime(mtime, '%Y-%m-%d %H:%M')
         except ValueError:
-            raise ValueError('invalid time format: %s %s' % (mtime, self.path))
+            raise ValueError(f'invalid time format: {mtime} {self.path}')
 
         if init_unescape and self.linkdest is not None:
             self.linkdest = unescape(self.linkdest)
@@ -125,7 +121,7 @@ class IndexEntry:
             try:
                 mode = self.parse_mode(self.mode)
             except IndexError:
-                raise ValueError("%s: invalid mode '%s' in index" % (self.path, self.mode))
+                raise ValueError(f"{self.path}: invalid mode '{self.mode}' in index")
 
             self.imode = stat.S_IMODE(mode)
             self.ifmt = stat.S_IFMT(mode)
@@ -148,7 +144,7 @@ class IndexEntry:
         try:
             owner, group = owner.split('/', 1)
         except ValueError:
-            raise ValueError('parse error for owner: %s %s' % (owner, path))
+            raise ValueError(f'parse error for owner: {owner} {path}')
 
         mtime = date + ' ' + mtime
 
@@ -159,20 +155,20 @@ class IndexEntry:
             try:
                 path, linkdest = path.split(' -> ', 1)
             except ValueError:
-                raise ValueError('parse error for symbolic link: %s' % path)
+                raise ValueError(f'parse error for symbolic link: {path}')
 
             if ' -> ' in linkdest:
-                warning('unable to reliably parse symbolic link: %s -> %s' % (path, linkdest))
+                warning(f'unable to reliably parse symbolic link: {path} -> {linkdest}')
 
         elif mode[0] == 'h':
             # it's a hard link
             try:
                 path, linkdest = path.split(' link to ', 1)
             except ValueError:
-                raise ValueError('parse error for hard link: %s' % path)
+                raise ValueError(f'parse error for hard link: {path}')
 
             if ' link to ' in linkdest:
-                warning('unable to reliably parse hard link: %s link to %s' % (path, linkdest))
+                warning(f'unable to reliably parse hard link: {path} link to {linkdest}')
 
         # Note: self.linkdest may (or may not) have a trailing slash
 
