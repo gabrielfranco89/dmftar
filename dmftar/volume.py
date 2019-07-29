@@ -41,9 +41,8 @@ class Volume:
             return os.path.join(str(self.archive), '0000',
                                 self.archive.name + '.tar')
 
-        return os.path.join(str(self.archive),
-                            '%04d' % (self.number // 1000),
-                            self.archive.name + '.tar-%d' % self.number)
+        return os.path.join(str(self.archive), f'{self.number // 1000:04}',
+                            f'{self.archive.name}.tar-{self.number}')
 
     def mkdir(self) -> None:
         '''make directory where to put this volume
@@ -58,7 +57,7 @@ class Volume:
                 # already exists (which is fine)
                 return
 
-            raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
+            raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}')
 
     def getsize(self) -> int:
         '''Return size of this volume
@@ -126,7 +125,7 @@ class Volume:
         if not os.access(cmd_arr[0], os.X_OK):
             # dmget/dmput command not found
             # pretend it's OK; do not issue an error here
-            debug('%s: command not found' % cmd_arr[0])
+            debug(f'{cmd_arr[0]}: command not found')
             return
 
         # the index file too
@@ -136,12 +135,13 @@ class Volume:
 
         # NB. the checksum file is too small to be migrated by DMF
 
-        debug('running %s' % ' '.join(cmd_arr))
+        s_cmd_arr = ' '.join(cmd_arr)
+        debug(f'running {s_cmd_arr}')
         try:
             # return code of dmget/dmput is ignored
             subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
 
     def dmget_idx(self) -> None:
         '''dmget only the volume index
@@ -149,7 +149,7 @@ class Volume:
         May raise OSError
         '''
 
-        volume_idx = '%s.idx' % self
+        volume_idx = f'{self}.idx'
         if not os.path.isfile(volume_idx):
             raise OSError(errno.ENOENT, 'No such file', volume_idx)
 
@@ -168,15 +168,16 @@ class Volume:
         if not os.access(cmd_arr[0], os.X_OK):
             # dmget/dmput command not found
             # pretend it's OK; do not raise an error
-            debug('%s: command not found' % cmd_arr[0])
+            debug(f'{cmd_arr[0]}: command not found')
             return
 
-        debug('running %s' % ' '.join(cmd_arr))
+        s_cmd_arr = ' '.join(cmd_arr)
+        debug(f'running {s_cmd_arr}')
         try:
             # return code of dmget/dmput is ignored
             subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
 
     def prefetch(self) -> None:
         '''issue dmget to fetch bunch of volumes'''
@@ -204,11 +205,11 @@ class Volume:
 
         volume_filename = str(self)
         index_filename = volume_filename + '.idx'
-        debug('create index: %s' % index_filename)
+        debug(f'create index: {index_filename}')
         try:
             f = open(index_filename, 'w+b')
             with f:
-                stdout('indexing volume #%d' % self.number)
+                stdout(f'indexing volume #{self.number}')
 
                 f_devnull = open(os.devnull, 'w')
                 with f_devnull:
@@ -225,10 +226,10 @@ class Volume:
                         # because tar always prints errors for multi-volumes
                         subprocess.call(cmd_arr, shell=False, stdout=f, stderr=f_devnull)
                     except OSError as err:
-                        raise ExecError('failed to run %s tvf: %s' % (cmd_arr[0], err.strerror))
+                        raise ExecError(f'failed to run {cmd_arr[0]} tvf: {err.strerror}')
 
         except OSError as err:
-            raise OSError(err.errno, 'write error: %s' % err.strerror, index_filename)
+            raise OSError(err.errno, f'write error: {err.strerror}', index_filename)
 
         self.make_index_readonly()
 
@@ -242,7 +243,7 @@ class Volume:
             # skip checksumming because cmd-line option --no-chksum
             return
 
-        stdout('checksumming volume #%d' % self.number)
+        stdout(f'checksumming volume #{self.number}')
 
         chksum = Checksum(str(self), self.archive.config.algorithm)
         chksum.calc()
@@ -258,7 +259,7 @@ class Volume:
             # skip checksumming because cmd-line option --no-chksum
             return
 
-        stdout('verifying checksum for volume #%d' % self.number)
+        stdout(f'verifying checksum for volume #{self.number}')
 
         chksum1 = Checksum(str(self))
         try:
@@ -269,7 +270,7 @@ class Volume:
             #else
             # print the error message
             if isinstance(err, OSError):
-                error('%s: %s' % (err.filename, err.strerror))      # pylint: disable=no-member
+                error(f'{err.filename}: {err.strerror}')    # pylint: disable=no-member
             else:
                 error(str(err))
 
@@ -280,7 +281,7 @@ class Volume:
         chksum2 = Checksum(str(self), chksum1.algorithm)
         chksum2.calc()
         if chksum1 != chksum2:
-            raise ChecksumError('checksum failure: %s' % self)
+            raise ChecksumError(f'checksum failure: {self}')
 
     def make_readonly(self) -> None:
         '''remove write access bit'''
@@ -291,41 +292,38 @@ class Volume:
             mode = stat.S_IMODE(statbuf.st_mode)
             # clear write access bits
             mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
-            debug('chmod %04o %s' % (mode, filename))
+            debug(f'chmod {mode:04o} {filename}')
             os.chmod(filename, mode)
         except OSError as err:
-            warning('failed to make volume #%d read-only: %s' %
-                    (self.number, err.strerror))
+            warning(f'failed to make volume #{self.number} read-only: {err.strerror}')
 
     def make_index_readonly(self) -> None:
         '''remove write access bit from index file'''
 
-        filename = '%s.idx' % self
+        filename = f'{self}.idx'
         try:
             statbuf = os.lstat(filename)
             mode = stat.S_IMODE(statbuf.st_mode)
             # clear write access bits
             mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
-            debug('chmod %04o %s' % (mode, filename))
+            debug(f'chmod {mode:04o} {filename}')
             os.chmod(filename, mode)
         except OSError as err:
-            warning('failed to make volume index #%d read-only: %s' %
-                    (self.number, err.strerror))
+            warning(f'failed to make volume index #{self.number} read-only: {err.strerror}')
 
     def make_checksum_readonly(self) -> None:
         '''remove write access bit from checksum file'''
 
-        filename = '%s.chksum' % self
+        filename = f'{self}.chksum'
         try:
             statbuf = os.lstat(filename)
             mode = stat.S_IMODE(statbuf.st_mode)
             # clear write access bits
             mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
-            debug('chmod %04o %s' % (mode, filename))
+            debug(f'chmod {mode:04o} {filename}')
             os.chmod(filename, mode)
         except OSError as err:
-            warning('failed to make volume checksum #%d read-only: %s' %
-                    (self.number, err.strerror))
+            warning(f'failed to make volume checksum #{self.number} read-only: {err.strerror}')
 
     def recreate_index(self) -> None:
         '''re-create the volume index file'''
@@ -338,18 +336,17 @@ class Volume:
         (so that it can be rewritten, regenerated)
         '''
 
-        filename = '%s.idx' % self
+        filename = f'{self}.idx'
         try:
             statbuf = os.lstat(filename)
             mode = stat.S_IMODE(statbuf.st_mode)
             # set user write access bit
             mode |= stat.S_IWUSR
-            debug('chmod %04o %s' % (mode, filename))
+            debug(f'chmod {mode:04o} {filename}')
             os.chmod(filename, mode)
         except OSError as err:
             # silently ignored (unless debug mode)
-            debug('failed to set write access bit on volume index '
-                  '#%d : %s' % (self.number, err.strerror))
+            debug(f'failed to set write access bit on volume index #{self.number} : {err.strerror}')
 
     def recreate_chksum(self) -> None:
         '''re-create the volume checksum file'''
@@ -362,18 +359,17 @@ class Volume:
         (so that it can be rewritten, regenerated)
         '''
 
-        filename = '%s.chksum' % self
+        filename = f'{self}.chksum'
         try:
             statbuf = os.lstat(filename)
             mode = stat.S_IMODE(statbuf.st_mode)
             # set user write access bit
             mode |= stat.S_IWUSR
-            debug('chmod %04o %s' % (mode, filename))
+            debug(f'chmod {mode:04o} {filename}')
             os.chmod(filename, mode)
         except OSError as err:
             # silently ignored (unless debug mode)
-            debug('failed to set write access bit on volume checksum '
-                  '#%d : %s' % (self.number, err.strerror))
+            debug(f'failed to set write access bit on volume checksum #{self.number} : {err.strerror}')
 
     def lock_directory(self) -> None:
         '''sets the directory as read-only'''
@@ -393,11 +389,10 @@ class Volume:
             # clear write access bits
             mode &= ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
             try:
-                debug('chmod %04o %s' % (mode, path))
+                debug(f'chmod {mode:04o} {path}')
                 os.chmod(path, mode)
             except OSError as err:
-                warning('failed to set directory %s read-only: %s' %
-                        (path, err.strerror))
+                warning(f'failed to set directory {path} read-only: {err.strerror}')
 
     def unlock_directory(self) -> None:
         '''sets the directory as writeable (by user)'''
@@ -417,12 +412,11 @@ class Volume:
             # set user write access bit
             mode |= stat.S_IWUSR
             try:
-                debug('chmod %04o %s' % (mode, path))
+                debug(f'chmod {mode:04o} {path}')
                 os.chmod(path, mode)
             except OSError as err:
                 # should this be an error?
-                warning('failed to set write access on directory %s : '
-                        '%s' % (path, err.strerror))
+                warning(f'failed to set directory {path} writeable: {err.strerror}')
 
 
 
@@ -447,10 +441,9 @@ class RemoteVolume(Volume):
         except KeyError:
             assert arch.name is not None    # this helps mypy
             # place cache under current dir
-            self.cache_dir = os.path.join('dmftar-cache.%u' % os.getpid(),
-                                          arch.name)
+            self.cache_dir = os.path.join(f'dmftar-cache.{os.getpid()}', arch.name)
             os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
-        debug('cache_dir = %s' % self.cache_dir)
+        debug(f'cache_dir = {self.cache_dir}')
 
     def __str__(self) -> str:
         '''Returns path+filename of volume in local cache'''
@@ -461,8 +454,8 @@ class RemoteVolume(Volume):
             return os.path.join(self.cache_dir, '0000',
                                 self.archive.name + '.tar')
 
-        return os.path.join(self.cache_dir, '%04d' % (self.number // 1000),
-                            self.archive.name + '.tar-%d' % self.number)
+        return os.path.join(self.cache_dir, f'{self.number // 1000:04}',
+                            f'{self.archive.name}.tar-{self.number}')
 
     def cache_filename(self) -> str:
         '''Returns path+filename of volume in local cache'''
@@ -491,19 +484,19 @@ class RemoteVolume(Volume):
                 # already exists, ignore
                 return
 
-            raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
+            raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}')
 
     def getsize(self) -> int:
         '''Return size of this volume
         May raise RemoteError, ValueError
         '''
 
-        output = remote.command(self.archive.remote, 'size %s' % self.remote_filename())
+        output = remote.command(self.archive.remote, f'size {self.remote_filename()}')
         assert output is not None
         try:
             return int(output)
         except ValueError:
-            raise ValueError('invalid server response: %s' % output)
+            raise ValueError(f'invalid server response: {output}')
 
     def stage(self, missing_checksum_is_error: bool = False) -> None:
         '''get files here
@@ -536,7 +529,7 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmget
-        remote.command(self.archive.remote, 'dmget %s' % self.remote_filename())
+        remote.command(self.archive.remote, f'dmget {self.remote_filename()}')
 
     def dmput(self) -> None:
         '''copy the file over to remote server and
@@ -545,7 +538,7 @@ class RemoteVolume(Volume):
         '''
 
         # issue remote dmput
-        remote.command(self.archive.remote, 'dmput %s' % self.remote_filename())
+        remote.command(self.archive.remote, f'dmput {self.remote_filename()}')
 
     def dmget_idx(self) -> None:
         '''dmget only the volume index'''
@@ -581,8 +574,7 @@ class RemoteVolume(Volume):
                 return
 
         # make argument string
-        num_plus_archivedir = '%d+%d+%s' % (start_number, num,
-                                            str(self.archive))
+        num_plus_archivedir = f'{start_number}+{num}+{self.archive}'
         # return value is ignored (don't care)
         try:
             remote.command(self.archive.remote, 'prefetch ' + num_plus_archivedir)
@@ -604,7 +596,7 @@ class RemoteVolume(Volume):
             os.makedirs(dstdir, 0o750)
         except OSError as err:
             if err.errno != errno.EEXIST:
-                raise RuntimeError('failed to create dir %s: %s' % (dstdir, err.strerror))
+                raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}')
 
         assert self.archive.remote is not None  # this helps mypy
 
@@ -655,7 +647,7 @@ class RemoteVolume(Volume):
             # skip checksumming because cmd-line option --no-chksum
             return
 
-        stdout('verifying checksum for volume #%d' % self.number)
+        stdout(f'verifying checksum for volume #{self.number}')
 
         # use the cached file
         filename = self.cache_filename()
@@ -669,18 +661,18 @@ class RemoteVolume(Volume):
             #else:
             # print the error message
             if isinstance(err, OSError):
-                error('%s: %s' % (err.filename, err.strerror))      # pylint: disable=no-member
+                error(f'{err.filename}: {err.strerror}')    # pylint: disable=no-member
             else:
                 error(str(err))
 
-            warning('unable to verify checksum: %s' % self)
+            warning(f'unable to verify checksum: {self}')
             # ignore error; return here
             return
 
         chksum2 = Checksum(filename, chksum1.algorithm)
         chksum2.calc()
         if chksum1 != chksum2:
-            raise ChecksumError('checksum failure: %s' % self)
+            raise ChecksumError(f'checksum failure: {self}')
 
     def cleanup_cache(self) -> None:
         '''delete local cache'''
@@ -688,10 +680,10 @@ class RemoteVolume(Volume):
         filename = self.cache_filename()
 
         if self.archive.config.keep_cache:
-            debug('keep-cache, not deleting %s' % filename)
+            debug(f'keep-cache, not deleting {filename}')
             return
 
-        debug('cleanup cache: deleting %s' % filename)
+        debug(f'cleanup cache: deleting {filename}')
         try:
             os.unlink(filename)
         except OSError:
@@ -699,7 +691,7 @@ class RemoteVolume(Volume):
             pass
 
         filename_idx = filename + '.idx'
-        debug('cleanup cache: deleting %s' % filename_idx)
+        debug(f'cleanup cache: deleting {filename_idx}')
         try:
             os.unlink(filename_idx)
         except OSError:
@@ -707,7 +699,7 @@ class RemoteVolume(Volume):
             pass
 
         filename_chksum = filename + '.chksum'
-        debug('cleanup cache: deleting %s' % filename_chksum)
+        debug(f'cleanup cache: deleting {filename_chksum}')
         try:
             os.unlink(filename_chksum)
         except OSError:
@@ -722,14 +714,13 @@ class RemoteVolume(Volume):
         '''remove top-level local cache dir'''
 
         if self.archive.config.keep_cache:
-            debug('keep-cache, not removing %s' % self.cache_dir)
+            debug(f'keep-cache, not removing {self.cache_dir}')
             assert self.archive.name    # this helps mypy
-            debug('rename %s -> %s' % (self.cache_dir, self.archive.name))
+            debug(f'rename {self.cache_dir} -> {self.archive.name}')
             try:
                 os.rename(self.cache_dir, self.archive.name)
             except OSError as err:
-                error('failed to move %s/ to %s/ : %s' %
-                      (self.cache_dir, self.archive.name, err.strerror))
+                error(f'failed to move {self.cache_dir}/ to {self.archive.name}/ : {err.strerror}')
                 return
 
             # the toplevel cache_dir is still there
@@ -741,28 +732,27 @@ class RemoteVolume(Volume):
         if (cache_dir.startswith('dmftar-cache.') and
                 os.path.isdir(cache_dir)):
             try:
-                debug('rmdir %s' % cache_dir)
+                debug(f'rmdir {cache_dir}')
                 shutil.rmtree(cache_dir)
             except OSError as err:
-                warning('failed to cleanup %s/ : %s' %
-                        (cache_dir, err.strerror))
+                warning(f'failed to cleanup {cache_dir}/ : {err.strerror}')
 
     def lock_directory(self) -> None:
         '''locks remote directory'''
 
         path = os.path.dirname(self.remote_filename())
         try:
-            remote.command(self.archive.remote, 'lock %s' % path)
+            remote.command(self.archive.remote, f'lock {path}')
         except remote.RemoteError:
-            warning('failed to set remote directory %s read-only' % path)
+            warning(f'failed to set remote directory {path} read-only')
 
     def unlock_directory(self) -> None:
         '''unlocks remote directory'''
 
         path = os.path.dirname(self.remote_filename())
         try:
-            remote.command(self.archive.remote, 'unlock %s' % path)
+            remote.command(self.archive.remote, f'unlock {path}')
         except remote.RemoteError:
-            warning('failed to set write access on directory %s' % path)
+            warning(f'failed to set write access on directory {path}')
 
 # EOB
