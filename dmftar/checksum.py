@@ -38,8 +38,7 @@ class Checksum:
     def __str__(self) -> str:
         '''Returns string object'''
 
-        return '%s %s %s' % (self.algorithm, self.sum,
-                             os.path.basename(self.filename))
+        return f'{self.algorithm} {self.sum} {os.path.basename(self.filename)}'
 
     def __eq__(self, other: object) -> bool:
         '''Returns True if checksums match'''
@@ -79,14 +78,14 @@ class Checksum:
         May raise OSError, ValueError
         '''
 
-        debug('checksumming %s' % self.filename)
+        debug(f'checksumming {self.filename}')
 
         # make hashlib checksum object
         assert self.algorithm is not None
         try:
             chksum = hashlib.new(self.algorithm)
         except ValueError:
-            raise ValueError('unsupported checksum algorithm: %s' % self.algorithm)
+            raise ValueError(f'unsupported checksum algorithm: {self.algorithm}')
 
         self.sum = None
 
@@ -111,13 +110,13 @@ class Checksum:
         '''
 
         checksum_file = self.filename + '.chksum'
-        debug('loading checksum from %s' % checksum_file)
+        debug(f'loading checksum from {checksum_file}')
 
         f = open(checksum_file)
         with f:
             line = f.readline()
             if not line:
-                raise ValueError('no data in checksum file: %s' % checksum_file)
+                raise ValueError(f'no data in checksum file: {checksum_file}')
 
             # strip only the last newline
             # filename field might end with whitespace
@@ -125,24 +124,23 @@ class Checksum:
                 line = line[:-1]
 
             if not line:
-                raise ValueError('invalid checksum file format: %s' % checksum_file)
+                raise ValueError(f'invalid checksum file format: {checksum_file}')
 
             # line should be like "md5 abcdef00 volume"
             arr = line.split(' ', 2)
             if len(arr) != 3:
-                raise ValueError('invalid checksum file format: %s' % checksum_file)
+                raise ValueError(f'invalid checksum file format: {checksum_file}')
 
             logged_filename = os.path.basename(arr[2])
             if logged_filename != os.path.basename(self.filename):
-                warning('filename mismatch in checksum file: %s' %
-                        checksum_file)
+                warning(f'filename mismatch in checksum file: {checksum_file}')
 
             algorithm = arr[0]
             # check if the algorithm is known
             try:
                 _ = hashlib.new(algorithm)
             except ValueError:
-                raise ValueError('unsupported checksum algorithm: %s' % algorithm)
+                raise ValueError(f'unsupported checksum algorithm: {algorithm}')
             else:
                 self.algorithm = algorithm
 
@@ -154,13 +152,13 @@ class Checksum:
         '''
 
         checksum_filename = self.filename + '.chksum'
-        debug('saving checksum as %s' % checksum_filename)
+        debug(f'saving checksum as {checksum_filename}')
 
         if self.sum is None:
             raise ValueError('checksum is None, not saving it')
 
         f = open(checksum_filename, 'w')
         with f:
-            f.write('%s\n' % self)
+            f.write(f'{self}\n')
 
 # EOB
