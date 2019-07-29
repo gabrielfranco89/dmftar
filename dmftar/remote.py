@@ -75,7 +75,7 @@ def command(remote_addr: Optional[str], cmd: str) -> str:
                                 stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE)
     except OSError as err:
-        raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
 
     # URI encode the command argument (if any)
     arr = cmd.split(' ', 1)
@@ -109,7 +109,7 @@ def command(remote_addr: Optional[str], cmd: str) -> str:
     if proc.returncode != 0:
         # error message will have been printed
         prog = os.path.basename(cmd_arr[0])
-        raise RemoteError('%s exited with return code %d' % (prog, proc.returncode))
+        raise RemoteError(f'{prog} exited with return code {proc.returncode}')
 
     return output
 
@@ -126,15 +126,15 @@ def test_rsh(remote_addr: str) -> None:
     assert CMD_RSH is not None
 
     cmd = CMD_RSH + ' ' + remote_addr + ' ' + CMD_RSH_TEST
+    debug(f'running {cmd}')
     cmd_arr = cmd.split()
-    debug('running %s' % ' '.join(cmd_arr))
     sys.stdout.flush()
     try:
         proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
     except OSError as err:
-        raise ExecError('failed to run %s: %s' % (cmd_arr[0], err.strerror))
+        raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
 
     output_data, errput_data = proc.communicate()
     output = output_data.decode()
@@ -150,7 +150,7 @@ def test_rsh(remote_addr: str) -> None:
 
     if proc.returncode != 0:
         prog = os.path.basename(cmd_arr[0])
-        raise RemoteError('%s exited with return code %d' % (prog, proc.returncode))
+        raise RemoteError(f'{prog} exited with return code {proc.returncode}')
 
     if output != RSH_TEST_MSG:
         raise RemoteError('remote shell is not clean')
@@ -183,7 +183,7 @@ def copy_stage(remote_addr: str, filelist: List[str], dstdir: str) -> None:
     ret = subprocess.call(cmd_arr, shell=False)
     if ret != 0:
         # scp will have printed a message about this
-        raise RemoteError('remote-copy error code: %d' % ret)
+        raise RemoteError(f'remote-copy error code: {ret}')
 
 
 def copy_store(filelist: List[str], remote_addr: str, dstdir: str) -> None:
@@ -210,6 +210,6 @@ def copy_store(filelist: List[str], remote_addr: str, dstdir: str) -> None:
     ret = subprocess.call(cmd_arr, shell=False)
     if ret != 0:
         # scp will have printed a message about this
-        raise RemoteError('remote-copy error code: %d' % ret)
+        raise RemoteError(f'remote-copy error code: {ret}')
 
 # EOB
