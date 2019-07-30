@@ -919,7 +919,20 @@ class Archive:
             arr.append(f'{vol}.idx')
             if not index_only:
                 arr.append(str(vol))
+        # null-terminated list
         input_str = '\0'.join(arr) + '\0'
+
+        # execute dmget
+        self._do_pipe_dmget(input_str)
+
+    def _do_pipe_dmget(self, input_str: str) -> None:
+        '''Execute dmget, piping input string into dmget
+        May raise OSError, ExecError
+        '''
+
+        # this was already checked before
+        # this helps mypy
+        assert self.config.pipe_cmd_dmget_batch is not None
 
         cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
         debug('running ' + ' '.join(cmd_pipe_dmget))
