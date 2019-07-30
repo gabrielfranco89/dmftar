@@ -140,17 +140,17 @@ class Archive:
         '''
 
         if count_local or self.remote is None:
-            self._local_count()
+            self.num_volumes = self._local_count()
         else:
-            self._remote_count()
+            self.num_volumes = self._remote_count()
 
         debug(f'archive.num_volumes = {self.num_volumes}')
 
         # put into environment for volume-changer
         os.environ['DMFTAR_NUMVOLS'] = f'{self.num_volumes}'
 
-    def _remote_count(self) -> None:
-        '''get the number of remote volumes stored on the server
+    def _remote_count(self) -> int:
+        '''Returns number of remote volumes stored on the server
         May raise RemoteError, ValueError
         '''
 
@@ -158,19 +158,21 @@ class Archive:
         archive_dir = str(self)
         output = remote.command(self.remote, f'count {archive_dir}')
 
-        # TODO if output is None: raise ValueError or RemoteError
+        # FIXME if output is None: raise ValueError or RemoteError
         assert output is not None
 
         try:
-            self.num_volumes = int(output)
+            num_volumes = int(output)
         except ValueError:
             raise ValueError(f"got invalid value from server: '{output.strip()}'")
 
-        if self.num_volumes <= 0:
-            raise ValueError(f'invalid number of volumes: {self.num_volumes}')
+        if num_volumes <= 0:
+            raise ValueError(f'invalid number of volumes: {num_volumes}')
 
-    def _local_count(self) -> None:
-        '''get the number of local volumes
+        return num_volumes
+
+    def _local_count(self) -> int:
+        '''Returns the number of local volumes
         This initializes self.num_volumes
         May raise OSError, ValueError
         '''
@@ -190,9 +192,8 @@ class Archive:
         if not os.path.isdir(os.path.join(local_dir, '0000')):
             raise ValueError(f'{local_dir}: not an archive directory')
 
-        # TODO return count
         # volume count equals the highest volume number under directory
-        self.num_volumes = self._highest_volume(local_dir)
+        return self._highest_volume(local_dir)
 
     @staticmethod
     def _highest_volume(archive_dir: str) -> int:
@@ -202,6 +203,7 @@ class Archive:
 
         # get highest numbered subdir under archive/
         archive_subdir = Archive._highest_subdir(archive_dir)
+        # get the highest volume number under subdir
         return Archive._highest_volume_in_subdir(archive_subdir)
 
     @staticmethod
