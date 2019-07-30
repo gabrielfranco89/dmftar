@@ -12,16 +12,13 @@ import errno
 import tempfile
 import hashlib
 
-try:
-    from typing import Tuple, Union, Optional   # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Union, Optional
 
 from dmftar import bytesize, lib, remote, stdio
 from dmftar.stdio import error, debug
 
 
-class Config(object):
+class Config:
     '''represents config parameters and options'''
 
     DEFAULT_CONFIG = '$PREFIX/etc/dmftar.conf'
@@ -51,8 +48,7 @@ class Config(object):
     DEFAULT_CMD_FIND_BATCH = '${find} $SRCDIR -print0'
 
     @staticmethod
-    def find_config():
-        # type: () -> None
+    def find_config() -> None:
         '''set the default config file'''
 
         # load system-wide config
@@ -75,8 +71,7 @@ class Config(object):
         # but Python is a dynamic language, so we can
         Config.DEFAULT_CONFIG = filename.replace('$PREFIX', prefix)
 
-    def __init__(self):
-        # type: () -> None
+    def __init__(self) -> None:
         '''initialise instance
         May raise ValueError
         '''
@@ -124,15 +119,14 @@ class Config(object):
 
         try:
             # may be missing if we don't have dmget
-            self.pipe_cmd_dmget_batch = lib.expand_cmd( \
-                Config.DEFAULT_PIPE_CMD_DMGET_BATCH)    # type: Optional[str]
+            self.pipe_cmd_dmget_batch = lib.expand_cmd(Config.DEFAULT_PIPE_CMD_DMGET_BATCH)     # type: Optional[str]
         except ValueError as err:
             # only fatal if we do have dmget
             if self.cmd_dmget is not None:
                 # re-raise ValueError
                 raise err
-            else:
-                self.pipe_cmd_dmget_batch = None
+            #else:
+            self.pipe_cmd_dmget_batch = None
 
         # well ... these are not a truly config variables;
         # just command-line options and temp vars passed via Config object
@@ -142,27 +136,26 @@ class Config(object):
         # main program to the volume-changer
         self.force_local = False
         self.keep_cache = False
-        self.from_file = None   # type: Optional[str]
+        self.from_file = None       # type: Optional[str]
         self.opt_null = False
         self.regen_index = False
         self.regen_checksum = False
         self.volbatch_start = 1
-        self.remote = None      # type: Optional[str]
-        self.archive_dir = None # type: Optional[str]
-        self.tmpfile = None     # type: Optional[str]
+        self.remote = None          # type: Optional[str]
+        self.archive_dir = None     # type: Optional[str]
+        self.tmpfile = None         # type: Optional[str]
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
             Config.find_config()
 
-    def load(self, filename=None, hard_fail=False, pure=True):
-        # type: (str, bool, bool) -> None
+    def load(self, filename: Optional[str] = None, hard_fail: bool = False, pure: bool = True) -> None:
         '''load config file
         if not hard_fail then certain exceptions are ignored
         if pure then only 'true' configurables are loaded,
         else it also loads parameters passed between main program
         and the volume-changer
 
-        May raise IOError, RuntimeError
+        May raise OSError, RuntimeError
         '''
 
         if filename is None:
@@ -179,16 +172,16 @@ class Config(object):
             self.load(os.path.join(home, Config.DEFAULT_RC))
             return
 
-        debug('reading config %s' % filename)
+        debug(f'reading config {filename}')
         try:
             f = open(filename)
-        except IOError as err:
+        except OSError as err:
             if hard_fail:
-                # re-raise the IOError
+                # re-raise the OSError
                 raise err
 
             # it is not a hard error
-            debug('failed to open %s: %s' % (filename, err.strerror))
+            debug(f'failed to open {filename}: {err.strerror}')
             return
 
         errors = 0
@@ -207,13 +200,13 @@ class Config(object):
                 try:
                     key, value = line.split('=', 1)
                 except ValueError:
-                    error('%s:%d: syntax error' % (filename, lineno))
+                    error(f'{filename}:{lineno}: syntax error')
                     errors += 1
                     continue
 
                 key = key.strip()
                 if not key:
-                    error('%s:%d: syntax error' % (filename, lineno))
+                    error(f'{filename}:{lineno}: syntax error')
                     errors += 1
                     continue
 
@@ -221,20 +214,18 @@ class Config(object):
                 try:
                     self.set_value(key, value, pure)
                 except ValueError as err:
-                    error('%s:%d: %s' % (filename, lineno, err))
+                    error(f'{filename}:{lineno}: {err}')
                     errors += 1
 
         if errors:
-            raise RuntimeError('failed to load config %s' % filename)
+            raise RuntimeError(f'failed to load config {filename}')
 
-    def load_params(self, filename):
-        # type: (str) -> None
+    def load_params(self, filename: str) -> None:
         '''load parameters'''
 
         self.load(filename, hard_fail=True, pure=False)
 
-    def set_value(self, var, val, pure=True):
-        # type: (str, Union[str, bool], bool) -> None
+    def set_value(self, var: str, val: Union[str, bool], pure: bool = True) -> None:
         '''set value
         May raise ValueError
         '''
@@ -243,8 +234,7 @@ class Config(object):
         # the different default in argument 'pure'
         self.set(var, val, pure)
 
-    def set(self, var, val, pure=False):
-        # type: (str, Union[str, bool], bool) -> None
+    def set(self, var: str, val: Union[str, bool], pure: bool = False) -> None:
         '''set config setting or parameter
         May raise ValueError
         '''
@@ -255,17 +245,17 @@ class Config(object):
 
         if var == 'verbose':
             self.verbose = Config.set_boolean(var, val)
-            debug('config.verbose = %s' % self.verbose)
+            debug(f'config.verbose = {self.verbose}')
 
         elif var == 'quiet':
             self.quiet = Config.set_boolean(var, val)
             stdio.QUIET = self.quiet
-            debug('config.quiet = %s' % self.quiet)
+            debug(f'config.quiet = {self.quiet}')
 
         elif var == 'debug':
             self.debug = Config.set_boolean(var, val)
             stdio.DEBUG = self.debug
-            debug('config.debug = %s' % self.debug)
+            debug(f'config.debug = {self.debug}')
 
         elif var == 'tar_binary':
             assert isinstance(val, str)
@@ -273,14 +263,14 @@ class Config(object):
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
                 except ValueError as err:
-                    raise ValueError('invalid tar binary: %s; %s' % (val, err))
+                    raise ValueError(f'invalid tar binary: {val}; {err}')
 
             try:
                 self.tar_binary = lib.search_path(val)
             except ValueError:
-                raise ValueError('invalid tar binary: %s' % val)
+                raise ValueError(f'invalid tar binary: {val}')
 
-            debug('config.tar_binary = %s' % self.tar_binary)
+            debug(f'config.tar_binary = {self.tar_binary}')
 
         elif var == 'tar_options':
             assert isinstance(val, str)
@@ -289,7 +279,7 @@ class Config(object):
             else:
                 self.tar_options = val
 
-            debug('config.tar_options = %s' % self.tar_options)
+            debug(f'config.tar_options = {self.tar_options}')
 
         elif var == 'volume_size':
             assert isinstance(val, str)
@@ -300,21 +290,21 @@ class Config(object):
                 try:
                     size = bytesize.parse(val)
                 except ValueError:
-                    raise ValueError("invalid volume size: '%s'" % val)
+                    raise ValueError(f"invalid volume size: '{val}'")
 
             if size <= 0:
                 raise ValueError('invalid volume size')
 
             if size < Config.MINIMUM_SIZE:
-                raise ValueError('volume size is too small; minimum is %s' %
-                                 bytesize.sprint(Config.MINIMUM_SIZE))
+                min_size = bytesize.sprint(Config.MINIMUM_SIZE)
+                raise ValueError(f'volume size is too small; minimum is {min_size}')
 
             if size > Config.MAXIMUM_SIZE:
-                raise ValueError('volume size is too large; maximum is %s' %
-                                 bytesize.sprint(Config.MAXIMUM_SIZE))
+                max_size = bytesize.sprint(Config.MAXIMUM_SIZE)
+                raise ValueError(f'volume size is too large; maximum is {max_size}')
 
             self.volume_size = size
-            debug('config.volume_size = %d' % self.volume_size)
+            debug(f'config.volume_size = {self.volume_size}')
 
         elif var == 'volbatch_size':
             assert isinstance(val, str)
@@ -325,21 +315,21 @@ class Config(object):
                 try:
                     size = bytesize.parse(val)
                 except ValueError:
-                    raise ValueError("invalid volbatch size: '%s'" % val)
+                    raise ValueError(f"invalid volbatch size: '{val}'")
 
             if size <= 0:
                 raise ValueError('invalid volbatch size')
 
             if size < Config.MINIMUM_SIZE:
-                raise ValueError('volbatch size is too small; minimum is %s' %
-                                 bytesize.sprint(Config.MINIMUM_SIZE))
+                min_size = bytesize.sprint(Config.MINIMUM_SIZE)
+                raise ValueError(f'volbatch size is too small; minimum is {min_size}')
 
             if size > Config.MAXIMUM_SIZE:
-                raise ValueError('volbatch size is too large; maximum is %s' %
-                                 bytesize.sprint(Config.MAXIMUM_SIZE))
+                max_size = bytesize.sprint(Config.MAXIMUM_SIZE)
+                raise ValueError(f'volbatch size is too large; maximum is {max_size}')
 
             self.volbatch_size = size
-            debug('config.volbatch_size = %d' % self.volbatch_size)
+            debug(f'config.volbatch_size = {self.volbatch_size}')
 
         elif var == 'volume_changer':
             assert isinstance(val, str)
@@ -347,18 +337,18 @@ class Config(object):
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
                 except ValueError as err:
-                    raise ValueError('invalid volume changer: %s; %s' % (val, err))
+                    raise ValueError(f'invalid volume changer: {val}; {err}')
 
             try:
                 self.volume_changer = lib.search_path(val)
             except ValueError:
-                raise ValueError('invalid volume changer: %s' % val)
+                raise ValueError(f'invalid volume changer: {val}')
 
-            debug('config.volume_changer = %s' % self.volume_changer)
+            debug(f'config.volume_changer = {self.volume_changer}')
 
         elif var == 'checksumming':
             self.checksumming = Config.set_boolean(var, val)
-            debug('config.checksumming = %s' % self.checksumming)
+            debug(f'config.checksumming = {self.checksumming}')
 
         elif var == 'algorithm':
             assert isinstance(val, str)
@@ -368,10 +358,10 @@ class Config(object):
             try:
                 _ = hashlib.new(val)
             except ValueError:
-                raise ValueError('unsupported checksumming algorithm: %s' % val)
+                raise ValueError(f'unsupported checksumming algorithm: {val}')
 
             self.algorithm = val
-            debug('config.algorithm = %s' % self.algorithm)
+            debug(f'config.algorithm = {self.algorithm}')
 
         elif var == 'cmd_rsh':
             assert isinstance(val, str)
@@ -379,10 +369,10 @@ class Config(object):
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_RSH)
                 except ValueError as err:
-                    raise ValueError('invalid rsh command: %s; %s' % (val, err))
+                    raise ValueError(f'invalid rsh command: {val}; {err}')
 
             self.cmd_rsh = val
-            debug('config.cmd_rsh = %s' % self.cmd_rsh)
+            debug(f'config.cmd_rsh = {self.cmd_rsh}')
             remote.init_cmd_rsh(self.cmd_rsh)
 
         elif var == 'cmd_rcp':
@@ -391,10 +381,10 @@ class Config(object):
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_RCP)
                 except ValueError as err:
-                    raise ValueError('invalid rcp command: %s; %s' % (val, err))
+                    raise ValueError(f'invalid rcp command: {val}; {err}')
 
             remote.CMD_RCP = self.cmd_rcp = val
-            debug('config.cmd_rcp = %s' % self.cmd_rcp)
+            debug(f'config.cmd_rcp = {self.cmd_rcp}')
             remote.init_cmd_rcp(self.cmd_rcp)
 
         elif var == 'cmd_dmget':
@@ -403,10 +393,10 @@ class Config(object):
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)
                 except ValueError as err:
-                    raise ValueError('invalid dmget command: %s; %s' % (val, err))
+                    raise ValueError(f'invalid dmget command: {val}; {err}')
 
             self.cmd_dmget = val
-            debug('config.cmd_dmget = %s' % self.cmd_dmget)
+            debug(f'config.cmd_dmget = {self.cmd_dmget}')
 
         elif var == 'cmd_dmput':
             assert isinstance(val, str)
@@ -414,10 +404,10 @@ class Config(object):
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
                 except ValueError as err:
-                    raise ValueError('invalid dmput command: %s; %s' % (val, err))
+                    raise ValueError(f'invalid dmput command: {val}; {err}')
 
             self.cmd_dmput = val
-            debug('config.cmd_dmput = %s' % self.cmd_dmput)
+            debug(f'config.cmd_dmput = {self.cmd_dmput}')
 
         elif var == 'pipe_cmd_dmget_batch':
             assert isinstance(val, str)
@@ -425,11 +415,10 @@ class Config(object):
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
                 except ValueError as err:
-                    raise ValueError('invalid pipe command: %s; %s' % (val, err))
+                    raise ValueError(f'invalid pipe command: {val}; {err}')
 
             self.pipe_cmd_dmget_batch = val
-            debug('config.pipe_cmd_dmget_batch = %s' %
-                  self.pipe_cmd_dmget_batch)
+            debug(f'config.pipe_cmd_dmget_batch = {self.pipe_cmd_dmget_batch}')
 
         elif var == 'cmd_find_batch':
             assert isinstance(val, str)
@@ -437,39 +426,39 @@ class Config(object):
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
                 except ValueError as err:
-                    raise ValueError('invalid find command: %s; %s' % (val, err))
+                    raise ValueError(f'invalid find command: {val}; {err}')
 
             assert self.cmd_find_batch is not None  # this helps mypy
             self.cmd_find_batch = val
-            debug('config.cmd_find_batch = %s' % self.cmd_find_batch)
+            debug(f'config.cmd_find_batch = {self.cmd_find_batch}')
 
         elif var == 'force_local' and not pure:
             self.force_local = Config.set_boolean(var, val)
-            debug('config.force_local = %s' % self.force_local)
+            debug(f'config.force_local = {self.force_local}')
 
         elif var == 'keep_cache' and not pure:
             self.keep_cache = Config.set_boolean(var, val)
-            debug('config.keep_cache = %s' % self.keep_cache)
+            debug(f'config.keep_cache = {self.keep_cache}')
 
         # Note: from_file is never passed between main and volume-changer
         # Note: opt_null is never passed between main and volume-changer
 
         elif var == 'regen_index' and not pure:
             self.regen_index = Config.set_boolean(var, val)
-            debug('config.regen_index = %s' % self.regen_index)
+            debug(f'config.regen_index = {self.regen_index}')
 
         elif var == 'regen_checksum' and not pure:
             self.regen_checksum = Config.set_boolean(var, val)
-            debug('config.regen_checksum = %s' % self.regen_checksum)
+            debug(f'config.regen_checksum = {self.regen_checksum}')
 
         elif var == 'volbatch_start' and not pure:
             assert isinstance(val, str)
             try:
                 self.volbatch_start = int(val)
             except ValueError:
-                raise ValueError("invalid volbatch_start: '%s'" % val)
+                raise ValueError(f"invalid volbatch_start: '{val}'")
 
-            debug('config.volbatch_start = %d' % self.volbatch_start)
+            debug(f'config.volbatch_start = {self.volbatch_start}')
 
         elif var == 'remote' and not pure:
             assert isinstance(val, str)
@@ -477,7 +466,7 @@ class Config(object):
                 self.remote = None
             else:
                 self.remote = val
-            debug('config.remote = %s' % self.remote)
+            debug(f'config.remote = {self.remote}')
 
         elif var == 'archive_dir' and not pure:
             assert isinstance(val, str)
@@ -485,14 +474,13 @@ class Config(object):
                 self.archive_dir = None
             else:
                 self.archive_dir = val
-            debug('config.archive_dir = %s' % self.archive_dir)
+            debug(f'config.archive_dir = {self.archive_dir}')
 
         else:
-            raise ValueError('unknown config parameter: %s' % var)
+            raise ValueError(f'unknown config parameter: {var}')
 
     @staticmethod
-    def set_boolean(var, value):
-        # type: (str, Union[str, bool]) -> bool
+    def set_boolean(var: str, value: Union[str, bool]) -> bool:
         '''Interpret string value as boolean parameter
         Returns boolean value
 
@@ -500,12 +488,12 @@ class Config(object):
         '''
 
         if value is None:
-            raise ValueError('parameter %s is not set' % var)
+            raise ValueError(f'parameter {var} is not set')
 
         # pylint: disable=I0011,C0123
         if isinstance(value, bool):
             # value already is a boolean
-            return value        # type: ignore
+            return value
 
         assert isinstance(value, str)
         value = value.lower()
@@ -515,20 +503,18 @@ class Config(object):
         if value in ('0', 'no', 'off', 'false'):
             return False
 
-        raise ValueError('invalid boolean value: %s = %s' % (var, value))
+        raise ValueError(f'invalid boolean value: {var} = {value}')
 
     @staticmethod
-    def error(filename, lineno, msg):
-        # type: (Optional[str], int, str) -> None
+    def error(filename: Optional[str], lineno: int, msg: str) -> None:
         '''print error message with filename + line number'''
 
         if filename is None:
             stdio.error(msg)
         else:
-            stdio.error('%s:%d: %s' % (filename, lineno, msg))
+            stdio.error(f'{filename}:{lineno}: {msg}')
 
-    def getenv(self):
-        # type: () -> None
+    def getenv(self) -> None:
         '''get config + parameters via tempfile
         temp filename is in environment variable DMFTAR_TMPFILE
         May raise EnvironmentError
@@ -546,13 +532,12 @@ class Config(object):
 
         self.tmpfile = filename
 
-    def putenv(self):
-        # type: () -> None
+    def putenv(self) -> None:
         '''put config settings + params in a temp file
         The temp filename is published in
         environment variable DMFTAR_TMPFILE
 
-        May raise RuntimeError, OSError, IOError
+        May raise RuntimeError, OSError
         '''
 
         if self.tmpfile is None:
@@ -574,7 +559,7 @@ class Config(object):
                     os.unlink(filename)
                 except OSError:
                     pass
-                raise RuntimeError('failed to make temp file: %s: %s' % (filename, err.strerror))
+                raise RuntimeError(f'failed to make temp file: {filename}: {err.strerror}')
 
         else:
             # we already have a temp file; rewrite it
@@ -589,47 +574,42 @@ class Config(object):
         if archive_dir is None:
             archive_dir = ''
 
-        debug('writing temp file %s' % filename)
+        debug(f'writing temp file {filename}')
         with f:
-            f.write('''# generated temp file
-verbose = %s
-quiet = %s
-debug = %s
-tar_binary = %s
-tar_options = %s
-volume_size = %d
-volbatch_size = %d
-volume_changer = %s
-checksumming = %s
-algorithm = %s
-cmd_rsh = %s
-cmd_rcp = %s
-force_local = %s
-keep_cache = %s
-regen_index = %s
-regen_checksum = %s
-volbatch_start = %d
-remote = %s
-archive_dir = %s
-''' % (self.verbose, self.quiet, self.debug, self.tar_binary,
-       self.tar_options, self.volume_size, self.volbatch_size,
-       self.volume_changer, self.checksumming, self.algorithm,
-       self.cmd_rsh, self.cmd_rcp,
-       self.force_local, self.keep_cache, self.regen_index,
-       self.regen_checksum, self.volbatch_start,
-       remote_addr, archive_dir))
+            text = (f'''# generated temp file
+verbose = {self.verbose}
+quiet = {self.quiet}
+debug = {self.debug}
+tar_binary = {self.tar_binary}
+tar_options = {self.tar_options}
+volume_size = {self.volume_size}
+volbatch_size = {self.volbatch_size}
+volume_changer = {self.volume_changer}
+checksumming = {self.checksumming}
+algorithm = {self.algorithm}
+cmd_rsh = {self.cmd_rsh}
+cmd_rcp = {self.cmd_rcp}
+force_local = {self.force_local}
+keep_cache = {self.keep_cache}
+regen_index = {self.regen_index}
+regen_checksum = {self.regen_checksum}
+volbatch_start = {self.volbatch_start}
+remote = {remote_addr}
+archive_dir = {archive_dir}
+''')
+            data = text.encode()
+            f.write(data)
 
         os.environ['DMFTAR_TMPFILE'] = filename
         self.tmpfile = filename
 
-    def cleanup(self):
-        # type: () -> None
+    def cleanup(self) -> None:
         '''delete temp file'''
 
         if self.tmpfile is None:
             return
 
-        debug('deleting temp file %s' % self.tmpfile)
+        debug(f'deleting temp file {self.tmpfile}')
         try:
             os.unlink(self.tmpfile)
         except OSError:
@@ -643,26 +623,26 @@ archive_dir = %s
         except KeyError:
             pass
 
-    def require_gnu_tar(self):
-        # type: () -> None
+    def require_gnu_tar(self) -> None:
         '''verify that we have GNU tar
         May raise ExecError, RuntimeError
         '''
 
-        debug('running %s --version' % self.tar_binary)
+        debug(f'running {self.tar_binary} --version')
         sys.stdout.flush()
         try:
-            f = subprocess.Popen([self.tar_binary, '--version'],    # type: ignore
+            f = subprocess.Popen([self.tar_binary, '--version'],
                                  bufsize=-1, shell=False,
                                  stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT).stdout
-            with f:             # type: ignore
-                for line in f:  # type: ignore
+            with f:
+                for data in f:
+                    line = data.decode()
                     if 'GNU ' in line:
                         return
         except OSError as err:
-            raise lib.ExecError('failed to run %s: %s' % (self.tar_binary, err.strerror))
+            raise lib.ExecError(f'failed to run {self.tar_binary}: {err.strerror}')
 
-        raise RuntimeError('%s requires GNU tar' % stdio.PROG)
+        raise RuntimeError(f'{stdio.PROG} requires GNU tar')
 
 # EOB

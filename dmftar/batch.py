@@ -12,27 +12,23 @@ import sys
 import subprocess
 import errno
 
-try:
-    from typing import List # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import List
 
 from dmftar.stdio import stdout, error, debug
 from dmftar.filesystem import dmf_capable
 from dmftar import lib
 
 # only used for typing:
-import dmftar.config        # pylint: disable=I0011,W0611
+from dmftar.config import Config    # pylint: disable=I0011,W0611
 
 
-class Batch(object):
+class Batch:
     '''represents a list of files for a volume,
     that are to be read from tape with dmget'''
 
     TAR_HEADER_SIZE = 512
 
-    def __init__(self, path, conf):
-        # type: (str, dmftar.config.Config) -> None
+    def __init__(self, path: str, conf: Config) -> None:
         '''initialise instance'''
 
         self.path = path
@@ -41,18 +37,16 @@ class Batch(object):
         self.size = Batch.TAR_HEADER_SIZE
         self.filelist = []  # type: List[str]
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         '''Returns string object; the filename'''
 
-        return os.path.join(self.path, 'tmp', '%04d' % (self.volnum / 1000),
-                            'batch-%d.tmp' % self.volnum)
+        return os.path.join(self.path, 'tmp', f'{self.volnum // 1000:04}',
+                            f'batch-{self.volnum}.tmp')
 
-    def make(self, patterns):
-        # type: (List[str]) -> None
+    def make(self, patterns: List[str]) -> None:
         '''make set of 'batch' files
         These are file lists, needed for dmget to get to work
-        May raise ExecError, IOError
+        May raise ExecError, OSError
         '''
 
         stdout('analyzing fileset')
@@ -67,7 +61,7 @@ class Batch(object):
                 proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
                                         stdout=subprocess.PIPE)
             except OSError as err:
-                raise lib.ExecError('failed to run command: %s: %s' % (cmd_arr[0], err.strerror))
+                raise lib.ExecError(f'failed to run command: {cmd_arr[0]}: {err.strerror}')
 
             num_errors = 0
 
@@ -75,12 +69,12 @@ class Batch(object):
             # but type of proc.stdout is Optional[IO[Any]]
             # so we have a bunch of type:ignore annotations here
             f = proc.stdout
-            with f:     # type: ignore
+            with f:
                 # read nul-terminated filenames
                 # add them to this batch
                 # sync the batch to disk (temp file)
 
-                for filename in lib.read_nul_strings(f):    # type: ignore
+                for filename in lib.read_nul_strings(f):
                     if not filename:
                         continue
 
@@ -89,7 +83,7 @@ class Batch(object):
                     except OSError as err:
                         # print error message and continue for now
                         if hasattr(err, 'filename') and err.filename is not None:
-                            error('%s: %s' % (err.filename, err.strerror))
+                            error(f'{err.filename}: {err.strerror}')
                         else:
                             error(err.strerror)
                         num_errors += 1
@@ -106,10 +100,9 @@ class Batch(object):
 
             if proc.returncode != 0:
                 prog = os.path.basename(cmd_arr[0])
-                raise lib.ExecError('%s exited with return code %d' % (prog, proc.returncode))
+                raise lib.ExecError(f'{prog} exited with return code {proc.returncode}')
 
-    def check_access(self, filename):
-        # type: (str) -> None
+    def check_access(self, filename: str) -> None:
         '''check access to file or directory
         May raise OSError
         '''
@@ -121,7 +114,7 @@ class Batch(object):
             raise OSError(errno.ENOENT, 'No such file or directory', filename)
 
         if os.path.isdir(filename):
-            if not os.access(filename, os.R_OK|os.X_OK):
+            if not os.access(filename, os.R_OK | os.X_OK):
                 raise OSError(errno.EACCES, 'Permission denied', filename)
 
         elif os.path.islink(filename):
@@ -133,14 +126,13 @@ class Batch(object):
             if not os.access(filename, os.R_OK):
                 raise OSError(errno.EACCES, 'Permission denied', filename)
 
-    def add(self, filename):
-        # type: (str) -> None
+    def add(self, filename: str) -> None:
         '''add filename to filelist, splitting the volume as appropriate
-        May raise ValueError, OSError, IOError, RuntimeError
+        May raise ValueError, OSError, RuntimeError
         '''
 
         if self.config.volume_size < 0:
-            raise ValueError('illegal volume size: %d' % self.config.volume_size)
+            raise ValueError(f'illegal volume size: {self.config.volume_size}')
 
         # Note: it's sufficient to put only offline (OFL) files on this list
         # but getting the migration state in Python is not efficient
@@ -149,7 +141,7 @@ class Batch(object):
             self.filelist.append(filename)
 
         size = tarred_size(filename)
-#        debug('%12u  %s' % (size, filename))
+#        debug(f'{size:12}  {filename}')
 
         # split volume
         # note that a file may stretch over multiple volumes if
@@ -163,7 +155,7 @@ class Batch(object):
 
             # take tar blocks into account
             if size % 1024 > 0:
-                n = size / 1024
+                n = size // 1024
                 size = (n + 1) * 1024
 
             if len(filename) <= 100:
@@ -180,13 +172,12 @@ class Batch(object):
             # because DMF will already dmget it
             self.filelist = []
 
-    def sync(self):
-        # type: () -> None
+    def sync(self) -> None:
         '''write filelist to (temp) file
-        May raise OSError, IOError, RuntimeError
+        May raise OSError, RuntimeError
         '''
 
-        debug('creating batch #%d' % self.volnum)
+        debug(f'creating batch #{self.volnum}')
 
         filename = str(self)
         # make directory
@@ -203,117 +194,117 @@ class Batch(object):
                         continue
 
                     # write nul-terminated filenames to file
-                    f.write(line + '\x00')
+                    line += '\x00'
+                    data = line.encode()
+                    f.write(data)
 
-        except IOError as err:
-            raise IOError('write failed: %s' % err.strerror, filename)
+        except OSError as err:
+            raise OSError(err.errno, f'write failed: {err.strerror}', filename)
 
         # no need to keep this in memory
         self.filelist = []
 
-    def dmget(self, volnum):
-        # type: (int) -> None
+    def dmget(self, volnum: int) -> None:
         '''invoke dmget for volume number to get a batch of files online
-        May raise ExecError, IOError
+        May raise ExecError, OSError
         '''
 
-#        debug('dmgetting batch #%d' % volnum)
+#        debug(f'dmgetting batch #{volnum}')
         self.volnum = volnum
 
-        # local function
-        # the reason for a local function is that it ensures that cleanup()
-        # is always called, whether dmget returns early or not
-        def _do_dmget(self):
-            # type: () -> None
-            '''dmget a batch of files
-            May raise ExecError, IOError
-            '''
-
-            # FIXME make separate functions; prepare_dmget(), exec_dmget()
-
-            if self.config.cmd_dmget is None:
-                # no dmget command on this system
-                return
-
-            arr = self.config.cmd_dmget.split()
-            if not os.access(arr[0], os.X_OK):
-                # dmget: command not found
-                # this is not a hard error; ignore it
-                return
-
-            filename = str(self)
-            if not os.path.isfile(filename):
-                # no such file
-                # this may happen because batch.dmget() is far ahead of tar
-                # it's OK, this is no hard error
-                return
-
-            # batches may be empty if the files are not
-            # on a DMF capable filesystem
-            try:
-                filesize = os.path.getsize(filename)
-                if filesize <= 0:
-                    debug('batch #%d is empty; no files to dmget' %
-                          self.volnum)
-                    return
-            except OSError as err:
-                debug('getsize(%s): %s' % (filename, err.strerror))
-
-            # is this file on a DMF filesystem?
-            if not dmf_capable(filename):
-                # can not use dmget here
-                return
-
-            stdout('dmgetting batch #%d' % self.volnum)
-
-            # open the batch data file
-            try:
-                f = open(filename, 'rb')
-            except IOError as err:
-                raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
-
-            with f:
-                # go run pipe dmget -0
-                # the input to dmget are nul-terminated strings from
-                # the batch data file
-
-                cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
-                debug('running ' + ' '.join(cmd_pipe_dmget))
-                sys.stdout.flush()
-                try:
-                    proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
-                                            stdin=subprocess.PIPE)
-                except OSError as err:
-                    raise lib.ExecError('failed to run %s: %s' % (cmd_pipe_dmget[0], err.strerror))
-
-                while True:
-                    # copy data from batch file to xargs -0
-                    # note that self.filelist is never used
-                    try:
-                        data = f.read(4096)
-                    except IOError as err:
-                        raise IOError(err.errno, 'read failed: %s' % err.strerror, filename)
-
-                    if not data:
-                        break
-
-                    proc.stdin.write(data)  # type: ignore
-
-                proc.stdin.close()          # type: ignore
-                proc.wait()
-                # Note: returncode of dmget is ignored
-                # Also, dmget does not have a well-documented return code
-
-        _do_dmget(self)
+        self._do_dmget()
         # afterwards, delete the temp file
         self.cleanup()
 
-    def cleanup(self):
-        # type: () -> None
+    def _do_dmget(self) -> None:
+        '''dmget a batch of files
+        May raise ExecError, OSError
+        '''
+
+        # FIXME make separate functions; prepare_dmget(), exec_dmget()
+
+        if self.config.cmd_dmget is None:
+            # no dmget command on this system
+            return
+
+        if self.config.pipe_cmd_dmget_batch is None:
+            # can not do piped dmget
+            return
+
+        arr = self.config.cmd_dmget.split()
+        if not os.access(arr[0], os.X_OK):
+            # dmget: command not found
+            # this is not a hard error; ignore it
+            return
+
+        filename = str(self)
+        if not os.path.isfile(filename):
+            # no such file
+            # this may happen because batch.dmget() is far ahead of tar
+            # it's OK, this is no hard error
+            return
+
+        # batches may be empty if the files are not
+        # on a DMF capable filesystem
+        try:
+            filesize = os.path.getsize(filename)
+            if filesize <= 0:
+                debug(f'batch #{self.volnum} is empty; no files to dmget')
+                return
+        except OSError as err:
+            debug(f'getsize({filename}): {err.strerror}')
+
+        # is this file on a DMF filesystem?
+        if not dmf_capable(filename):
+            # can not use dmget here
+            return
+
+        stdout(f'dmgetting batch #{self.volnum}')
+
+        # open the batch data file
+        try:
+            f = open(filename, 'rb')
+        except OSError as err:
+            raise OSError(err.errno, f'read failed: {err.strerror}', filename)
+
+        with f:
+            # go run pipe dmget -0
+            # the input to dmget are nul-terminated strings from
+            # the batch data file
+
+            cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
+            debug('running ' + ' '.join(cmd_pipe_dmget))
+            sys.stdout.flush()
+            try:
+                proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
+                                        stdin=subprocess.PIPE)
+            except OSError as err:
+                raise lib.ExecError(f'failed to run {cmd_pipe_dmget[0]}: {err.strerror}')
+
+            while True:
+                # copy data from batch file to xargs -0
+                # note that self.filelist is never used
+                try:
+                    data = f.read(4096)
+                except OSError as err:
+                    raise OSError(err.errno, f'read failed: {err.strerror}', filename)
+
+                if not data:
+                    break
+
+                s = data.decode()
+                proc.stdin.write(s)
+
+            proc.stdin.close()
+            proc.wait()
+            # Note: returncode of dmget is ignored
+            # Also, dmget does not have a well-documented return code
+
+    def cleanup(self) -> None:
         '''delete batch file'''
 
         filename = str(self)
-        debug('cleanup: deleting %s' % filename)
+        debug(f'cleanup: deleting {filename}')
         try:
             os.unlink(filename)
         except OSError:
@@ -340,23 +331,21 @@ class Batch(object):
 
 
 
-def tarred_size(filename):
-    # type: (str) -> int
+def tarred_size(filename: str) -> int:
     '''Returns the size of file + tar header
     It is a rough estimate
+    May raise OSError
     '''
 
     size = 0
 
     if os.path.isfile(filename) and not os.path.islink(filename):
-        try:
-            size = os.path.getsize(filename)
-        except OSError as err:
-            raise OSError(err.errno, err.strerror, filename)
+        # this might raise OSError
+        size = os.path.getsize(filename)
 
     # tar uses blocks
     if size % 1024 > 0:
-        n = size / 1024
+        n = size // 1024
         size = (n + 1) * 1024
 
     if len(filename) <= 100:

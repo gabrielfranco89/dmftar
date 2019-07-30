@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#! /usr/bin/env python3
 #
 #   dmftar-volume-changer.py    WJ114
 #   Copyright 2014 SURFsara
@@ -16,14 +16,14 @@
 
 '''volume changer script for 'dmftar' and 'tar --multi-volume' '''
 
-import os
 import sys
+if sys.version_info < (3, 6):
+    raise SystemExit('Sorry, dmftar-volume-changer needs Python 3.6 or higher')
+
+import os
 import errno
 
-try:
-    from typing import Optional # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Optional
 
 from dmftar.stdio import stdout, error, debug
 from dmftar.lib import ExecError, SilentError
@@ -40,10 +40,9 @@ import dmftar.stdio
 dmftar.stdio.PROG = 'dmftar-volume-changer'
 
 
-def tell_tar(tar_fd, vol):
-    # type: (int, Optional[Volume]) -> None
+def tell_tar(tar_fd: int, vol: Optional[Volume]) -> None:
     '''tell tar name of next volume
-    May raise RuntimeError, OSError, IOError
+    May raise RuntimeError, OSError
     '''
 
     if vol is None:
@@ -56,29 +55,24 @@ def tell_tar(tar_fd, vol):
         # it's OK
         return
 
-    stdout('switching to volume #%d' % vol.number)
+    stdout(f'switching to volume #{vol.number}')
 
     # write name to tar_fd
     # I do it like this because os.write() may return a short write count
     # (which never goes wrong really, but hey)
-    # FIXME bad coding style, but OK for now
-    if isinstance(vol, RemoteVolume):
-        tarfile = vol.cache_filename()
-    else:
-        tarfile = str(vol)
+    tarfile = str(vol)
     try:
         f = os.fdopen(tar_fd, 'wb')
     except OSError as err:
-        raise RuntimeError('failed to open TAR_FD %d: %s' % (tar_fd, err.strerror))
+        raise RuntimeError(f'failed to open TAR_FD {tar_fd}: {err.strerror}')
 
     with f:
-        f.write(tarfile)
+        f.write(tarfile.encode())
 
 
 # main program
 # Note: putting it in a separate function scopes the local vars
-def change_volume():
-    # type: () -> None
+def change_volume() -> None:
     '''main program for volume-changer
     Tell tar the name of the next volume
     '''
@@ -101,7 +95,7 @@ def change_volume():
         # note that the TAR_VOLUME number is always 1 ahead
         vol = arch.volume_bynumber(env.tar_volume - 1)
         if vol is None:
-            raise ValueError('invalid volume seq number: %d' % (env.tar_volume - 1))
+            raise ValueError(f'invalid volume seq number: {env.tar_volume - 1}')
         assert vol is not None  # this helps mypy
 
         # FIXME so much for OOP
@@ -121,8 +115,8 @@ def change_volume():
         # Note: remote store volume will call cleanup_cache()
 
         # create new volume subdir if we have to
-        old_subdir_number = (env.tar_volume - 1) / 1000
-        next_subdir_number = env.tar_volume / 1000
+        old_subdir_number = (env.tar_volume - 1) // 1000
+        next_subdir_number = env.tar_volume // 1000
         if old_subdir_number != next_subdir_number:
             # we are switching volume subdir
             # lock the previous subdir
@@ -146,7 +140,7 @@ def change_volume():
             vol.cleanup_cache()
 
     else:
-        raise EnvironmentError(errno.EINVAL, 'invalid TAR_SUBCOMMAND: %s' % arch.tar_subcommand)
+        raise EnvironmentError(errno.EINVAL, f'invalid TAR_SUBCOMMAND: {arch.tar_subcommand}')
 
     # tell 'tar' name of next volume
     vol = arch.volume_bynumber(env.tar_volume)
@@ -167,19 +161,16 @@ if __name__ == '__main__':
     except (RuntimeError, ValueError, ChecksumError, RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
-    except (IOError, OSError) as _err:
+    except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
-            error('%s: %s' % (_err.filename, _err.strerror))
+            error(f'{_err.filename}: {_err.strerror}')
         else:
             error(_err.strerror)
-        sys.exit(-1)
-    except EnvironmentError as _err:
-        error(_err.strerror)
         sys.exit(-1)
     except SilentError:
         sys.exit(-1)
     except KeyboardInterrupt:   # user hit Ctrl-C
-        print
+        print()
         sys.exit(127)
 
     debug('volume-changer: end: success')

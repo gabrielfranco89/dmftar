@@ -11,10 +11,7 @@ import os
 import stat
 import time
 
-try:
-    from typing import Dict, Tuple, Optional    # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Dict, Tuple, Optional
 
 from dmftar.stdio import warning
 
@@ -26,24 +23,23 @@ MODE_MAP_TYPE = {'-': stat.S_IFREG, 'l': stat.S_IFLNK, 'd': stat.S_IFDIR,
                  # don't know what type it links to ... force IFREG
                  'h': stat.S_IFREG}
 
-MODE_MAP_OWNER = {'-': 0, 'r': 0400, 'w': 0200, 'x': 0100,
-                  's': 0100 | stat.S_ISUID, 'S': stat.S_ISUID}
+MODE_MAP_OWNER = {'-': 0, 'r': 0o400, 'w': 0o200, 'x': 0o100,
+                  's': 0o100 | stat.S_ISUID, 'S': stat.S_ISUID}
 
-MODE_MAP_GROUP = {'-': 0, 'r': 040, 'w': 020, 'x': 010,
-                  's': 010 | stat.S_ISGID, 'S': stat.S_ISGID}
+MODE_MAP_GROUP = {'-': 0, 'r': 0o40, 'w': 0o20, 'x': 0o10,
+                  's': 0o10 | stat.S_ISGID, 'S': stat.S_ISGID}
 
 MODE_MAP_OTHER = {'-': 0, 'r': 4, 'w': 2, 'x': 1,
                   't': 1 | stat.S_ISVTX, 'T': stat.S_ISVTX}
 
 # cache maps permission bits string -> mode
-MODE_CACHE = {} # type: Dict[str, int]
+MODE_CACHE = {}     # type: Dict[str, int]
 
 
-class IndexEntry(object):
+class IndexEntry:
     '''represents a single index entry'''
 
-    def __init__(self):
-        # type: () -> None
+    def __init__(self) -> None:
         '''initialize instance'''
 
         # fields with defaults just for clarity
@@ -67,45 +63,35 @@ class IndexEntry(object):
         # these are only valid after parse(init_mode=True)
         self.imode = self.ifmt = 0
 
-    def isdir(self):
-        # type: () -> bool
+    def isdir(self) -> bool:
         '''Returns True if this entry is a directory'''
 
         return self.mode[0] == 'd'
 
-    def isfile(self):
-        # type: () -> bool
+    def isfile(self) -> bool:
         '''Returns True if this entry is a file'''
 
         return self.mode[0] == '-'
 
-    def islink(self):
-        # type: () -> bool
+    def islink(self) -> bool:
         '''Returns True if this entry is a symbolic link'''
 
         return self.mode[0] == 'l'
 
-    def ishardlink(self):
-        # type: () -> bool
+    def ishardlink(self) -> bool:
         '''Returns True if this entry is a hard link'''
 
         return self.mode[0] == 'h'
 
-    def __repr__(self):
-        # type: () -> str
+    def __repr__(self) -> str:
         '''returns string representation
         (used only for debugging)
         '''
 
-        if self.isdir():
-            isdir = 'DIR'
-        else:
-            isdir = '-'
+        isdir = 'DIR' if self.isdir() else '-'
+        return f'<IndexEntry>({self.name},{isdir})'
 
-        return '<IndexEntry>(%s,%s)' % (self.name, isdir)
-
-    def parse(self, line, init_unescape=False, init_mode=False):
-        # type: (str, bool, bool) -> None
+    def parse(self, line: str, init_unescape: bool = False, init_mode: bool = False) -> None:
         '''fill in stat info from dmftar index line
         May raise ValueError
         '''
@@ -116,12 +102,12 @@ class IndexEntry(object):
         try:
             self.size = int(size)
         except ValueError:
-            raise ValueError('invalid size: %s %s' % (size, self.path))
+            raise ValueError(f'invalid size: {size} {self.path}')
 
         try:
             self.mtime = time.strptime(mtime, '%Y-%m-%d %H:%M')
         except ValueError:
-            raise ValueError('invalid time format: %s %s' % (mtime, self.path))
+            raise ValueError(f'invalid time format: {mtime} {self.path}')
 
         if init_unescape and self.linkdest is not None:
             self.linkdest = unescape(self.linkdest)
@@ -135,14 +121,13 @@ class IndexEntry(object):
             try:
                 mode = self.parse_mode(self.mode)
             except IndexError:
-                raise ValueError("%s: invalid mode '%s' in index" % (self.path, self.mode))
+                raise ValueError(f"{self.path}: invalid mode '{self.mode}' in index")
 
             self.imode = stat.S_IMODE(mode)
             self.ifmt = stat.S_IFMT(mode)
 
     @staticmethod
-    def split_line(line):
-        # type: (str) -> Tuple[str, str, str, str, str, str, Optional[str]]
+    def split_line(line: str) -> Tuple[str, str, str, str, str, str, Optional[str]]:
         '''splits an index line into fields (all string values)
         Returns tuple: mode, owner, group, size, mtime, path, linkdest
         May raise ValueError
@@ -159,7 +144,7 @@ class IndexEntry(object):
         try:
             owner, group = owner.split('/', 1)
         except ValueError:
-            raise ValueError('parse error for owner: %s %s' % (owner, path))
+            raise ValueError(f'parse error for owner: {owner} {path}')
 
         mtime = date + ' ' + mtime
 
@@ -170,20 +155,20 @@ class IndexEntry(object):
             try:
                 path, linkdest = path.split(' -> ', 1)
             except ValueError:
-                raise ValueError('parse error for symbolic link: %s' % path)
+                raise ValueError(f'parse error for symbolic link: {path}')
 
             if ' -> ' in linkdest:
-                warning('unable to reliably parse symbolic link: %s -> %s' % (path, linkdest))
+                warning(f'unable to reliably parse symbolic link: {path} -> {linkdest}')
 
         elif mode[0] == 'h':
             # it's a hard link
             try:
                 path, linkdest = path.split(' link to ', 1)
             except ValueError:
-                raise ValueError('parse error for hard link: %s' % path)
+                raise ValueError(f'parse error for hard link: {path}')
 
             if ' link to ' in linkdest:
-                warning('unable to reliably parse hard link: %s link to %s' % (path, linkdest))
+                warning(f'unable to reliably parse hard link: {path} link to {linkdest}')
 
         # Note: self.linkdest may (or may not) have a trailing slash
 
@@ -194,8 +179,7 @@ class IndexEntry(object):
         return mode, owner, group, size, mtime, path, linkdest
 
     @staticmethod
-    def parse_mode(mode_bits):
-        # type: (str) -> int
+    def parse_mode(mode_bits: str) -> int:
         '''Parse the mode_bits string
         Returns the numeric mode
         May raise IndexError on invalid mode bits string
@@ -244,24 +228,14 @@ class IndexEntry(object):
         return mode
 
 
-def escape(filename):
-    # type: (str) -> str
-    '''escape means using backslash notation to represent weird
-    characters in filenames
-    Returns the escaped filename
-    '''
-
-    return filename.encode('string_escape')
-
-
-def unescape(filename):
-    # type: (str) -> str
+def unescape(filename: str) -> str:
     '''Filenames in the index are escaped with backslash notation.
     Returns the unescaped filename
     '''
 
     if '\\' in filename:
-        return filename.decode('string_escape') # type: ignore
+        data = filename.encode()
+        return data.decode('unicode_escape')
 
     return filename
 

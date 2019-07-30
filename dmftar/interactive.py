@@ -21,10 +21,7 @@ import subprocess
 import errno
 import time
 
-try:
-    from typing import List, Dict, Tuple, Iterator, Callable, Optional # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import List, Dict, Tuple, Iterator, Callable, Optional
 
 from dmftar.stdio import error, debug
 from dmftar.lib import ExecError, SilentError
@@ -32,7 +29,7 @@ from dmftar.index import IndexEntry, unescape
 from dmftar.lrucache import LRUCache
 
 # only used for typing:
-import dmftar.archive   # pylint: disable=I0011,W0611
+import dmftar.archive
 
 # DirEntry objects
 ROOT = None     # type: Optional[DirEntry]
@@ -40,11 +37,11 @@ CWD = None      # type: Optional[DirEntry]
 
 # cached directory DirEntry entries
 MAX_DCACHE = 10000
-DCACHE = None   # type: Optional[LRUCache]
+DCACHE = LRUCache(MAX_DCACHE)
 
 # cached file DirEntry entries
 MAX_FCACHE = 100000
-FCACHE = None   # type: Optional[LRUCache]
+FCACHE = LRUCache(MAX_FCACHE)
 
 # use to format columns for 'ls'
 # term width is detected
@@ -67,15 +64,13 @@ OPT_LS_DIRECTORY = 8
 
 class DirEntryError(Exception):
     '''error related to DirEntry'''
-    pass
 
 
 
 class DirEntry(IndexEntry):
     '''represents a single entry in a dmftar index'''
 
-    def __init__(self, index_number, offset):
-        # type: (int, int) -> None
+    def __init__(self, index_number: int, offset: int) -> None:
         '''initialize'''
 
         super(DirEntry, self).__init__()
@@ -93,8 +88,7 @@ class DirEntry(IndexEntry):
         # because all the interactive code uses "fullpath"
         self.fullpath = self.path
 
-    def parse(self, line, init_unescape=False, init_mode=False):
-        # type: (str, bool, bool) -> None
+    def parse(self, line: str, init_unescape: bool = False, init_mode: bool = False) -> None:
         '''fill in stat info from dmftar index line
         May raise ValueError
         '''
@@ -109,8 +103,7 @@ class DirEntry(IndexEntry):
         # fullpath is just an alias for path
         self.fullpath = self.path
 
-    def copy(self):
-        # type: () -> DirEntry
+    def copy(self) -> 'DirEntry':
         '''Returns copy of self'''
 
         d = DirEntry(self.index, self.offset)
@@ -127,8 +120,7 @@ class DirEntry(IndexEntry):
         d.linkdest = self.linkdest
         return d
 
-    def __repr__(self):
-        # type: () -> str
+    def __repr__(self) -> str:
         '''returns string representation'''
 
         name = self.name
@@ -137,26 +129,24 @@ class DirEntry(IndexEntry):
             name += '/'
         else:
             isdir = '-'
-        return '<DirEntry>(%s,%u,%u,%s)' % (name, self.index, self.offset, isdir)
+        return f'<DirEntry>({name},{self.index},{self.offset},{isdir})'
 
 
 
-class Completer(object):
+class Completer:
     '''GNU readline tab-completion'''
 
-    def __init__(self, archive):
-        # type: (dmftar.archive.Archive) -> None
+    def __init__(self, archive: dmftar.archive.Archive) -> None:
         '''initialize instance'''
 
         self.archive = archive
         self.filelist = []  # type: List[str]
         self.matches = []   # type: List[str]
 
-    def complete(self, text, state):
-        # type: (str, int) -> Optional[str]
+    def complete(self, text: str, state: int) -> Optional[str]:
         '''complete given text'''
 
-        debug('text: [%s]  state:%d' % (text, state))
+        debug(f'text: [{text}]  state:{state}')
 
         if state == 0:
             # first time
@@ -164,7 +154,7 @@ class Completer(object):
             if not path:
                 path = '.'
             name = os.path.basename(text)
-            debug('text:[%s]  path:[%s]  name:[%s]' % (text, path, name))
+            debug(f'text:[{text}]  path:[{path}]  name:[{name}]')
 
             try:
                 d = resolv_path(self.archive, path)
@@ -174,8 +164,8 @@ class Completer(object):
             except ValueError as err:
                 error(str(err))
                 return None
-            except IOError as err:
-                error('%s: %s' % (err.filename, err.strerror))
+            except OSError as err:
+                error(f'{err.filename}: {err.strerror}')
                 return None
 
             dirlist = listdir_archive(self.archive, d)
@@ -207,7 +197,7 @@ class Completer(object):
 
             debug('matches == [')
             for x in self.matches:
-                debug('  %s' % x)
+                debug(f'  {x}')
             debug(']')
 
         # other state code
@@ -218,8 +208,7 @@ class Completer(object):
 
 
 
-def terminal_size():
-    # type: () -> Tuple[int, int]
+def terminal_size() -> Tuple[int, int]:
     '''Returns pair: width, height of terminal window'''
 
     if not os.isatty(0):
@@ -228,32 +217,29 @@ def terminal_size():
     params = struct.pack('HHHH', 0, 0, 0, 0)
     size_struct = fcntl.ioctl(0, termios.TIOCGWINSZ, params)
     h, w, _, _ = struct.unpack('HHHH', size_struct)
-    debug('terminal_size(): width == %d  height == %d' % (w, h))
+    debug(f'width == {w}  height == {h}')
     return w, h
 
 
-def out(line):
-    # type: (str) -> None
+def out(line: str) -> None:
     '''output a line of text'''
 
     OUTPUT.append(line)
 
 
-def flush():
-    # type: () -> None
+def flush() -> None:
     '''flush pending output'''
 
     global OUTPUT
 
     for line in OUTPUT:
-        print line
+        print(line)
     OUTPUT = []
 
 
-def open_archive(archive):
-    # type: (dmftar.archive.Archive) -> None
+def open_archive(archive: dmftar.archive.Archive) -> None:
     '''Initializes ROOT and CWD
-    May raise IOError, ValueError
+    May raise OSError, ValueError
     '''
 
     global ROOT, CWD, DCACHE, FCACHE
@@ -265,12 +251,12 @@ def open_archive(archive):
     # make list of volumes to get index for
     # (we ignore the type; a volume batch may be List[RemoteVolume] too)
     idx_volbatch = [archive.volume_bynumber(x)
-                    for x in range(1, archive.num_volumes + 1)] # type: ignore
-    archive.dmget_volume_batch(idx_volbatch, index_only=True)   # type: ignore
+                    for x in range(1, archive.num_volumes + 1)]
+    archive.dmget_volume_batch(idx_volbatch, index_only=True)   # type: ignore  # List[Volume|RemoteVolume]
 
     # the root dir must be present in the first volume
     vol = archive.volume_bynumber(1)
-    index_filename = '%s.idx' % vol
+    index_filename = f'{vol}.idx'
     debug('index_filename == ' + index_filename)
     offset = 0
     try:
@@ -279,14 +265,14 @@ def open_archive(archive):
             # root dir is the first entry, really
             line = f.readline()
             offset = f.tell()
-    except IOError as err:
-        raise IOError(err.errno, err.strerror, index_filename)
+    except OSError as err:
+        raise OSError(err.errno, err.strerror, index_filename)
 
     entry = DirEntry(1, offset)
     try:
         entry.parse(line)
     except ValueError as err:
-        raise ValueError('%s: %s' % (index_filename, err))
+        raise ValueError(f'{index_filename}: {err}')
 
     # circular reference; parent of root dir is the root
     entry.parent = entry
@@ -297,14 +283,14 @@ def open_archive(archive):
         # first entry is not a directory
         # make a new root DirEntry
         ROOT = CWD = make_root(entry)
-    debug('ROOT == [%s]' % ROOT.fullpath)
+    debug(f'ROOT == [{ROOT.fullpath}]')
 
+    # reset caches
     DCACHE = LRUCache(MAX_DCACHE)
     FCACHE = LRUCache(MAX_FCACHE)
 
 
-def make_root(entry):
-    # type: (DirEntry) -> DirEntry
+def make_root(entry: DirEntry) -> DirEntry:
     '''make directory DirEntry object from entry
     Returns new DirEntry object
     '''
@@ -319,32 +305,30 @@ def make_root(entry):
     return root
 
 
-def make_dot(entry):
-    # type: (DirEntry) -> DirEntry
+def make_dot(entry: DirEntry) -> DirEntry:
     '''make . directory DirEntry object from entry
     Returns new DirEntry object
     '''
 
-    debug('dot directory points at: %s' % entry.fullpath)
+    debug(f'dot directory points at: {entry.fullpath}')
     d = entry.copy()
     d.name = '.'
     return d
 
 
-def make_dotdot(entry):
-    # type: (DirEntry) -> DirEntry
+def make_dotdot(entry: DirEntry) -> DirEntry:
     '''make .. directory DirEntry object for entry
     Returns new DirEntry object
     '''
 
-    debug('dotdot directory points at: %s' % entry.parent.fullpath) # type: ignore # mypy gets lost
-    parent = entry.parent.copy()    # type: ignore # mypy gets lost
+    assert entry.parent is not None
+    debug(f'dotdot directory points at: {entry.parent.fullpath}')
+    parent = entry.parent.copy()
     parent.name = '..'
     return parent
 
 
-def listdir_archive(archive, entry):
-    # type: (dmftar.archive.Archive, DirEntry) -> List[DirEntry]
+def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[DirEntry]:
     '''list directory at entry
     Returns list of DirEntry objects
     '''
@@ -353,7 +337,7 @@ def listdir_archive(archive, entry):
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
 
-    dirlist = [make_dot(entry), make_dotdot(entry),]
+    dirlist = [make_dot(entry), make_dotdot(entry), ]
 
     if entry.dirlist is not None:
         # we already have the list of names
@@ -361,18 +345,18 @@ def listdir_archive(archive, entry):
         for fname in entry.dirlist:
             fullpath = os.path.join(entry.fullpath, fname)
             try:
-                d = FCACHE[fullpath]        # type: ignore # DirEntry
+                d = FCACHE[fullpath]
                 dirlist.append(d)
             except KeyError:
                 try:
-                    d = DCACHE[fullpath]    # type: ignore # DirEntry
+                    d = DCACHE[fullpath]
                     dirlist.append(d)
                 except KeyError:
                     complete = False
                     break
 
         if complete:
-            debug('cache hit: contents of %s' % entry.fullpath)
+            debug(f'cache hit: contents of {entry.fullpath}')
             return dirlist
 
     # cache miss; go load directory from disk
@@ -383,15 +367,15 @@ def listdir_archive(archive, entry):
     path = entry.fullpath + '/'
     level = path.count('/')
     path_len = len(path)
-    debug('%d %d [%s]' % (level, path_len, path))
+    debug(f'{level} {path_len} [{path}]')
 
     offset = entry.offset
 
     volume_number = entry.index
     while volume_number <= archive.num_volumes:
         vol = archive.volume_bynumber(volume_number)
-        index_filename = '%s.idx' % vol
-        debug('index_filename == ' + index_filename)
+        index_filename = f'{vol}.idx'
+        debug(f'index_filename == {index_filename}')
         try:
             f = open(index_filename)
             with f:
@@ -413,7 +397,7 @@ def listdir_archive(archive, entry):
                     try:
                         _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
-                        error('index #%d: %s' % (volume_number, err))
+                        error(f'index #{volume_number}: {err}')
                         # break out loop and continue with next volume
                         break
 
@@ -434,24 +418,24 @@ def listdir_archive(archive, entry):
                     try:
                         d.parse(line)
                     except ValueError as err:
-                        error('%s: %s' % (index_filename, err))
+                        error(f'{index_filename}: {err}')
                         continue
 
                     d.parent = entry
 
                     fnames.append(os.path.basename(d.fullpath))
 
-#                    debug('append %s' % str(d))
+#                    debug(f'append {d}')
                     dirlist.append(d)
 
                     # add DirEntry to cache
                     if d.isdir():
-                        DCACHE[d.fullpath] = d  # type: ignore # DirEntry
+                        DCACHE[d.fullpath] = d
                     else:
-                        FCACHE[d.fullpath] = d  # type: ignore # DirEntry
+                        FCACHE[d.fullpath] = d
 
-        except IOError as err:
-            error('%s: %s' % (index_filename, err.strerror))
+        except OSError as err:
+            error(f'{index_filename}: {err.strerror}')
             return []
 
         # directory may continue in next volume
@@ -463,14 +447,13 @@ def listdir_archive(archive, entry):
     return dirlist
 
 
-def find_dentry(archive, parent, name):
-    # type: (dmftar.archive.Archive, DirEntry, str) -> DirEntry
+def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) -> DirEntry:
     '''Returns DirEntry instance of name under parent dir
-    May raise DirEntryError, ValueError, IOError
+    May raise DirEntryError, ValueError, OSError
 
     DirEntryError: no such file or directory
     ValueError: index parsing error
-    IOError: OS error; filesystem corruption
+    OSError: filesystem problems, permission denied, memory pressure
     '''
 
     assert parent is not None
@@ -486,13 +469,13 @@ def find_dentry(archive, parent, name):
     assert name[0] != '/'
     search_fname = os.path.join(parent.fullpath, name)
 
-    if search_fname in DCACHE:      # type: ignore # mypy is confused
-        debug('cache hit: %s' % search_fname)
-        return DCACHE[search_fname] # type: ignore # DirEntry
+    if search_fname in DCACHE:
+        debug(f'cache hit: {search_fname}')
+        return DCACHE[search_fname]
 
-    if search_fname in FCACHE:      # type: ignore # mypy is confused
-        debug('cache hit: %s' % search_fname)
-        return FCACHE[search_fname] # type: ignore # DirEntry
+    if search_fname in FCACHE:
+        debug(f'cache hit: {search_fname}')
+        return FCACHE[search_fname]
 
     if parent.dirlist is not None and name not in parent.dirlist:
         # quick exit: no such file or directory
@@ -510,8 +493,8 @@ def find_dentry(archive, parent, name):
     volume_number = parent.index
     while volume_number <= archive.num_volumes:
         vol = archive.volume_bynumber(volume_number)
-        index_filename = '%s.idx' % vol
-        debug('index_filename == ' + index_filename)
+        index_filename = f'{vol}.idx'
+        debug(f'index_filename == {index_filename}')
         try:
             f = open(index_filename)
             with f:
@@ -533,7 +516,7 @@ def find_dentry(archive, parent, name):
                     try:
                         _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
-                        raise ValueError('%s: %s' % (index_filename, str(err)))
+                        raise ValueError(f'{index_filename}: {err}')
 
                     dirlevel = fname.count('/')
                     if dirlevel > level:
@@ -550,20 +533,20 @@ def find_dentry(archive, parent, name):
                         try:
                             d.parse(line)
                         except ValueError as err:
-                            raise ValueError('%s: %s' % (index_filename, str(err)))
+                            raise ValueError(f'{index_filename}: {err}')
 
                         d.parent = parent
 
-                        debug('found dentry: %s' % d)
+                        debug(f'found dentry: {d}')
                         # add DirEntry to cache
                         if d.isdir():
-                            DCACHE[d.fullpath] = d  # type: ignore # DirEntry
+                            DCACHE[d.fullpath] = d
                         else:
-                            FCACHE[d.fullpath] = d  # type: ignore # DirEntry
+                            FCACHE[d.fullpath] = d
                         return d
 
-        except IOError as err:
-            raise IOError(err.errno, err.strerror, index_filename)
+        except OSError as err:
+            raise OSError(err.errno, err.strerror, index_filename)
 
         # directory may continue in next volume
         volume_number += 1
@@ -572,20 +555,19 @@ def find_dentry(archive, parent, name):
     raise DirEntryError('No such file or directory')
 
 
-def resolv_path(archive, path):
-    # type: (dmftar.archive.Archive, str) -> DirEntry
+def resolv_path(archive: dmftar.archive.Archive, path: str) -> DirEntry:
     '''Returns DirEntry to path
     path may be an absolute or a relative path
     This function does not do globbing
 
-    May raise DirEntryError, ValueError, IOError
+    May raise DirEntryError, ValueError, OSError
     '''
 
-    debug('path: [%s]' % path)
+    debug(f'path: [{path}]')
     assert CWD is not None
-    debug(' CWD: [%s]' % CWD.fullpath)
+    debug(f' CWD: [{CWD.fullpath}]')
     assert ROOT is not None
-    debug('ROOT: [%s]' % ROOT.fullpath)
+    debug(f'ROOT: [{ROOT.fullpath}]')
 
     # "if not path" really depends on what it is you want to do;
     # and should be handled by the calling code, not here
@@ -602,36 +584,37 @@ def resolv_path(archive, path):
     if not path:
         return ROOT
 
-    if path in DCACHE:          # type: ignore # mypy is confused
-        debug('cache hit: %s' % path)
-        return DCACHE[path]     # type: ignore # type: DirEntry
+    if path in DCACHE:
+        debug(f'cache hit: {path}')
+        return DCACHE[path]
 
-    if path in FCACHE:          # type: ignore # mypy is confused
-        debug('cache hit: %s' % path)
-        return FCACHE[path]     # type: ignore # type: DirEntry
+    if path in FCACHE:
+        debug(f'cache hit: {path}')
+        return FCACHE[path]
 
     elems = path.split('/')
     if not elems[0]:
         # absolute path; start at root
         d = ROOT
         elems.pop(0)
-        debug('absolute path; d == ROOT == [%s]' % d.fullpath)
+        debug(f'absolute path; d == ROOT == [{d.fullpath}]')
     else:
         # relative path; start at CWD
         d = CWD
-        debug('relative path; d == [%s]' % d.fullpath)
+        debug(f'relative path; d == [{d.fullpath}]')
 
     for elem in elems:
-        debug('path elem == [%s]' % elem)
+        debug(f'path elem == [{elem}]')
 
         if not d.isdir():
-            raise DirEntryError('%s: Not a directory' % d.fullpath)
+            raise DirEntryError(f'{d.fullpath}: Not a directory')
 
         if elem == '.':
             continue
 
         if elem == '..':
-            d = d.parent    # type: ignore # DirEntry
+            assert d.parent is not None
+            d = d.parent
             continue
 
         d = find_dentry(archive, d, elem)
@@ -639,8 +622,7 @@ def resolv_path(archive, path):
     return d
 
 
-def get_cwd():
-    # type: () -> str
+def get_cwd() -> str:
     '''returns current fullpath'''
 
     assert CWD is not None
@@ -648,8 +630,7 @@ def get_cwd():
     return CWD.fullpath
 
 
-def cmd_help():
-    # type: () -> None
+def cmd_help() -> None:
     '''show help information'''
 
     out('''
@@ -674,8 +655,7 @@ dmftar shell can pipe command output, for example:
 ''')
 
 
-def usage_cd():
-    # type: () -> None
+def usage_cd() -> None:
     '''show usage for the 'cd' command'''
 
     out('''usage: cd [DIRECTORY]
@@ -684,8 +664,7 @@ Changes the current directory.
 ''')
 
 
-def cmd_cd(archive, argv):
-    # type: (dmftar.archive.Archive, List[str]) -> None
+def cmd_cd(archive: dmftar.archive.Archive, argv: List[str]) -> None:
     '''change directory command'''
 
     global CWD
@@ -696,7 +675,7 @@ def cmd_cd(archive, argv):
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
-            error('cd: %s' % err)
+            error(f'cd: {err}')
             return
 
         for opt, _optarg in opts:
@@ -718,26 +697,24 @@ def cmd_cd(archive, argv):
         try:
             entry = resolv_path(archive, arg)
         except DirEntryError as err:
-            error('%s: %s' % (arg, str(err)))
+            error(f'{arg}: {err}')
             return
 
     assert entry is not None
     if not entry.isdir():
-        error('%s: Not a directory' % arg)
+        error(f'{arg}: Not a directory')
         return
 
     CWD = entry
 
 
-def cmd_pwd():
-    # type: () -> None
+def cmd_pwd() -> None:
     '''print current working directory'''
 
     out(get_cwd())
 
 
-def usage_ls():
-    # type: () -> None
+def usage_ls() -> None:
     '''show usage for the 'ls' command'''
 
     out('''usage: ls [options] [pattern ...]
@@ -752,8 +729,7 @@ Files shown with an asterisk ('*') are marked for extraction.
 ''')
 
 
-def cmd_ls(archive, argv):
-    # type: (dmftar.archive.Archive, List[str]) -> None
+def cmd_ls(archive: dmftar.archive.Archive, argv: List[str]) -> None:
     '''show the listing'''
 
     options = 0
@@ -764,7 +740,7 @@ def cmd_ls(archive, argv):
                                        ['help', 'single', 'all', 'long',
                                         'directory'])
         except getopt.GetoptError as err:
-            error('ls: %s' % err)
+            error(f'ls: {err}')
             return
 
         for opt, _optarg in opts:
@@ -772,7 +748,7 @@ def cmd_ls(archive, argv):
                 usage_ls()
                 return
 
-            elif opt in ('-1', '--single'):
+            if opt in ('-1', '--single'):
                 options |= OPT_LS_SINGLE
 
             elif opt in ('-a', '--all'):
@@ -785,7 +761,7 @@ def cmd_ls(archive, argv):
                 options |= OPT_LS_DIRECTORY
 
     if not args:
-        args = ['.',]
+        args = ['.', ]
 
     # the following code is adapted from cdi-dmf-utils/dmls.py
     # which is an excellent 'ls' implementation in Python
@@ -799,7 +775,7 @@ def cmd_ls(archive, argv):
         try:
             entry = resolv_path(archive, arg)
         except DirEntryError as err:
-            error('%s: %s' % (arg, str(err)))
+            error(f'{arg}: {err}')
             continue
 
         if entry.isdir():
@@ -825,7 +801,7 @@ def cmd_ls(archive, argv):
         n = 0
         for entry in dirs:
             if len(args) > 1:
-                out('%s:' % entry.fullpath)
+                out(f'{entry.fullpath}:')
 
             listdir_content(archive, entry, options)
             n += 1
@@ -833,13 +809,12 @@ def cmd_ls(archive, argv):
                 out('')
 
 
-def listdir_content(archive, entry, options):
-    # type: (dmftar.archive.Archive, DirEntry, int) -> None
+def listdir_content(archive: dmftar.archive.Archive, entry: DirEntry, options: int) -> None:
     '''Show directory listing'''
 
     assert entry is not None
-    debug('entry == %s' % str(entry))
-    debug('entry.fullpath == %s' % entry.fullpath)
+    debug(f'entry == {entry}')
+    debug(f'entry.fullpath == {entry.fullpath}')
 
     # get directory listing
     dirlist = listdir_archive(archive, entry)
@@ -852,8 +827,7 @@ def listdir_content(archive, entry, options):
     listdir_files(dirlist, options)
 
 
-def listdir_files(files, options):
-    # type: (List[DirEntry], int) -> None
+def listdir_files(files: List[DirEntry], options: int) -> None:
     '''Show listing for individual files'''
 
     if not files:
@@ -868,15 +842,14 @@ def listdir_files(files, options):
         listdir_files_short(files, options)
 
 
-def listdir_files_long(files, _options):
-    # type: (List[DirEntry], int) -> None
+def listdir_files_long(files: List[DirEntry], _options: int) -> None:
     '''Show long listing for individual files'''
 
     # max width of owner/group
     w_owner = max([(len(x.owner) + len(x.group)) for x in files]) + 2
 
     # max width of size
-    w_size = max([len('%d' % x.size) for x in files]) + 2
+    w_size = max([len(f'{x.size}') for x in files]) + 2
     if w_size < 7:
         w_size = 7
 
@@ -884,24 +857,18 @@ def listdir_files_long(files, _options):
         name = display_name(entry)
 
         # display owner and group together
-        owner = '%s/%s' % (entry.owner, entry.group)
+        owner = f'{entry.owner}/{entry.group}'
 
         s_date = time.strftime('%Y-%m-%d', entry.mtime)
         s_time = time.strftime('%H:%M', entry.mtime)
 
         if entry.linkdest is not None:
-            out('%s %*s %*s %s %s %s -> %s' % (entry.mode, -w_owner, owner,
-                                               w_size, '%d' % entry.size,
-                                               s_date, s_time, name,
-                                               entry.linkdest))
+            out(f'{entry.mode} {owner:<{w_owner}} {entry.size:w_size} {s_date} {s_time} {name} -> {entry.linkdest}')
         else:
-            out('%s %*s %*s %s %s %s' % (entry.mode, -w_owner, owner,
-                                         w_size, '%d' % entry.size,
-                                         s_date, s_time, name))
+            out(f'{entry.mode} {owner:<{w_owner}} {entry.size:w_size} {s_date} {s_time} {name}')
 
 
-def display_name(entry):
-    # type: (DirEntry) -> str
+def display_name(entry: DirEntry) -> str:
     '''Returns name as displayed by 'ls'
     Names in the extraction list are marked with an asterisk
     Directories get a trailing slash
@@ -924,8 +891,7 @@ def display_name(entry):
     return name
 
 
-def listdir_files_short(files, options):
-    # type: (List[DirEntry], int) -> None
+def listdir_files_short(files: List[DirEntry], options: int) -> None:
     '''Show short listing for individual files'''
 
     if (options & OPT_LS_SINGLE) or REDIRECTED:
@@ -936,23 +902,23 @@ def listdir_files_short(files, options):
 
     # list with variable width columns
     num_cols, column_widths = calculate_columns(files)
-    num_rows = len(files) / num_cols
+    num_rows = len(files) // num_cols
     if len(files) % num_cols > 0:
         num_rows += 1
 
-    debug('num_cols == %d  num_rows == %d' % (num_cols, num_rows))
+    debug(f'num_cols == {num_cols}  num_rows == {num_rows}')
 
     out_line = ''
 
     # list vertically sorted columns
-    for row in xrange(num_rows):
+    for row in range(num_rows):
         idx = row
         col = 0
         while col < num_cols:
             name = display_name(files[idx])
 
             width = min(column_widths[col], TERM_WIDTH - 1)
-            out_line += '%-*s' % (width, name)
+            out_line += f'{name:<{width}}'
 
             idx += num_rows
             if idx >= len(files):
@@ -963,21 +929,20 @@ def listdir_files_short(files, options):
         out_line = ''
 
 
-def calculate_columns(files):
-    # type: (List[DirEntry]) -> Tuple[int, List[int]]
+def calculate_columns(files: List[DirEntry]) -> Tuple[int, List[int]]:
     '''calculate optimal number of columns
     Returns number of columns, list of column widths
     '''
 
     # Note: this is nearly the same as in dmls.py in cdi-rdmf-utils
 
-    max_cols = min(TERM_WIDTH / 3, len(files))
-    debug('max_cols == %d' % max_cols)
+    max_cols = min(TERM_WIDTH // 3, len(files))
+    debug(f'max_cols == {max_cols}')
 
-    line_len = [0 for _ in xrange(max_cols)]
-    col_arr = [[0 for _z in xrange(max_cols)] \
-               for _ in xrange(max_cols)]
-    valid_len = [True for _ in xrange(max_cols)]
+    line_len = [0 for _ in range(max_cols)]
+    col_arr = [[0 for _z in range(max_cols)]
+               for _ in range(max_cols)]
+    valid_len = [True for _ in range(max_cols)]
 
     fn = 0
     for entry in files:
@@ -987,11 +952,11 @@ def calculate_columns(files):
             # append slash (virtually)
             name_len += 1
 
-        for col in xrange(max_cols):
+        for col in range(max_cols):
             if valid_len[col]:
                 # idx is placement, in which column
                 # the file appears on screen
-                idx = fn / ((len(files) + col) / (col + 1))
+                idx = fn // ((len(files) + col) // (col + 1))
 
                 display_len = name_len
                 if idx != col:
@@ -1006,17 +971,16 @@ def calculate_columns(files):
     col = max_cols - 1
     while col >= 0:
         if valid_len[col]:
-            debug('return %d, %s' % (col + 1, str(col_arr[col])))
+            debug(f'return {col + 1}, {col_arr[col]}')
             return col + 1, col_arr[col]
         col -= 1
 
     # this line is never reached
-    debug('never reached! return 1, %s' % str(col_arr[0]))
+    debug(f'never reached! return 1, {col_arr[0]}')
     return 1, col_arr[0]
 
 
-def usage_add():
-    # type: () -> None
+def usage_add() -> None:
     '''show usage for the 'add' command'''
 
     out('''usage: add [pattern ...]
@@ -1034,8 +998,7 @@ Related commands:
 ''')
 
 
-def cmd_add(archive, argv):
-    # type: (dmftar.archive.Archive, List[str]) -> None
+def cmd_add(archive: dmftar.archive.Archive, argv: List[str]) -> None:
     '''add file(s) or dir(s) to list of files to extract'''
 
     args = []   # type: List[str]
@@ -1043,7 +1006,7 @@ def cmd_add(archive, argv):
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
-            error('add: %s' % err)
+            error(f'add: {err}')
             return
 
         for opt, _optarg in opts:
@@ -1060,7 +1023,7 @@ def cmd_add(archive, argv):
         try:
             entry = resolv_path(archive, arg)
         except DirEntryError as err:
-            error('%s: %s' % (arg, str(err)))
+            error(f'{arg}: {err}')
             continue
 
         path = os.path.dirname(entry.fullpath)
@@ -1076,8 +1039,7 @@ def cmd_add(archive, argv):
             arr.append(entry.name)
 
 
-def usage_remove():
-    # type: () -> None
+def usage_remove() -> None:
     '''show usage for the 'remove' command'''
 
     out('''usage: remove [pattern ...]
@@ -1091,8 +1053,7 @@ Related commands:
 ''')
 
 
-def cmd_remove(archive, argv):
-    # type: (dmftar.archive.Archive, List[str]) -> None
+def cmd_remove(archive: dmftar.archive.Archive, argv: List[str]) -> None:
     '''remove entries from extraction list'''
 
     args = []   # type: List[str]
@@ -1100,7 +1061,7 @@ def cmd_remove(archive, argv):
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
-            error('remove: %s' % err)
+            error(f'remove: {err}')
             return
 
         for opt, _optarg in opts:
@@ -1115,14 +1076,11 @@ def cmd_remove(archive, argv):
     for arg in args:
         try:
             entry = resolv_path(archive, arg)
-        except DirEntryError as err:
-            error('%s: %s' % (arg, str(err)))
+        except (DirEntryError, ValueError) as err:
+            error(f'{arg}: {err}')
             continue
-        except ValueError as err:
-            error('%s: %s' % (arg, str(err)))
-            continue
-        except IOError as err:
-            error('%s: %s: %s' % (arg, err.filename, err.strerror))
+        except OSError as err:
+            error(f'{arg}: {err.filename}: {err.strerror}')
             continue
 
         path = os.path.dirname(entry.fullpath)
@@ -1139,8 +1097,7 @@ def cmd_remove(archive, argv):
                 del EXTRACT[path]
 
 
-def usage_show():
-    # type: () -> None
+def usage_show() -> None:
     '''show usage for the 'show' command'''
 
     out('''usage: show
@@ -1154,8 +1111,7 @@ Related commands:
 ''')
 
 
-def cmd_show(argv):
-    # type: (List[str]) -> None
+def cmd_show(argv: List[str]) -> None:
     '''show extraction list'''
 
     args = []   # type: List[str]
@@ -1163,7 +1119,7 @@ def cmd_show(argv):
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
-            error('show: %s' % err)
+            error(f'show: {err}')
             return
 
         for opt, _optarg in opts:
@@ -1180,7 +1136,7 @@ def cmd_show(argv):
         out('no files selected for extraction yet')
         return
 
-    dirlist = sorted(dirlist)
+    dirlist = sorted(dirlist)   # type: ignore # dirlist is an iterable
     for path in dirlist:
         arr = EXTRACT[path]
 
@@ -1198,11 +1154,10 @@ def cmd_show(argv):
         else:
             out(path)
             for name in sorted(arr):
-                out('  %s' % name)
+                out(f'  {name}')
 
 
-def usage_extract():
-    # type: () -> None
+def usage_extract() -> None:
     '''show usage for the 'show' command'''
 
     out('''usage: extract
@@ -1216,8 +1171,7 @@ Related commands:
 ''')
 
 
-def cmd_extract(arch, argv):
-    # type: (dmftar.archive.Archive, List[str]) -> None
+def cmd_extract(arch: dmftar.archive.Archive, argv: List[str]) -> None:
     '''extract extraction list
     May raise ExecError
     '''
@@ -1229,7 +1183,7 @@ def cmd_extract(arch, argv):
         try:
             opts, args = getopt.getopt(argv, 'h', ['help'])
         except getopt.GetoptError as err:
-            error('extract: %s' % err)
+            error(f'extract: {err}')
             return
 
         for opt, _optarg in opts:
@@ -1260,8 +1214,9 @@ def cmd_extract(arch, argv):
                     # so unescape them for tar --extract
                     fullpath = unescape(fullpath)
 
-                debug('extract fullpath [%s]' % fullpath)
-                f.write(fullpath + '\0')
+                debug(f'extract fullpath [{fullpath}]')
+                data = (fullpath + '\0').encode()
+                f.write(data)
         f.flush()
 
         # execute dmftar itself to extract the filelist
@@ -1289,14 +1244,13 @@ def cmd_extract(arch, argv):
             arch.config.opt_null = False
 
             # leaving the 'with' context
-            debug('auto-removing tempfile %s' % f.name)
+            debug(f'auto-removing tempfile {f.name}')
 
     # reset extraction list
     EXTRACT = {}
 
 
-def split_pipe(line):
-    # type: (str) -> Tuple[str, Optional[str]]
+def split_pipe(line: str) -> Tuple[str, Optional[str]]:
     '''splits line into command, pipe command
     May raise ValueError on invalid syntax
     '''
@@ -1349,8 +1303,7 @@ def split_pipe(line):
     return line, None
 
 
-def glob_path_exists(archive, path):
-    # type: (dmftar.archive.Archive, str) -> bool
+def glob_path_exists(archive: dmftar.archive.Archive, path: str) -> bool:
     '''Returns True if path exists'''
 
     assert ROOT is not None
@@ -1367,15 +1320,14 @@ def glob_path_exists(archive, path):
     except ValueError as err:
         error(str(err))
         return False
-    except IOError as err:
-        error('%s: %s' % (err.filename, err.strerror))
+    except OSError as err:
+        error(f'{err.filename}: {err.strerror}')
         return False
 
     return True
 
 
-def glob_path_isdir(archive, path):
-    # type: (dmftar.archive.Archive, str) -> bool
+def glob_path_isdir(archive: dmftar.archive.Archive, path: str) -> bool:
     '''Returns True if path is a directory'''
 
     assert ROOT is not None
@@ -1392,15 +1344,14 @@ def glob_path_isdir(archive, path):
     except ValueError as err:
         error(str(err))
         return False
-    except IOError as err:
-        error('%s: %s' % (err.filename, err.strerror))
+    except OSError as err:
+        error(f'{err.filename}: {err.strerror}')
         return False
 
     return entry.isdir()
 
 
-def glob_path_listdir(archive, path):
-    # type: (dmftar.archive.Archive, str) -> List[str]
+def glob_path_listdir(archive: dmftar.archive.Archive, path: str) -> List[str]:
     '''Returns list of names in path'''
 
     assert ROOT is not None
@@ -1413,44 +1364,42 @@ def glob_path_listdir(archive, path):
     try:
         entry = resolv_path(archive, path)
     except DirEntryError as err:
-        debug('%s: %s' % (path, str(err)))
+        debug(f'{path}: {err}')
         return []
     except ValueError as err:
         error(str(err))
         return []
-    except IOError as err:
-        error('%s: %s' % (err.filename, err.strerror))
+    except OSError as err:
+        error(f'{err.filename}: {err.strerror}')
         return []
 
     if not entry.isdir():
-        debug('%s: Not a directory' % path)
+        debug(f'{path}: Not a directory')
         return []
 
     entries = listdir_archive(archive, entry)
     names = [x.name for x in entries]
-    debug('return %s' % str(names))
+    debug(f'return {names}')
     return names
 
 
 # the globbing code was adapted from Python's own module glob
 # but made to work for dmftar index
 
-def glob(archive, pattern):
-    # type: (dmftar.archive.Archive, str) -> List[str]
+def glob(archive: dmftar.archive.Archive, pattern: str) -> List[str]:
     '''return list of paths matching pattern
     Pattern may contain shell-style wildcards
     '''
 
-    debug('pattern == %s' % pattern)
+    debug(f'pattern == {pattern}')
     return list(_iglob(archive, pattern))
 
 
-def _iglob(archive, pathname):
-    # type: (dmftar.archive.Archive, str) -> Iterator[str]
+def _iglob(archive: dmftar.archive.Archive, pathname: str) -> Iterator[str]:
     '''return iterator which yields matching paths'''
 
     dirname, filename = os.path.split(pathname)
-    debug('dirname: [%s]  filename: [%s]' % (dirname, filename))
+    debug(f'dirname: [{dirname}]  filename: [{filename}]')
     if not is_pattern(pathname):
         if filename:
             if glob_path_exists(archive, pathname):
@@ -1466,7 +1415,7 @@ def _iglob(archive, pathname):
     else:
         # Redefinition of dirs type from generator to list
         # which is entirely OK in this context
-        dirs = [dirname,]       # type: ignore  # type: List[str]
+        dirs = [dirname, ]      # type: ignore  # type: List[str]
 
     glob_in_dir_func = None     # type: Optional[Callable[[dmftar.archive.Archive, str, str], List[str]]]
     if is_pattern(filename):
@@ -1479,8 +1428,7 @@ def _iglob(archive, pathname):
             yield os.path.join(dirname, name)
 
 
-def _glob1(archive, dirname, pattern):
-    # type: (dmftar.archive.Archive, str, str) -> List[str]
+def _glob1(archive: dmftar.archive.Archive, dirname: str, pattern: str) -> List[str]:
     '''returns list of matching filenames in directory'''
 
     if not dirname:
@@ -1495,21 +1443,19 @@ def _glob1(archive, dirname, pattern):
     return fnmatch.filter(names, pattern)
 
 
-def _glob0(archive, dirname, filename):
-    # type: (dmftar.archive.Archive, str, str) -> List[str]
+def _glob0(archive: dmftar.archive.Archive, dirname: str, filename: str) -> List[str]:
     '''return filename as list if it exists'''
 
     if not filename:
         if glob_path_isdir(archive, dirname):
-            return ['',]
+            return ['', ]
     else:
         if glob_path_exists(archive, os.path.join(dirname, filename)):
-            return [filename,]
+            return [filename, ]
     return []
 
 
-def is_pattern(pattern):
-    # type: (str) -> bool
+def is_pattern(pattern: str) -> bool:
     '''Returns True if argument looks like a file matching pattern'''
 
     if '*' in pattern or '?' in pattern:
@@ -1523,24 +1469,22 @@ def is_pattern(pattern):
     return False
 
 
-def do_globbing(archive, args):
-    # type: (dmftar.archive.Archive, List[str]) -> List[str]
+def do_globbing(archive: dmftar.archive.Archive, args: List[str]) -> List[str]:
     '''expand wildcards in args list'''
 
     expanded = []
     for arg in args:
-        debug('arg == %s' % arg)
+        debug(f'arg == {arg}')
         if is_pattern(arg):
             expanded.extend(glob(archive, arg))
         else:
             expanded.append(arg)
 
-    debug('return %s' % str(expanded))
+    debug(f'return {expanded}')
     return expanded
 
 
-def do_pipe(pipe_cmd):
-    # type: (str) -> None
+def do_pipe(pipe_cmd: str) -> None:
     '''execute pipe command with our output as input
     May raise ExecError
     '''
@@ -1550,24 +1494,24 @@ def do_pipe(pipe_cmd):
     try:
         proc = subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE)
     except OSError as err:
-        raise ExecError('failed to run %s: %s' % (pipe_cmd, err.strerror))
+        raise ExecError(f'failed to run {pipe_cmd}: {err.strerror}')
 
     try:
-        proc.communicate(input='\n'.join(OUTPUT) + '\n')
+        input_str = '\n'.join(OUTPUT) + '\n'
+        proc.communicate(input=input_str.encode())
         proc.wait()
-    except IOError as err:
+    except OSError as err:
         if err.errno == errno.EPIPE:
             # Broken pipe
             # this is not an interesting error; ignore
             pass
         else:
-            error('dmftar pipe error: %s' % err.strerror)
+            error(f'dmftar pipe error: {err.strerror}')
 
     OUTPUT = []
 
 
-def prompt_path():
-    # type: () -> str
+def prompt_path() -> str:
     '''Returns cwd as displayed in the prompt'''
 
     # strip off the root path
@@ -1581,10 +1525,9 @@ def prompt_path():
     return path
 
 
-def shell(archive):
-    # type: (dmftar.archive.Archive) -> None
+def shell(archive: dmftar.archive.Archive) -> None:
     '''do interactive shell
-    May raise RuntimeError, IOError, ValueError, SilentError
+    May raise RuntimeError, OSError, ValueError, SilentError
     '''
 
     global TERM_WIDTH, REDIRECTED
@@ -1610,15 +1553,15 @@ def shell(archive):
         try:
             REDIRECTED = False
 
-            prompt = '\ndmftar %s:%s\n> ' % (archive.name, prompt_path())
+            prompt = f'\ndmftar {archive.name}:{prompt_path()}\n> '
             try:
-                line = raw_input(prompt)
+                line = input(prompt)
             except EOFError:
                 # user hit Ctrl-D
                 line = None
 
             if line is None:
-                print
+                print()
                 break
 
             line = line.strip()
@@ -1630,7 +1573,7 @@ def shell(archive):
             try:
                 if '|' in line:
                     line, pipe_cmd = split_pipe(line)
-                    debug('line:[%s]  pipe_cmd:[%s]' % (line, pipe_cmd))
+                    debug(f'line:[{line}]  pipe_cmd:[{pipe_cmd}]')
                     REDIRECTED = True
 
                 argv = shlex.split(line)
@@ -1641,9 +1584,9 @@ def shell(archive):
             cmd = argv[0]
             # expand wildcard arguments
             args = do_globbing(archive, argv[1:])
-            debug('args == %s' % str(args))
+            debug(f'args == {args}')
 
-            if cmd == 'exit' or cmd == 'quit':
+            if cmd in ('exit', 'quit'):
                 break
 
             elif cmd in ('?', 'help'):
@@ -1657,7 +1600,7 @@ def shell(archive):
                 cmd_cd(archive, args)
 
             elif cmd == '..':
-                cmd_cd(archive, ['..',])
+                cmd_cd(archive, ['..', ])
 
             elif cmd == 'pwd':
                 cmd_pwd()
@@ -1683,7 +1626,7 @@ def shell(archive):
                     errored = True
 
             else:
-                error('%s: unknown command' % cmd)
+                error(f'{cmd}: unknown command')
                 pipe_cmd = None
 
             if pipe_cmd is not None:
@@ -1698,8 +1641,8 @@ def shell(archive):
         except ValueError as err:
             error(str(err))
             errored = True
-        except IOError as err:
-            error('%s: %s' % (err.filename, err.strerror))
+        except OSError as err:
+            error(f'{err.filename}: {err.strerror}')
             errored = True
 
     if errored:

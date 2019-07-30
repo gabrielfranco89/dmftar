@@ -12,24 +12,20 @@ import datetime
 import pwd
 import grp
 
-try:
-    from typing import Dict, Set    # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import Dict, Set
 
 from dmftar.stdio import error, warning, stdout, debug
 from dmftar.index import IndexEntry
 
 # only used for typing:
-import dmftar.archive   # pylint: disable=I0011,W0611
+import dmftar.archive
 
 # caches for uid/gid -> owner/group
 UID_CACHE = {}  # type: Dict[int, str]
 GID_CACHE = {}  # type: Dict[int, str]
 
 
-def is_gnu_fileparts(filename):
-    # type: (str) -> bool
+def is_gnu_fileparts(filename: str) -> bool:
     '''Returns True if filename looks like a continued multi-volume file
     with special subdir 'GNUFileParts.<pid number>'
     '''
@@ -40,7 +36,7 @@ def is_gnu_fileparts(filename):
         if os.path.exists(filename):
             return False
     except OSError as err:
-        debug('weird, caught OSError on %s: %s' % (filename, err.strerror))
+        debug(f'weird, caught OSError on {filename}: {err.strerror}')
         return False
 
     # get the subdir where the file is in
@@ -66,12 +62,11 @@ def is_gnu_fileparts(filename):
     return True
 
 
-def verify_content(arch):
-    # type: (dmftar.archive.Archive) -> bool
+def verify_content(arch: dmftar.archive.Archive) -> bool:
     '''Returns True when the archive content matches
     the filesystem directory content
 
-    May raise ValueError, IOError when the index is broken
+    May raise ValueError, OSError when the index is broken
     However when the filesystem does not match (a good) index, return False
     '''
 
@@ -86,16 +81,16 @@ def verify_content(arch):
     errs = 0
 
     curr_set = set([])  # type: Set[IndexEntry]
-    dirstack = [curr_set,]
+    dirstack = [curr_set, ]
     dirlevel = 1
     first_volume = True
 
     volnum = 1
     while volnum <= arch.num_volumes:
-        stdout('verifying content for index #%d' % volnum)
+        stdout(f'verifying content for index #{volnum}')
         vol = arch.volume_bynumber(volnum)
         assert vol is not None
-        index_filename = '%s.idx' % vol
+        index_filename = f'{vol}.idx'
         debug('index_filename == ' + index_filename)
         try:
             f = open(index_filename)
@@ -118,7 +113,7 @@ def verify_content(arch):
                     try:
                         entry.parse(line, init_unescape=True, init_mode=True)
                     except ValueError as err:
-                        raise ValueError('%s:%d: %s' % (index_filename, lineno, err))
+                        raise ValueError(f'{index_filename}:{lineno}: {err}')
 
                     if first_volume and lineno == 1 and entry.isdir():
                         first_volume = False
@@ -157,12 +152,12 @@ def verify_content(arch):
                             dirlevel -= 1
                         curr_set = dirstack[-1]
 
-#                    debug('<%d> %s  %s' % (dirlevel, str(entry), entry.path))
+#                    debug(f'<{dirlevel}> {entry}  {entry.path}')
 
                     curr_set.add(entry)
 
-        except IOError as err:
-            raise IOError(err.errno, err.strerror, index_filename)
+        except OSError as err:
+            raise OSError(err.errno, err.strerror, index_filename)
 
         volnum += 1
 
@@ -179,17 +174,17 @@ def verify_content(arch):
     return errs == 0
 
 
-def compare_directory(idx_set, verbose=False):
-    # type: (Set[IndexEntry], bool) -> int
+def compare_directory(idx_set: Set[IndexEntry], verbose: bool = False) -> int:
     '''compare directory content with set of IndexEntry instances
-    Returns 0 if no issues found
+    Returns number of mismatches
+    and returns 0 if no issues found
     '''
 
     if not idx_set:
         return 0
 
     errs = 0
-    idx_names = set([x.name for x in idx_set])
+    idx_names = {x.name for x in idx_set}
 
     # get (any) first entry
     entry = None
@@ -203,17 +198,18 @@ def compare_directory(idx_set, verbose=False):
         return errs
 
     if verbose:
-        stdout('verifying %s/' % path)
+        stdout(f'verifying {path}/')
 
     try:
         files = os.listdir(path)
     except OSError as err:
-        error('%s: %s' % (path, err.strerror))
+        error(f'{path}: {err.strerror}')
         errs += 1
     else:
         for name in files:
             if name not in idx_names:
-                error('%s: not present in archive' % os.path.join(path, name))
+                fullpath = os.path.join(path, name)
+                error(f'{fullpath}: not present in archive')
                 errs += 1
 
     for entry in idx_set:
@@ -223,8 +219,7 @@ def compare_directory(idx_set, verbose=False):
     return errs
 
 
-def compare_entry(entry):
-    # type: (IndexEntry) -> bool
+def compare_entry(entry: IndexEntry) -> bool:
     '''check an IndexEntry instance against filesystem
     Returns True if OK (but mind that it may report a warning)
     '''
@@ -232,7 +227,7 @@ def compare_entry(entry):
     try:
         statbuf = os.lstat(entry.path)
     except OSError as err:
-        error('%s: %s' % (entry.path, err.strerror))
+        error(f'{entry.path}: {err.strerror}')
         return False
 
     # check statbuf differences
@@ -240,7 +235,7 @@ def compare_entry(entry):
     # skip this check for hard links because we don't know the type
     s_ifmt = stat.S_IFMT(statbuf.st_mode)
     if entry.ifmt != s_ifmt and not entry.ishardlink():
-        error('%s: file type has changed' % entry.path)
+        error(f'{entry.path}: file type has changed')
         return False
 
     # if !dir and do not follow symlinks
@@ -251,9 +246,9 @@ def compare_entry(entry):
         if (entry.size != statbuf.st_size and
                 not stat.S_ISLNK(entry.ifmt) and not entry.ishardlink()):
             if statbuf.st_size > entry.size:
-                error('%s: size mismatch: file is larger' % entry.path)
+                error(f'{entry.path}: size mismatch: file is larger')
             else:
-                error('%s: size mismatch: file is smaller' % entry.path)
+                error(f'{entry.path}: size mismatch: file is smaller')
             return False
 
         # look at mtime difference
@@ -265,39 +260,34 @@ def compare_entry(entry):
 #        delta_seconds = delta.total_seconds()      # doesn't work in Python 2.6
         delta_seconds = delta.days * 86400 + delta.seconds
         if delta_seconds >= 60:
-            warning('%s: file is newer' % entry.path)
+            warning(f'{entry.path}: file is newer')
 
     s_imode = stat.S_IMODE(statbuf.st_mode)
     if entry.imode != s_imode:
-        warning('%s: mode has changed from %04o to %04o' %
-                (entry.path, entry.imode, s_imode))
+        warning(f'{entry.path}: mode has changed from {entry.imode:04o} to {s_imode:04o}')
 
     owner = owner_for_uid(statbuf.st_uid)
-    num_owner = '%d' % statbuf.st_uid
+    num_owner = f'{statbuf.st_uid}'
     if entry.owner != owner and entry.owner != num_owner:
-        warning('%s: owner has changed from %s to %s' %
-                (entry.path, entry.owner, owner))
+        warning(f'{entry.path}: owner has changed from {entry.owner} to {owner}')
 
     group = group_for_gid(statbuf.st_gid)
-    num_group = '%d' % statbuf.st_gid
+    num_group = f'{statbuf.st_gid}'
     if entry.group != group and entry.group != num_group:
-        warning('%s: group has changed from %s to %s' %
-                (entry.path, entry.group, group))
+        warning(f'{entry.path}: group has changed from {entry.group} to {group}')
 
     # compare linkdest if symlink
     if entry.islink() and entry.linkdest is not None:
         try:
             linkdest = os.readlink(entry.path)
         except OSError as err:
-            error('failed to read symbolic link %s: %s' %
-                  (entry.path, err.strerror))
+            error(f'failed to read symbolic link {entry.path}: {err.strerror}')
             return False
 
         # be lenient about any trailing slashes
         linkdest_slash = linkdest + '/'
         if linkdest != entry.linkdest and linkdest_slash != entry.linkdest:
-            error('%s: symbolic link destination has changed from %s to %s' %
-                  (entry.path, entry.linkdest, linkdest))
+            error(f'{entry.path}: symbolic link destination has changed from {entry.linkdest} to {linkdest}')
             return False
 
     if entry.ishardlink() and entry.linkdest is not None:
@@ -305,15 +295,13 @@ def compare_entry(entry):
         try:
             _ = os.lstat(entry.linkdest)
         except OSError as err:
-            error('%s: hard link destination %s: %s' %
-                  (entry.path, entry.linkdest, err.strerror))
+            error(f'{entry.path}: hard link destination {entry.linkdest}: {err.strerror}')
             return False
 
     return True
 
 
-def owner_for_uid(uid):
-    # type: (int) -> str
+def owner_for_uid(uid: int) -> str:
     '''Returns owner (string) for numeric uid'''
 
     if uid in UID_CACHE:
@@ -323,14 +311,13 @@ def owner_for_uid(uid):
         entry = pwd.getpwuid(uid)
         owner = entry.pw_name
     except KeyError:
-        owner = '%u' % uid
+        owner = f'{uid}'
 
     UID_CACHE[uid] = owner
     return owner
 
 
-def group_for_gid(gid):
-    # type: (int) -> str
+def group_for_gid(gid: int) -> str:
     '''Returns group (string) for numeric gid'''
 
     if gid in GID_CACHE:
@@ -340,7 +327,7 @@ def group_for_gid(gid):
         entry = grp.getgrgid(gid)
         group = entry.gr_name
     except KeyError:
-        group = '%u' % gid
+        group = f'{gid}'
 
     GID_CACHE[gid] = group
     return group

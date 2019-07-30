@@ -10,10 +10,7 @@ import sys
 import errno
 import re
 
-try:
-    from typing import Iterator, Dict, List, Optional   # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import IO, Iterator, Dict, List
 
 # matches "${cmd}" syntax
 REGEX_EXPAND_CMD = re.compile(r'\$\{([a-zA-Z0-9_+-]+)\}')
@@ -23,20 +20,17 @@ class SilentError(Exception):
     '''used when there was an error, but no message needs to be printed
     because messages were already printed
     '''
-    pass
 
 
 
 class ExecError(Exception):
     '''used for: failed to run command:'''
-    pass
 
 
 
-def read_nul_strings(f):
-    # type: (file) -> Iterator[str]
+def read_nul_strings(f: IO) -> Iterator[str]:
     '''yields nul terminated strings, read from input file f
-    May raise IOError
+    May raise OSError
     '''
 
     buf = ''
@@ -45,7 +39,7 @@ def read_nul_strings(f):
         if not data:
             break
 
-        buf += data
+        buf += data.decode()
         lines = buf.split('\x00')
 
         # take off last part, and keep it around
@@ -57,8 +51,7 @@ def read_nul_strings(f):
     yield buf
 
 
-def make_cmd_arr(cmd, symbols):
-    # type: (str, Dict[str, str]) -> List[str]
+def make_cmd_arr(cmd: str, symbols: Dict[str, str]) -> List[str]:
     '''make array with command + arguments for subprocess calls
     Symbols is a dict like: symbols[var] => value
     Substitutes value in place of variable
@@ -81,8 +74,7 @@ def make_cmd_arr(cmd, symbols):
     return cmd_arr
 
 
-def mkdir_p(dirname, mode=0750):
-    # type: (str, int) -> None
+def mkdir_p(dirname: str, mode: int = 0o750) -> None:
     '''make directory, like mkdir -p
     May raise OSError, RuntimeError
     '''
@@ -100,11 +92,10 @@ def mkdir_p(dirname, mode=0750):
     try:
         os.makedirs(dirname, mode)
     except OSError as err:
-        raise RuntimeError('failed to make directory %s: %s' % (dirname, err.strerror))
+        raise RuntimeError(f'failed to make directory {dirname}: {err.strerror}')
 
 
-def search_path(cmd):
-    # type: (str) -> str
+def search_path(cmd: str) -> str:
     '''search the PATH for the location of cmd
     Returns fullpath
     Raises ValueError if cmd not found
@@ -128,11 +119,10 @@ def search_path(cmd):
     except (OSError, KeyError):
         # fallthrough to raise ValueError
         pass
-    raise ValueError('%s: command not found on PATH' % cmd)
+    raise ValueError(f'{cmd}: command not found on PATH')
 
 
-def expand_cmd(cmd_str):
-    # type: (str) -> str
+def expand_cmd(cmd_str: str) -> str:
     '''expand command variable(s) in command string to fullpath
     by searching the PATH for the command
     Returns substituted string
@@ -145,16 +135,15 @@ def expand_cmd(cmd_str):
 
         cmd = m.groups()[0]
         fullpath = search_path(cmd)
-        cmd_var = '${%s}' % cmd
+        cmd_var = f'${{{cmd}}}'
         cmd_str = cmd_str.replace(cmd_var, fullpath)
 
     return cmd_str
 
 
-def cat_file(filename):
-    # type: (str) -> None
+def cat_file(filename: str) -> None:
     '''display file contents
-    May raise OSError, IOError
+    May raise OSError
     '''
 
     if not os.path.isfile(filename):
@@ -167,7 +156,8 @@ def cat_file(filename):
             if not data:
                 break
 
-            sys.stdout.write(data)
+            s = data.decode()
+            sys.stdout.write(s)
 
     sys.stdout.flush()
 

@@ -8,16 +8,17 @@
 import os
 import errno
 
+from typing import Optional
+
 from dmftar.stdio import error, debug
 
 
-class TarEnv(object):
+class TarEnv:
     '''represents TAR_xxx environment variables'''
 
     VARS = ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD')
 
-    def __init__(self, subcommand=None, archive=None, volume=1, fd=-1):
-        # type: (str, str, int, int) -> None
+    def __init__(self, subcommand: Optional[str] = None, archive: Optional[str] = None, volume: int = 1, fd: int = -1):
         '''initialise instance'''
 
         self.tar_subcommand = subcommand
@@ -25,8 +26,7 @@ class TarEnv(object):
         self.tar_volume = volume
         self.tar_fd = fd
 
-    def check(self):
-        # type: () -> None
+    def check(self) -> None:
         '''only checks if the environment vars are present at all
         May raise EnvironmentError
         '''
@@ -35,10 +35,10 @@ class TarEnv(object):
         for var in TarEnv.VARS:
             try:
                 if not os.environ[var]:
-                    err_msgs.append('environment variable %s is empty' % var)
+                    err_msgs.append(f'environment variable {var} is empty')
 
             except KeyError:
-                err_msgs.append('environment variable %s not set' % var)
+                err_msgs.append(f'environment variable {var} not set')
 
         if err_msgs:
             last_msg = err_msgs.pop()
@@ -47,8 +47,7 @@ class TarEnv(object):
                 error(msg)
             raise EnvironmentError(errno.EINVAL, last_msg)
 
-    def getenv(self):
-        # type: () -> None
+    def getenv(self) -> None:
         '''get variables from environment
         Requirement: the environment _must_ have been set up
         May raise EnvironmentError
@@ -59,7 +58,7 @@ class TarEnv(object):
         except KeyError:
             raise EnvironmentError(errno.EINVAL, 'environment variable TAR_SUBCOMMAND is not set')
         else:
-            debug('TAR_SUBCOMMAND = %s' % self.tar_subcommand)
+            debug(f'TAR_SUBCOMMAND = {self.tar_subcommand}')
             if self.tar_subcommand not in ('-c', '-t', '-x', '--download',
                                            '--verify', '--regen',
                                            '--interactive'):
@@ -70,7 +69,7 @@ class TarEnv(object):
         except KeyError:
             raise EnvironmentError(errno.EINVAL, 'environment variable TAR_ARCHIVE is not set')
         else:
-            debug('TAR_ARCHIVE = %s' % self.tar_archive)
+            debug(f'TAR_ARCHIVE = {self.tar_archive}')
 
         try:
             self.tar_volume = int(os.environ['TAR_VOLUME'])
@@ -79,7 +78,7 @@ class TarEnv(object):
         except ValueError:
             raise EnvironmentError(errno.EINVAL, 'invalid value in environment var TAR_VOLUME')
         else:
-            debug('TAR_VOLUME = %d' % self.tar_volume)
+            debug(f'TAR_VOLUME = {self.tar_volume}')
 
         try:
             self.tar_fd = int(os.environ['TAR_FD'])
@@ -88,17 +87,16 @@ class TarEnv(object):
         except ValueError:
             raise EnvironmentError(errno.EINVAL, 'invalid value in environment var TAR_FD')
         else:
-            debug('TAR_FD = %d' % self.tar_fd)
+            debug(f'TAR_FD = {self.tar_fd}')
 
-    def putenv(self):
-        # type: () -> None
+    def putenv(self) -> None:
         '''put variables into environment'''
 
         assert self.tar_subcommand is not None
         assert self.tar_archive is not None
         os.environ['TAR_SUBCOMMAND'] = self.tar_subcommand
         os.environ['TAR_ARCHIVE'] = self.tar_archive
-        os.environ['TAR_VOLUME'] = '%d' % self.tar_volume
-        os.environ['TAR_FD'] = '%d' % self.tar_fd
+        os.environ['TAR_VOLUME'] = f'{self.tar_volume}'
+        os.environ['TAR_FD'] = f'{self.tar_fd}'
 
 # EOB

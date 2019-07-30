@@ -385,10 +385,6 @@ Fixed size key-value store that expires oldest entry when full.
 Used by interactive mode to cache DirEntry nodes.
 
 
-OrderedDict:	dmftar/ordereddict.py
-
-Order-preserving dictionary, used by LRUCache.
-
 
 
 ServerCommand:	dmftar-server.py

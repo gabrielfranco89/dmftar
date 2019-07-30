@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#! /usr/bin/env python3
 #
 #   dmftar_main.py   WJ114
 #   Copyright 2014 SURFsara
@@ -19,14 +19,14 @@
 It uses GNU tar and its multiple-volumes feature
 '''
 
-import os
 import sys
+if sys.version_info < (3, 6):
+    raise SystemExit('Sorry, dmftar needs Python 3.6 or higher')
+
+import os
 import getopt
 
-try:
-    from typing import List, Optional   # pylint: disable=I0011,W0611
-except ImportError:
-    pass
+from typing import List, Optional
 
 from dmftar import bytesize, remote, verify_content, interactive
 from dmftar.stdio import warning, error, debug
@@ -41,20 +41,18 @@ dmftar.stdio.PROG = 'dmftar'
 # set program name
 PROG = dmftar.stdio.PROG
 
-VERSION = '1.4.2'
+VERSION = '2.0'
 
 
 class OptionError(Exception):
     '''error related to command-line options'''
-    pass
 
 
 
-class Args(object):
+class Args:
     '''represents program arguments'''
 
-    def __init__(self):
-        # type: () -> None
+    def __init__(self) -> None:
         '''initialise instance'''
 
         self.tar_subcommand = None  # type: Optional[str]
@@ -66,22 +64,21 @@ class Args(object):
         self.regen_index = False
         self.regen_checksum = False
 
-    def short_usage(self):
-        # type: () -> None
+    def short_usage(self) -> None:
         '''display short usage information'''
 
-        print ('''usage: %s -c       [options] -f [[USER@]REMOTE:]DEST/ '''
-               '''[FILE|DIR ..]
-or:    %s -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
-or:    %s -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
-or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
+        print(f'''usage: {PROG} -c       [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
+or:    {PROG} -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
+or:    {PROG} -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
+or:    {PROG} -i                 -f DIR/''')
 
-    def usage(self, conf):
-        # type: (Config) -> None
+    def usage(self, conf: Config) -> None:
         '''display usage information'''
 
+        default_volume_size = bytesize.sprint(conf.volume_size)
+
         self.short_usage()
-        print ('''  -h, --help               Display this information
+        print(f'''  -h, --help               Display this information
   -c, --create             Create a new archive
   -t, --list               List archive contents
   -x, --extract            Extract archive
@@ -96,13 +93,13 @@ or:    %s -i                 -f DIR/''' % (PROG, PROG, PROG, PROG))
 
 options:
       --force-local        Archive dir is local even if it has a colon
-  -L, --tape-length=SIZE   Set volume size (default is '%s')
+  -L, --tape-length=SIZE   Set volume size (default is '{default_volume_size}')
   -o, --options=OPTIONS    Pass extra options to 'tar'
-      --tar=BINARY         Set path to GNU tar binary (default is '%s')
-      --checksum=CHECKSUM  Set checksum algorithm (default is '%s')
+      --tar=BINARY         Set path to GNU tar binary (default is '{conf.tar_binary}')
+      --checksum=CHECKSUM  Set checksum algorithm (default is '{conf.algorithm}')
       --no-checksum        Skip all checksumming
       --keep-cache         Do not delete any downloaded volumes
-      --conf=CONFIGFILE    Change config file (default is '%s')
+      --conf=CONFIGFILE    Change config file (default is '{Config.DEFAULT_CONFIG}')
       --files-from=FILE    Extract members listed in file
       --files-from0=FILE   Extract null-terminated members listed in file
   -v, --verbose            Show verbose output
@@ -110,18 +107,14 @@ options:
       --debug              Show debug output
       --version            Display version number and exit
 
-Supported checksum algorithms are:''' %
-               (bytesize.sprint(conf.volume_size), conf.tar_binary,
-                conf.algorithm, Config.DEFAULT_CONFIG))
+Supported checksum algorithms are:''')
 
         # print list of supported checksumming algorithms
-        print ' ',
         for algo in Checksum.algorithms():
-            print algo,
-        print
+            print(' ' + algo, end='')
+        print()
 
-    def get_options(self, conf):
-        # type: (Config) -> None
+    def get_options(self, conf: Config) -> None:
         '''parse command-line arguments
 
         May raise OptionError
@@ -146,7 +139,7 @@ Supported checksum algorithms are:''' %
                                         'verbose', 'quiet', 'debug',
                                         'version'])
         except getopt.GetoptError as reason:
-            print '%s: %s' % (PROG, reason)
+            print(f'{PROG}: {reason}')
             sys.exit(1)
 
         cfg_filename = None
@@ -171,8 +164,8 @@ Supported checksum algorithms are:''' %
                 conf.set('debug', True)
 
             elif opt == '--version':
-                print '%s version %s' % (PROG, VERSION)
-                print 'Copyright 2014-2017 SURFsara'
+                print(f'{PROG} version {VERSION}')
+                print('Copyright 2014-2017 SURFsara')
                 sys.exit(0)
 
         # load the config file
@@ -188,50 +181,43 @@ Supported checksum algorithms are:''' %
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-c'
                 elif self.tar_subcommand != '-c':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt in ('-t', '--list'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-t'
                 elif self.tar_subcommand != '-t':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt in ('-x', '--extract'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '-x'
                 elif self.tar_subcommand != '-x':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt in ('-d', '--download'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--download'
                 elif self.tar_subcommand != '--download':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt in ('-V', '--verify'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--verify'
                 elif self.tar_subcommand != '--verify':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt == '--verify-content':
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--verify-content'
                 elif self.tar_subcommand != '--verify-content':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt in ('-i', '--interactive'):
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--interactive'
                 elif self.tar_subcommand != '--interactive':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt == '--regen-index':
                 # we need to pass this to the volume-changer
@@ -242,8 +228,7 @@ Supported checksum algorithms are:''' %
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--regen'
                 elif self.tar_subcommand != '--regen':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt == '--regen-checksum':
                 # we need to pass this to the volume-changer
@@ -254,8 +239,7 @@ Supported checksum algorithms are:''' %
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--regen'
                 elif self.tar_subcommand != '--regen':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt == '--delete-archive':
                 if '--delete-archive' not in sys.argv:
@@ -265,8 +249,7 @@ Supported checksum algorithms are:''' %
                 if self.tar_subcommand is None:
                     self.tar_subcommand = '--delete-archive'
                 elif self.tar_subcommand != '--delete-archive':
-                    raise OptionError("options '%s' and '%s' can not be combined" %
-                                      (opt, self.tar_subcommand))
+                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
 
             elif opt in ('-f', '--archive'):
                 self.archive_dir = optarg
@@ -336,13 +319,13 @@ Supported checksum algorithms are:''' %
             # require cmd_rsh and cmd_rcp
             if conf.cmd_rsh is None:
                 raise ValueError('the configured rsh command was not found on PATH')
-            else:
-                remote.init_cmd_rsh(conf.cmd_rsh)
+            #else:
+            remote.init_cmd_rsh(conf.cmd_rsh)
 
             if conf.cmd_rcp is None:
                 raise ValueError('the configured rcp command was not found on PATH')
-            else:
-                remote.init_cmd_rcp(conf.cmd_rcp)
+            #else:
+            remote.init_cmd_rcp(conf.cmd_rcp)
 
             # check that rsh to remote address is working
             remote.test_rsh(self.remote)
@@ -357,8 +340,7 @@ Supported checksum algorithms are:''' %
             # do not overwrite existing archives
             self.check_archive_already_exists()
 
-    def check_args(self, args):
-        # type: (List[str]) -> None
+    def check_args(self, args: List[str]) -> None:
         '''check command-line arguments
         May raise ValueError
         '''
@@ -378,12 +360,12 @@ Supported checksum algorithms are:''' %
                 sys.exit(1)
 
             self.patterns = args
-            debug('args.patterns = %s' % ' '.join(self.patterns))
+            debug('args.patterns = {}'.format(' '.join(self.patterns)))
 
         elif self.tar_subcommand == '-x':
             # TODO spellcheck patterns?
             self.patterns = args
-            debug('args.patterns = %s' % ' '.join(self.patterns))
+            debug('args.patterns = {}'.format(' '.join(self.patterns)))
 
         # check given patterns
         for pattern in self.patterns:
@@ -392,7 +374,7 @@ Supported checksum algorithms are:''' %
 
         # get remote address from self.archive_dir
         # if force-local, then do not assume that ':' is a remote archive
-        assert self.archive_dir is not None # this helps mypy
+        assert self.archive_dir is not None     # this helps mypy
         if not self.force_local and ':' in self.archive_dir:
             remote_addr, remote_path = self.archive_dir.split(':', 1)
             if not remote_addr:
@@ -407,14 +389,13 @@ Supported checksum algorithms are:''' %
             debug('args.remote = ' + self.remote)
 
             self.archive_dir = remote_path
-        debug('args.archive_dir = %s' % self.archive_dir)
+        debug(f'args.archive_dir = {self.archive_dir}')
 
         # check out the given arguments
         if self.archive_dir[0] == '-':
             raise ValueError("path can not start with a hyphen '-' character")
 
-    def check_archive_already_exists(self):
-        # type: () -> None
+    def check_archive_already_exists(self) -> None:
         '''check whether archive dir already exists
         We want it to not exist, because we don't want to overwrite
         existing archives on create
@@ -424,11 +405,11 @@ Supported checksum algorithms are:''' %
 
         # FIXME this function should be a method of Archive?
 
-        assert self.archive_dir is not None # this helps mypy
+        assert self.archive_dir is not None     # this helps mypy
 
         if self.remote is None:
             if os.path.exists(self.archive_dir):
-                raise RuntimeError('%s already exists' % self.archive_dir)
+                raise RuntimeError(f'{self.archive_dir} already exists')
 
         else:
             # check whether remote archive already exists
@@ -437,10 +418,10 @@ Supported checksum algorithms are:''' %
             output = output.strip()
             if output == 'OK':
                 # do not overwrite remote archive
-                raise RuntimeError('%s:%s already exists' % (self.remote, self.archive_dir))
+                raise RuntimeError(f'{self.remote}:{self.archive_dir} already exists')
 
             if output != 'NACK':
-                debug('server output = %s' % output)
+                debug(f'server output = {output}')
                 raise ValueError('unexpected message from server')
 
         # it does not yet exist
@@ -448,8 +429,7 @@ Supported checksum algorithms are:''' %
 
 
 
-def main():
-    # type: () -> None
+def main() -> None:
     '''main program'''
 
     conf = Config()
@@ -491,7 +471,7 @@ def main():
             arch.delete()
 
     except KeyboardInterrupt:   # user hit Ctrl-C
-        print
+        print()
         sys.exit(127)
     finally:
         # delete temp file (if any)
@@ -511,14 +491,11 @@ if __name__ == '__main__':
     except (RuntimeError, ValueError, ChecksumError, remote.RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
-    except (IOError, OSError) as _err:
+    except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
-            error('%s: %s' % (_err.filename, _err.strerror))
+            error(f'{_err.filename}: {_err.strerror}')
         else:
             error(_err.strerror)
-        sys.exit(-1)
-    except EnvironmentError as _err:
-        error(_err.strerror)
         sys.exit(-1)
     except OptionError as _err:
         error(str(_err))
@@ -526,7 +503,7 @@ if __name__ == '__main__':
     except SilentError:
         sys.exit(-1)
     except KeyboardInterrupt:   # user hit Ctrl-C
-        print
+        print()
         sys.exit(127)
 
 # EOB

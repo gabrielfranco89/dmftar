@@ -14,8 +14,7 @@ from dmftar.stdio import error, debug
 DMF_CAPABLE = None  # type: ignore  # type: Optional[Set[int]]
 
 
-def _init():
-    # type: () -> None
+def _init() -> None:
     '''gather mount info'''
 
     global DMF_CAPABLE
@@ -25,11 +24,11 @@ def _init():
 
     try:
         f = open('/etc/mtab')
-    except IOError as err:
+    except OSError as err:
         # some OS (e.g. macOS) do not have mtab
         # since these systems are typically not dmf-capable,
         # do not bother the user with any error/warning
-        debug('failed to open /etc/mtab: %s' % err.strerror)
+        debug(f'failed to open /etc/mtab: {err.strerror}')
         return
 
     try:
@@ -41,24 +40,22 @@ def _init():
 
                 arr = line.split()
                 if len(arr) < 4:
-                    error('invalid line in /etc/mtab: %s' % line)
+                    error(f'invalid line in /etc/mtab: {line}')
                     return
 
                 device = arr[0]
                 mountpoint = arr[1]
                 fstype = arr[2]
                 options = arr[3].split(',')
-                debug('mountinfo: %s %s %s %s' % (device, mountpoint, fstype,
-                                                  arr[3]))
+                debug(f'mountinfo: {device} {mountpoint} {fstype} {arr[3]}')
                 dmf_cap = False
                 if 'dmapi' in options:
-                    debug('%s is mounted with dmapi' % mountpoint)
+                    debug(f'{mountpoint} is mounted with dmapi')
                     # DMF utils can be used
                     dmf_cap = True
 
                 if fstype.startswith('nfs') and ':/cxfs/archive' in device:
-                    debug('%s is an NFS mounted /cxfs/archive filesystem' %
-                          mountpoint)
+                    debug(f'{mountpoint} is an NFS mounted /cxfs/archive filesystem')
                     # dmf-utils can be used
                     dmf_cap = True
 
@@ -69,16 +66,15 @@ def _init():
                     try:
                         statbuf = os.stat(mountpoint)
                     except OSError as err:
-                        debug('stat(%s): %s' % (mountpoint, err.strerror))
+                        debug(f'stat({mountpoint}): {err.strerror}')
                     else:
-                        debug('DMF_CAPABLE.add(%d)' % statbuf.st_dev)
+                        debug(f'DMF_CAPABLE.add({statbuf.st_dev})')
                         DMF_CAPABLE.add(statbuf.st_dev)
-    except IOError as err:
-        error('read error: /etc/mtab: %s' % err.strerror)
+    except OSError as err:
+        error(f'read error: /etc/mtab: {err.strerror}')
 
 
-def dmf_capable(path):
-    # type: (str) -> bool
+def dmf_capable(path: str) -> bool:
     '''Returns True if filesystem for path is DMF capable'''
 
     if DMF_CAPABLE is None:
@@ -87,15 +83,15 @@ def dmf_capable(path):
     try:
         statbuf = os.stat(path)
     except OSError as err:
-        debug('stat(%s): %s' % (path, err.strerror))
-        debug('%s: False' % path)
+        debug(f'stat({path}): {err.strerror}')
+#        debug(f'{path}: False')
         return False
 
     if statbuf.st_dev in DMF_CAPABLE:
-#        debug('%s: True' % path)
+#        debug(f'{path}: True')
         return True
 
-#    debug('%s: False' % path)
+#    debug(f'{path}: False')
     return False
 
 
@@ -110,8 +106,8 @@ if __name__ == '__main__':
     dmf_capable('/usr/people/walter/.bashrc')
     dmf_capable('TODO')
     dmf_capable('/archive/sscpjong/test1g.dat')
-    dmf_capable('flauwekul')
-    dmf_capable('/archive/sscpjong/flauwekul')
+    dmf_capable('unknown-file')
+    dmf_capable('/archive/sscpjong/unknown-file')
     dmf_capable('/backup/dmf_test/test01.dat')
 
 
