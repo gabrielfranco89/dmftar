@@ -24,7 +24,9 @@ from dmftar.config import Config    # pylint: disable=I0011,W0611
 
 class Batch:
     '''represents a list of files for a volume,
-    that are to be read from tape with dmget'''
+    that are to be read from tape with dmget
+    The filelist is kept in a temp file
+    '''
 
     TAR_HEADER_SIZE = 512
 
