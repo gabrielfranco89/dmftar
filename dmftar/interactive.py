@@ -249,10 +249,9 @@ def open_archive(archive: dmftar.archive.Archive) -> None:
 
     # issue dmget for all index files
     # make list of volumes to get index for
-    # (we ignore the type; a volume batch may be List[RemoteVolume] too)
     idx_volbatch = [archive.volume_bynumber(x)
                     for x in range(1, archive.num_volumes + 1)]
-    archive.dmget_volume_batch(idx_volbatch, index_only=True)   # type: ignore  # List[Volume|RemoteVolume]
+    archive.dmget_volume_batch(idx_volbatch, index_only=True)
 
     # the root dir must be present in the first volume
     vol = archive.volume_bynumber(1)
