@@ -30,9 +30,6 @@ from dmftar.config import Config    # pylint: disable=unused-import
 class Archive:
     '''represents an archive'''
 
-    # recognize a volume file
-    REGEX_VOLUME = r'\.tar(-(\d+))?$'
-
     CMD_TAR_CREATE = ('$TAR_BINARY -c $VERBOSE -p -f $FIRST_VOLUME '
                       '-M -L $TAPELEN -F $VOLUME_CHANGER '
                       '$FORCE_LOCAL $TAR_OPTIONS')
@@ -143,17 +140,17 @@ class Archive:
         '''
 
         if count_local or self.remote is None:
-            self._local_count()
+            self.num_volumes = self._local_count()
         else:
-            self._remote_count()
+            self.num_volumes = self._remote_count()
 
         debug(f'archive.num_volumes = {self.num_volumes}')
 
         # put into environment for volume-changer
         os.environ['DMFTAR_NUMVOLS'] = f'{self.num_volumes}'
 
-    def _remote_count(self) -> None:
-        '''get the number of remote volumes stored on the server
+    def _remote_count(self) -> int:
+        '''Returns number of remote volumes stored on the server
         May raise RemoteError, ValueError
         '''
 
@@ -161,21 +158,27 @@ class Archive:
         archive_dir = str(self)
         output = remote.command(self.remote, f'count {archive_dir}')
 
-        # TODO if output is None: raise ValueError or RemoteError
-        assert output is not None
+        if output is None:
+            raise RemoteError('no output from remote server')
 
         try:
-            self.num_volumes = int(output)
+            num_volumes = int(output)
         except ValueError:
             raise ValueError(f"got invalid value from server: '{output.strip()}'")
 
-        if self.num_volumes <= 0:
-            raise ValueError(f'invalid number of volumes: {self.num_volumes}')
+        if num_volumes <= 0:
+            raise ValueError(f'invalid number of volumes: {num_volumes}')
 
-    def _local_count(self) -> None:
-        '''get the number of local volumes
+        return num_volumes
+
+    def _local_count(self) -> int:
+        '''Returns the number of local volumes
+        This initializes self.num_volumes
         May raise OSError, ValueError
         '''
+
+        # to get the number of volumes, we find the highest numbered subdir
+        # and then find the highest numbered volume in that dir
 
         if self.remote is None:
             local_dir = str(self)
@@ -189,13 +192,31 @@ class Archive:
         if not os.path.isdir(os.path.join(local_dir, '0000')):
             raise ValueError(f'{local_dir}: not an archive directory')
 
-        # we don't use 'find | wc -l' because it's slow for large archives
-        # and it wouldn't work if the cached files are already removed, so
-        # try find the highest numbered subdir in archive
+        # volume count equals the highest volume number under directory
+        return self._highest_volume(local_dir)
+
+    @staticmethod
+    def _highest_volume(archive_dir: str) -> int:
+        '''Returns highest volume number on files under archive_dir
+        May raise OSError, ValueError
+        '''
+
+        # get highest numbered subdir under archive/
+        archive_subdir = Archive._highest_subdir(archive_dir)
+        # get the highest volume number under subdir
+        return Archive._highest_volume_in_subdir(archive_subdir)
+
+    @staticmethod
+    def _highest_subdir(archive_dir: str) -> str:
+        '''Returns path of highest numbered subdir under archive_dir
+        Param archive_dir may be a local cache dir
+        May raise OSError, ValueError
+        '''
+
         try:
-            subdirs = os.listdir(local_dir)
+            subdirs = os.listdir(archive_dir)
         except OSError as err:
-            raise OSError(err.errno, f'listdir failed: {err.strerror}', local_dir)
+            raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_dir)
 
         # get the highest numbered subdir
         subdirs = sorted(subdirs, reverse=True)
@@ -209,25 +230,42 @@ class Archive:
                 break
 
         if sub < 0:
-            raise ValueError(f'{local_dir}: not an archive directory')
+            raise ValueError(f'{archive_dir}: not an archive directory')
 
         # sub is highest numbered subdir under archive/
-        archive_subdir = os.path.join(local_dir, f'{sub:04}')
+        archive_subdir = os.path.join(archive_dir, f'{sub:04}')
+        return archive_subdir
+
+    @staticmethod
+    def _highest_volume_in_subdir(archive_subdir: str) -> int:
+        '''Returns the highest volume number that occurs in numbered subdir
+        May raise OSError, ValueError
+        '''
+
         try:
             files = os.listdir(archive_subdir)
         except OSError as err:
-            raise OSError(f'listdir failed: {err.strerror}', archive_subdir)
+            raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_subdir)
 
-        prog = re.compile(Archive.REGEX_VOLUME)
+        # filter out index and checksum files
+        # so that only tar volume files are left
+        files = [x for x in files if not (x.endswith('.idx') or x.endswith('.chksum'))]
+
+        files = sorted(files, reverse=True)
+
+        # recognize a volume file
+        regex_volume = re.compile(r'\.tar(-(\d+))?$')
 
         highest = 0
         for filename in files:
-            m = prog.search(filename)
+            m = regex_volume.search(filename)
             if m is None:
+                # unrecognized file
                 continue
 
             _, s_num = m.groups()
             if s_num is None:
+                # first volume has no number
                 num = 1
             else:
                 try:
@@ -236,14 +274,14 @@ class Archive:
                     # shouldn't happen because regex has pattern \d+
                     continue
 
-            if num > highest:
-                highest = num
+            # because of sorted(reverse) we can break early
+            highest = num
+            break
 
         if highest < 1:
-            raise ValueError(f'{local_dir}: no volumes found')
+            raise ValueError(f'{archive_subdir}: no volumes found')
 
-        # volume count equals the highest volume number
-        self.num_volumes = highest
+        return highest
 
     def create(self, patterns: List[str]) -> None:
         '''create the archive
@@ -881,7 +919,20 @@ class Archive:
             arr.append(f'{vol}.idx')
             if not index_only:
                 arr.append(str(vol))
+        # null-terminated list
         input_str = '\0'.join(arr) + '\0'
+
+        # execute dmget
+        self._do_pipe_dmget(input_str)
+
+    def _do_pipe_dmget(self, input_str: str) -> None:
+        '''Execute dmget, piping input string into dmget
+        May raise OSError, ExecError
+        '''
+
+        # this was already checked before
+        # this helps mypy
+        assert self.config.pipe_cmd_dmget_batch is not None
 
         cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
         debug('running ' + ' '.join(cmd_pipe_dmget))

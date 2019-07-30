@@ -24,7 +24,9 @@ from dmftar.config import Config    # pylint: disable=I0011,W0611
 
 class Batch:
     '''represents a list of files for a volume,
-    that are to be read from tape with dmget'''
+    that are to be read from tape with dmget
+    The filelist is kept in a temp file
+    '''
 
     TAR_HEADER_SIZE = 512
 
@@ -212,37 +214,37 @@ class Batch:
 #        debug(f'dmgetting batch #{volnum}')
         self.volnum = volnum
 
-        self._do_dmget()
+        if self._prepare_dmget():
+            self._do_dmget()
+
         # afterwards, delete the temp file
         self.cleanup()
 
-    def _do_dmget(self) -> None:
-        '''dmget a batch of files
-        May raise ExecError, OSError
+    def _prepare_dmget(self) -> bool:
+        '''do some checks before running batch dmget
+        Returns False if we can not run dmget
         '''
-
-        # FIXME make separate functions; prepare_dmget(), exec_dmget()
 
         if self.config.cmd_dmget is None:
             # no dmget command on this system
-            return
+            return False
 
         if self.config.pipe_cmd_dmget_batch is None:
             # can not do piped dmget
-            return
+            return False
 
         arr = self.config.cmd_dmget.split()
         if not os.access(arr[0], os.X_OK):
             # dmget: command not found
             # this is not a hard error; ignore it
-            return
+            return False
 
         filename = str(self)
         if not os.path.isfile(filename):
             # no such file
             # this may happen because batch.dmget() is far ahead of tar
             # it's OK, this is no hard error
-            return
+            return False
 
         # batches may be empty if the files are not
         # on a DMF capable filesystem
@@ -250,17 +252,25 @@ class Batch:
             filesize = os.path.getsize(filename)
             if filesize <= 0:
                 debug(f'batch #{self.volnum} is empty; no files to dmget')
-                return
+                return False
         except OSError as err:
             debug(f'getsize({filename}): {err.strerror}')
 
         # is this file on a DMF filesystem?
         if not dmf_capable(filename):
             # can not use dmget here
-            return
+            return False
+
+        return True
+
+    def _do_dmget(self) -> None:
+        '''dmget a batch of files
+        May raise ExecError, OSError
+        '''
 
         stdout(f'dmgetting batch #{self.volnum}')
 
+        filename = str(self)
         # open the batch data file
         try:
             f = open(filename, 'rb')
@@ -271,6 +281,10 @@ class Batch:
             # go run pipe dmget -0
             # the input to dmget are nul-terminated strings from
             # the batch data file
+
+            # this was already checked in _prepare_dmget()
+            # this helps mypy
+            assert self.config.pipe_cmd_dmget_batch is not None
 
             cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
             debug('running ' + ' '.join(cmd_pipe_dmget))

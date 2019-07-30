@@ -139,7 +139,7 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
                     elif entry_level > dirlevel:
                         # "recurse" into directory
                         while entry_level > dirlevel:
-                            dirstack.append(set([]),)
+                            dirstack.append(set([]))
                             dirlevel += 1
                         curr_set = dirstack[-1]
 
