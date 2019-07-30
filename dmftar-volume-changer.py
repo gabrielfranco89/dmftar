@@ -23,8 +23,6 @@ if sys.version_info < (3, 6):
 import os
 import errno
 
-from typing import Optional
-
 from dmftar.stdio import stdout, error, debug
 from dmftar.lib import ExecError, SilentError
 from dmftar.archive import Archive
@@ -40,15 +38,10 @@ import dmftar.stdio
 dmftar.stdio.PROG = 'dmftar-volume-changer'
 
 
-def tell_tar(tar_fd: int, vol: Optional[Volume]) -> None:
+def tell_tar(tar_fd: int, vol: Volume) -> None:
     '''tell tar name of next volume
     May raise RuntimeError, OSError
     '''
-
-    if vol is None:
-        # this is not an error;
-        # can happen at the end of a run, no more volumes
-        return
 
     if tar_fd < 0:
         # no running tar, probably dmftar is just using us
@@ -58,7 +51,7 @@ def tell_tar(tar_fd: int, vol: Optional[Volume]) -> None:
     stdout(f'switching to volume #{vol.number}')
 
     # write name to tar_fd
-    # I do it like this because os.write() may return a short write count
+    # I do it like this because os.write(tar_fd) may return a short write count
     # (which never goes wrong really, but hey)
     tarfile = str(vol)
     try:
@@ -94,9 +87,6 @@ def change_volume() -> None:
     if env.tar_subcommand == '-c':
         # note that the TAR_VOLUME number is always 1 ahead
         vol = arch.volume_bynumber(env.tar_volume - 1)
-        if vol is None:
-            raise ValueError(f'invalid volume seq number: {env.tar_volume - 1}')
-        assert vol is not None  # this helps mypy
 
         # FIXME so much for OOP
         if isinstance(vol, RemoteVolume):
@@ -144,7 +134,6 @@ def change_volume() -> None:
 
     # tell 'tar' name of next volume
     vol = arch.volume_bynumber(env.tar_volume)
-    assert vol is None or isinstance(vol, Volume)
     tell_tar(env.tar_fd, vol)
 
 

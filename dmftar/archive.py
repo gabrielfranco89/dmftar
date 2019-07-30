@@ -116,27 +116,18 @@ class Archive:
         dstdir = str(self)
         lib.mkdir_p(dstdir)
 
-    def volume_bynumber(self, num: int, local: bool = False) -> Optional[Volume]:
+    def volume_bynumber(self, num: int, local: bool = False) -> Volume:
         '''Returns Volume object, with given seq number
         or returns RemoteVolume object when REMOTE is set
-        or returns None
+        Raises RuntimeError for invalid volume number
         '''
-
-        # FIXME should we raise RuntimeError rather than return None?
 
         if self.tar_subcommand != '-c':
             # when not creating a new archive, disallow erroneous
             # volume numbers
-            if num <= 0:
-                return None
+            if num <= 0 or num > self.num_volumes:
+                raise RuntimeError(f'invalid volume number: {num}')
 
-            if num > self.num_volumes:
-                return None
-
-        # pylint doesn't like that volume v may be both
-        # of type Volume or RemoteVolume
-        # But it's object-oriented programming;
-        # a RemoteVolume is also a Volume
         if local or self.remote is None:
             v = Volume(self)
         else:
@@ -393,9 +384,6 @@ class Archive:
         self.count_volumes(count_local=True)
 
         vol = self.volume_bynumber(self.num_volumes)
-        if vol is None:
-            raise RuntimeError('unexpected error: volume is None')
-        assert vol is not None  # this helps mypy
 
         # put params in environment variables
         env = TarEnv()
@@ -453,7 +441,6 @@ class Archive:
         if self.remote is None:
             # dmget first volume.idx
             vol = self.volume_bynumber(1)
-            assert vol is not None
             vol.dmget_idx()
 
         volnum = 1
@@ -466,8 +453,7 @@ class Archive:
                 if volnum + 1 <= self.num_volumes:
                     # dmget the next volume.idx
                     next_vol = self.volume_bynumber(volnum + 1)
-                    if next_vol is not None:
-                        next_vol.dmget_idx()
+                    next_vol.dmget_idx()
 
                 lib.cat_file(f'{vol}.idx')
 
@@ -504,7 +490,6 @@ class Archive:
 
         # start by bringing volume online
         vol = self.volume_bynumber(1)
-        assert vol is not None
 
         # stage the first volume
         # this will automatically dmget volume #2
@@ -564,7 +549,6 @@ class Archive:
 
         # cleanup cache of final volume
         vol = self.volume_bynumber(self.num_volumes)
-        assert vol is not None
         vol.cleanup_cache()
         vol.cleanup_cachedir()
 
@@ -595,7 +579,6 @@ class Archive:
         volnum = 1
         while volnum <= self.num_volumes:
             vol = self.volume_bynumber(volnum)
-            assert vol is not None
             vol.stage()
             volnum += 1
 
@@ -633,7 +616,6 @@ class Archive:
             volnum = 1
             while volnum <= self.num_volumes:
                 vol = self.volume_bynumber(volnum)
-                assert vol is not None
 
                 # the act of staging verifies the volume checksum
                 try:
@@ -682,33 +664,31 @@ class Archive:
         text_options = ('', 'index', 'checksum', 'index and checksum')
         stdout(f'regenerating {text_options[options]} files for {self.num_volumes} volumes')
         vol = None
-        volnum = 1
-        while volnum <= self.num_volumes:
-            vol = self.volume_bynumber(volnum)
-            assert vol is not None
+        try:
+            volnum = 1
+            while volnum <= self.num_volumes:
+                vol = self.volume_bynumber(volnum)
+                vol.unlock_directory()
+                try:
+                    vol.stage()
 
-            vol.unlock_directory()
+                    if self.config.regen_index:
+                        vol.recreate_index()
 
-            try:
-                vol.stage()
+                    if self.config.regen_checksum:
+                        vol.recreate_chksum()
 
-                if self.config.regen_index:
-                    vol.recreate_index()
+                except (OSError, ValueError, RuntimeError, ChecksumError, RemoteError) as err:
+                    vol.lock_directory()
+                    vol.cleanup_cache()
+                    raise err
 
-                if self.config.regen_checksum:
-                    vol.recreate_chksum()
-
-            except (OSError, ValueError, RuntimeError, ChecksumError, RemoteError) as err:
                 vol.lock_directory()
                 vol.cleanup_cache()
-                raise err
-
-            vol.lock_directory()
-            vol.cleanup_cache()
-            volnum += 1
-
-        assert vol is not None
-        vol.cleanup_cachedir()
+                volnum += 1
+        finally:
+            if vol is not None:
+                vol.cleanup_cachedir()
 
     def delete(self) -> None:
         '''delete archive
@@ -755,7 +735,6 @@ class Archive:
         volnum = self.num_volumes
         while volnum >= 1:
             vol = self.volume_bynumber(volnum)
-            assert vol is not None
 
             if unlock_dir:
                 # set directory writeable
@@ -853,9 +832,6 @@ class Archive:
         idx = start_number
         while idx <= self.num_volumes:
             vol = self.volume_bynumber(idx)
-            if vol is None:
-                break
-
             size = vol.getsize()
             if (batch_size > 0 and
                     batch_size + size > self.config.volbatch_size):
@@ -902,11 +878,7 @@ class Archive:
         # checksum files are too small to be migrated
         arr = []    # type: List[str]
         for vol in volume_list:
-            if vol is None:
-                # how did this happen (defensive programming)
-                continue
-
-            arr.append(str(vol) + '.idx')
+            arr.append(f'{vol}.idx')
             if not index_only:
                 arr.append(str(vol))
         input_str = '\0'.join(arr) + '\0'

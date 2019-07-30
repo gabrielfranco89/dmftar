@@ -89,7 +89,6 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
     while volnum <= arch.num_volumes:
         stdout(f'verifying content for index #{volnum}')
         vol = arch.volume_bynumber(volnum)
-        assert vol is not None
         index_filename = f'{vol}.idx'
         debug('index_filename == ' + index_filename)
         try:
