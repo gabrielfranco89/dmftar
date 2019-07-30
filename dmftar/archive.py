@@ -158,8 +158,8 @@ class Archive:
         archive_dir = str(self)
         output = remote.command(self.remote, f'count {archive_dir}')
 
-        # FIXME if output is None: raise ValueError or RemoteError
-        assert output is not None
+        if output is None:
+            raise RemoteError('no output from remote server')
 
         try:
             num_volumes = int(output)
