@@ -247,7 +247,11 @@ class Archive:
         except OSError as err:
             raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_subdir)
 
-        # TODO use sorted(reverse) here as well (for performance)
+        # filter out index and checksum files
+        # so that only tar volume files are left
+        files = [x for x in files if not (x.endswith('.idx') or x.endswith('.chksum'))]
+
+        files = sorted(files, reverse=True)
 
         # recognize a volume file
         regex_volume = re.compile(r'\.tar(-(\d+))?$')
@@ -256,6 +260,7 @@ class Archive:
         for filename in files:
             m = regex_volume.search(filename)
             if m is None:
+                # unrecognized file
                 continue
 
             _, s_num = m.groups()
@@ -269,8 +274,9 @@ class Archive:
                     # shouldn't happen because regex has pattern \d+
                     continue
 
-            if num > highest:
-                highest = num
+            # because of sorted(reverse) we can break early
+            highest = num
+            break
 
         if highest < 1:
             raise ValueError(f'{archive_subdir}: no volumes found')
