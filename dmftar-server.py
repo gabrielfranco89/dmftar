@@ -40,9 +40,7 @@ from dmftar.archive import Archive
 from dmftar.config import Config
 from dmftar.volume import Volume
 
-stdio.PROG = 'dmftar-server'
-
-PROG = 'dmftar-server'
+PROG = stdio.PROG = 'dmftar-server'
 VERSION = '2.0'
 SERVER_HELLO = f'{PROG} {VERSION}'
 MAX_LINE = 32 * 1024
@@ -726,7 +724,7 @@ def get_options() -> None:
     '''parse command-line options'''
 
     parser = argparse.ArgumentParser(prog=PROG, usage=f'{PROG} [--debug]',
-                                     epilog='Do not run the dmftar-server by hand')
+                                     epilog=f'Do not run {PROG} by hand')
     parser.add_argument('--debug', action='store_true', help='Show debug messages')
     opts = parser.parse_args()
 
