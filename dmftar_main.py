@@ -60,14 +60,6 @@ class Args:
         self.regen_index = False
         self.regen_checksum = False
 
-    def short_usage(self) -> None:
-        '''display short usage information'''
-
-        print(f'''usage: {PROG} -c       [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
-or:    {PROG} -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
-or:    {PROG} -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
-or:    {PROG} -i                 -f DIR/''')
-
     def get_options(self, conf: Config) -> None:
         '''parse command-line arguments
 
@@ -267,14 +259,14 @@ or:    {PROG} -i                 -f DIR/''',
         if self.tar_subcommand is None:
 #            raise OptionError('you must select an action, such as '
 #                              '--create, --list, --extract')
-            self.short_usage()
+            parser.print_usage()
             sys.exit(1)
 
         if self.archive_dir is None:
             raise OptionError("no archive directory given (use option '-f')")
 
         args = opts.args
-        self.check_args(args)
+        self.check_args(args, parser)
 
         if self.tar_subcommand == '--verify' and not conf.checksumming:
             warning('checksumming was disabled, auto-enabling it')
@@ -312,7 +304,7 @@ or:    {PROG} -i                 -f DIR/''',
             # do not overwrite existing archives
             self.check_archive_already_exists()
 
-    def check_args(self, args: List[str]) -> None:
+    def check_args(self, args: List[str], parser: argparse.ArgumentParser) -> None:
         '''check command-line arguments
         May raise ValueError
         '''
@@ -328,7 +320,7 @@ or:    {PROG} -i                 -f DIR/''',
 
         if self.tar_subcommand == '-c':
             if not args:
-                self.short_usage()
+                parser.print_usage()
                 sys.exit(1)
 
             self.patterns = args
