@@ -725,7 +725,8 @@ def volume_number(volume: str) -> int:
 def get_options() -> None:
     '''parse command-line options'''
 
-    parser = argparse.ArgumentParser(prog=PROG, usage=f'{PROG} [--debug]')
+    parser = argparse.ArgumentParser(prog=PROG, usage=f'{PROG} [--debug]',
+                                     epilog='Do not run the dmftar-server by hand')
     parser.add_argument('--debug', action='store_true', help='Show debug messages')
     opts = parser.parse_args()
 
