@@ -25,7 +25,7 @@ if sys.version_info < (3, 6):
     raise SystemExit('Sorry, dmftar-server needs Python 3.6 or higher')
 
 import os
-import getopt
+import argparse
 import urllib
 import errno
 import signal
@@ -722,37 +722,15 @@ def volume_number(volume: str) -> int:
     return volnum
 
 
-def usage():
-    '''print usage information'''
-
-    prog = os.path.basename(sys.argv[0])
-    print(f'''usage: {prog} [options]
-  -h, --help           Display this information
-      --debug          Show debug messages
-''')
-    sys.exit(1)
-
-
-def get_options():
+def get_options() -> None:
     '''parse command-line options'''
 
-    if len(sys.argv) <= 1:
-        return
+    parser = argparse.ArgumentParser(prog=PROG, usage=f'{PROG} [--debug]')
+    parser.add_argument('--debug', action='store_true', help='Show debug messages')
+    opts = parser.parse_args()
 
-    try:
-        opts, _ = getopt.getopt(sys.argv[1:], 'h', ['help', 'debug'])
-    except getopt.GetoptError as reason:
-        prog = os.path.basename(sys.argv[0])
-        print(f'{prog}: {reason}')
-        sys.exit(1)
-
-    for opt, _ in opts:
-        if opt in ('-h', '--help'):
-            usage()
-            sys.exit(1)
-
-        elif opt == '--debug':
-            stdio.DEBUG = True
+    if opts.debug:
+        stdio.DEBUG = True
 
     if not sys.stdout.isatty():
         # turn off debug color codes
