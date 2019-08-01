@@ -22,7 +22,9 @@ if sys.version_info < (3, 6):
 
 import os
 import errno
+import argparse
 
+from dmftar import stdio
 from dmftar.stdio import stdout, error, debug
 from dmftar.lib import ExecError, SilentError
 from dmftar.archive import Archive
@@ -34,8 +36,7 @@ from dmftar.remote import RemoteError
 # used for typing:
 from dmftar.volume import Volume, RemoteVolume
 
-import dmftar.stdio
-dmftar.stdio.PROG = 'dmftar-volume-changer'
+PROG = stdio.PROG = 'dmftar-volume-changer'
 
 
 def tell_tar(tar_fd: int, vol: Volume) -> None:
@@ -137,14 +138,27 @@ def change_volume() -> None:
     tell_tar(env.tar_fd, vol)
 
 
+def get_options() -> None:
+    '''parse command-line options'''
+
+    parser = argparse.ArgumentParser(prog=PROG, usage=f'{PROG} [--debug]',
+                                     epilog=f'Do not run {PROG} by hand')
+    parser.add_argument('--debug', action='store_true', help='Show debug messages')
+    opts = parser.parse_args()
+
+    if opts.debug:
+        stdio.DEBUG = True
+
+
 
 if __name__ == '__main__':
 #    debug('start')
     try:
         if not sys.stdout.isatty():
             # turn off debug color codes
-            dmftar.stdio.DEBUG_COLORS = False
+            stdio.DEBUG_COLORS = False
 
+        get_options()
         change_volume()
 
     except (RuntimeError, ValueError, ChecksumError, RemoteError, ExecError) as _err:

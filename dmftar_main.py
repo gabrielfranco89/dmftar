@@ -24,23 +24,19 @@ if sys.version_info < (3, 6):
     raise SystemExit('Sorry, dmftar needs Python 3.6 or higher')
 
 import os
-import getopt
+import argparse
 
 from typing import List, Optional
 
-from dmftar import bytesize, remote, verify_content, interactive
+from dmftar import stdio, bytesize, remote, verify_content, interactive
 from dmftar.stdio import warning, error, debug
 from dmftar.lib import ExecError, SilentError
 from dmftar.archive import Archive
 from dmftar.checksum import Checksum, ChecksumError
 from dmftar.config import Config
 
-import dmftar.stdio
-dmftar.stdio.PROG = 'dmftar'
-
 # set program name
-PROG = dmftar.stdio.PROG
-
+PROG = stdio.PROG = 'dmftar'
 VERSION = '2.0'
 
 
@@ -72,225 +68,200 @@ or:    {PROG} -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
 or:    {PROG} -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
 or:    {PROG} -i                 -f DIR/''')
 
-    def usage(self, conf: Config) -> None:
-        '''display usage information'''
-
-        default_volume_size = bytesize.sprint(conf.volume_size)
-
-        self.short_usage()
-        print(f'''  -h, --help               Display this information
-  -c, --create             Create a new archive
-  -t, --list               List archive contents
-  -x, --extract            Extract archive
-  -d, --download           Download remote archive
-  -V, --verify             Verify volume checksums
-      --verify-content     Compare archive index with directory entries
-  -i, --interactive        Interactively browse and extract local archive
-      --regen-index        Re-create the index files
-      --regen-checksum     Re-create volume checksums
-      --delete-archive     Delete archive (no questions asked)
-  -f, --archive=DIR        Set local or remote archive directory
-
-options:
-      --force-local        Archive dir is local even if it has a colon
-  -L, --tape-length=SIZE   Set volume size (default is '{default_volume_size}')
-  -o, --options=OPTIONS    Pass extra options to 'tar'
-      --tar=BINARY         Set path to GNU tar binary (default is '{conf.tar_binary}')
-      --checksum=CHECKSUM  Set checksum algorithm (default is '{conf.algorithm}')
-      --no-checksum        Skip all checksumming
-      --keep-cache         Do not delete any downloaded volumes
-      --conf=CONFIGFILE    Change config file (default is '{Config.DEFAULT_CONFIG}')
-      --files-from=FILE    Extract members listed in file
-      --files-from0=FILE   Extract null-terminated members listed in file
-  -v, --verbose            Show verbose output
-  -q, --quiet              Suppress informational messages
-      --debug              Show debug output
-      --version            Display version number and exit
-
-Supported checksum algorithms are:''')
-
-        # print list of supported checksumming algorithms
-        for algo in Checksum.algorithms():
-            print(' ' + algo, end='')
-        print()
-
     def get_options(self, conf: Config) -> None:
         '''parse command-line arguments
 
         May raise OptionError
         '''
 
-        if len(sys.argv) <= 1:
-            self.usage(conf)
+        default_volume_size = bytesize.sprint(conf.volume_size)
+
+        epilog_text = 'Supported checksum algorithms are:\n'
+        # print list of supported checksumming algorithms
+        for algo in Checksum.algorithms():
+            epilog_text += ' ' + algo
+
+        parser = argparse.ArgumentParser(prog=PROG, usage=f'''{PROG} -c       [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
+or:    {PROG} -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
+or:    {PROG} -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
+or:    {PROG} -i                 -f DIR/''',
+                                         epilog=epilog_text,
+                                         formatter_class=argparse.RawTextHelpFormatter,
+                                         add_help=False)
+        parser.add_argument('-h', '--help', action='store_true', help='Display this information')
+        parser.add_argument('-c', '--create', action='store_true', help='Create a new archive')
+        parser.add_argument('-t', '--list', action='store_true', help='List archive contents')
+        parser.add_argument('-x', '--extract', action='store_true', help='Extract archive')
+        parser.add_argument('-d', '--download', action='store_true', help='Download remote archive')
+        parser.add_argument('-V', '--verify', action='store_true', help='Verify volume checksums')
+        parser.add_argument('--verify-content', action='store_true', help='Compare archive index with directory entries')
+        parser.add_argument('-i', '--interactive', action='store_true', help='Interactively browse and extract local archive')
+        parser.add_argument('--regen-index', action='store_true', help='Re-create the index files')
+        parser.add_argument('--regen-checksum', action='store_true', help='Re-create volume checksums')
+        parser.add_argument('--delete-archive', action='store_true', help='Delete archive (no questions asked)')
+        parser.add_argument('-f', '--archive', metavar='ARCHIVEDIR', help='Set local or remote archive directory')
+
+        group = parser.add_argument_group('options')
+        group.add_argument('--force-local', action='store_true', help='Archive dir is local even if it has a colon')
+        group.add_argument('-L', '--tape-length', metavar='SIZE', help=f"Set volume size (default is '{default_volume_size}')")
+        group.add_argument('-o', '--options', metavar='OPTIONS', help="Pass extra options to 'tar'")
+        group.add_argument('--tar', metavar='BINARY', help=f"Set path to GNU tar binary (default is '{conf.tar_binary}')")
+        group.add_argument('--checksum', metavar='CHECKSUM', help=f"(default is '{conf.algorithm}')")
+        group.add_argument('--no-checksum', action='store_true', help='Skip all checksumming')
+        group.add_argument('--keep-cache', action='store_true', help='Do not delete any downloaded volumes')
+        group.add_argument('--conf', metavar='CONFIGFILE', help=f"Change config file (default is '{Config.DEFAULT_CONFIG}')")
+        group.add_argument('--files-from', metavar='FILE', help='Extract members listed in file')
+        group.add_argument('--files-from0', metavar='FILE', help='Extract null-terminated members listed in file')
+        group.add_argument('-v', '--verbose', action='store_true', help='Show verbose output')
+        group.add_argument('-q', '--quiet', action='store_true', help='Suppress informational messages')
+
+        parser.add_argument('--debug', action='store_true', help='Show debug messages')
+        parser.add_argument('--version', action='store_true', help='Display version number and exit')
+        parser.add_argument('args', nargs=argparse.REMAINDER, metavar='FILE|DIR|PATTERN ...')
+
+        opts = parser.parse_args()
+
+        if opts.debug:
+            stdio.DEBUG = True
+
+        if opts.help:
+            parser.print_help()
+            # exit with return code 1
+            # which is something that default argparse does not do
             sys.exit(1)
 
-        try:
-            opts, args = getopt.getopt(sys.argv[1:], 'hctxdVif:L:o:vq',
-                                       ['help', 'create', 'list', 'extract',
-                                        'download', 'verify',
-                                        'verify-content', 'interactive',
-                                        'regen-index', 'regen-checksum',
-                                        'delete-archive',
-                                        'archive=', 'force-local',
-                                        'tape-length=', 'options=', 'tar=',
-                                        'checksum=', 'no-checksum',
-                                        'keep-cache', 'conf=',
-                                        'files-from=', 'files-from0=',
-                                        'verbose', 'quiet', 'debug',
-                                        'version'])
-        except getopt.GetoptError as reason:
-            print(f'{PROG}: {reason}')
-            sys.exit(1)
+        if opts.version:
+            print(f'{PROG} version {VERSION}')
+            print('Copyright 2014-2017 SURFsara')
+            sys.exit(0)
 
-        cfg_filename = None
+        if opts.verbose:
+            conf.set('verbose', True)
 
-        # pre-parse options that exit the program or change output settings
-        # or change the config file
-        for opt, optarg in opts:
-            if opt in ('-h', '--help'):
-                self.usage(conf)
-                sys.exit(1)
+        if opts.quiet:
+            conf.set('quiet', True)
 
-            elif opt == '--conf':
-                cfg_filename = optarg
-
-            elif opt in ('-v', '--verbose'):
-                conf.set('verbose', True)
-
-            elif opt in ('-q', '--quiet'):
-                conf.set('quiet', True)
-
-            elif opt == '--debug':
-                conf.set('debug', True)
-
-            elif opt == '--version':
-                print(f'{PROG} version {VERSION}')
-                print('Copyright 2014-2017 SURFsara')
-                sys.exit(0)
+        if opts.debug:
+            conf.set('debug', True)
 
         # load the config file
+        cfg_filename = opts.conf
         conf.load(cfg_filename, hard_fail=cfg_filename is not None)
 
         # parse all other options
-        for opt, optarg in opts:
-            if opt in ('-h', '--help', '--conf', '--version'):
-                # already handled by pre-parse phase
-                pass
+        if opts.create:
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '-c'
+            elif self.tar_subcommand != '-c':
+                raise OptionError(f"options '--create' and '{self.tar_subcommand}' can not be combined")
 
-            elif opt in ('-c', '--create'):
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '-c'
-                elif self.tar_subcommand != '-c':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.list:
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '-t'
+            elif self.tar_subcommand != '-t':
+                raise OptionError(f"options '--list' and '{self.tar_subcommand}' can not be combined")
 
-            elif opt in ('-t', '--list'):
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '-t'
-                elif self.tar_subcommand != '-t':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.extract:
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '-x'
+            elif self.tar_subcommand != '-x':
+                raise OptionError(f"options '--extract' and '{self.tar_subcommand}' can not be combined")
 
-            elif opt in ('-x', '--extract'):
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '-x'
-                elif self.tar_subcommand != '-x':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.download:
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '--download'
+            elif self.tar_subcommand != '--download':
+                raise OptionError(f"options '--download' and '{self.tar_subcommand}' can not be combined")
 
-            elif opt in ('-d', '--download'):
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '--download'
-                elif self.tar_subcommand != '--download':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.verify:
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '--verify'
+            elif self.tar_subcommand != '--verify':
+                raise OptionError(f"options '--verify' and '{self.tar_subcommand}' can not be combined")
 
-            elif opt in ('-V', '--verify'):
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '--verify'
-                elif self.tar_subcommand != '--verify':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.verify_content:
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '--verify-content'
+            elif self.tar_subcommand != '--verify-content':
+                raise OptionError(f"options '--verify-content' and '{self.tar_subcommand}' can not be combined")
 
-            elif opt == '--verify-content':
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '--verify-content'
-                elif self.tar_subcommand != '--verify-content':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.interactive:
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '--interactive'
+            elif self.tar_subcommand != '--interactive':
+                raise OptionError(f"options '--interactive' and '{self.tar_subcommand}' can not be combined")
 
-            elif opt in ('-i', '--interactive'):
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '--interactive'
-                elif self.tar_subcommand != '--interactive':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.regen_index:
+            # we need to pass this to the volume-changer
+            # so also use conf.set()
+            conf.set('regen_index', True)
 
-            elif opt == '--regen-index':
-                # we need to pass this to the volume-changer
-                # so also use conf.set()
-                conf.set('regen_index', True)
+            self.regen_index = True
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '--regen'
+            elif self.tar_subcommand != '--regen':
+                raise OptionError(f"options '--regen-index' and '{self.tar_subcommand}' can not be combined")
 
-                self.regen_index = True
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '--regen'
-                elif self.tar_subcommand != '--regen':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.regen_checksum:
+            # we need to pass this to the volume-changer
+            # so also use conf.set()
+            conf.set('regen_checksum', True)
 
-            elif opt == '--regen-checksum':
-                # we need to pass this to the volume-changer
-                # so also use conf.set()
-                conf.set('regen_checksum', True)
+            self.regen_checksum = True
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '--regen'
+            elif self.tar_subcommand != '--regen':
+                raise OptionError(f"options '--regen-checksum' and '{self.tar_subcommand}' can not be combined")
 
-                self.regen_checksum = True
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '--regen'
-                elif self.tar_subcommand != '--regen':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        if opts.delete_archive:
+            if '--delete-archive' not in sys.argv:
+                raise OptionError("You must type '--delete-archive' out full "
+                                  "if you wish to delete an archive")
 
-            elif opt == '--delete-archive':
-                if '--delete-archive' not in sys.argv:
-                    raise OptionError("You must type '--delete-archive' out full "
-                                      "if you wish to delete an archive")
+            if self.tar_subcommand is None:
+                self.tar_subcommand = '--delete-archive'
+            elif self.tar_subcommand != '--delete-archive':
+                raise OptionError(f"options '--delete-archive' and '{self.tar_subcommand}' can not be combined")
 
-                if self.tar_subcommand is None:
-                    self.tar_subcommand = '--delete-archive'
-                elif self.tar_subcommand != '--delete-archive':
-                    raise OptionError(f"options '{opt}' and '{self.tar_subcommand}' can not be combined")
+        self.archive_dir = opts.archive
 
-            elif opt in ('-f', '--archive'):
-                self.archive_dir = optarg
+        if opts.force_local:
+            conf.set('force_local', True)
+            self.force_local = True
 
-            elif opt == '--force-local':
-                conf.set('force_local', True)
-                self.force_local = True
+        if opts.options:
+            conf.set('tar_options', opts.options)
 
-            elif opt in ('-o', '--options'):
-                conf.set('tar_options', optarg)
+        if opts.tape_length:
+            conf.set('volume_size', opts.tape_length)
 
-            elif opt in ('-L', '--tape-length'):
-                conf.set('volume_size', optarg)
+        if opts.tar:
+            conf.set('tar_binary', opts.tar)
 
-            elif opt == '--tar':
-                conf.set('tar_binary', optarg)
+        if opts.checksum:
+            conf.set('algorithm', opts.checksum)
 
-            elif opt == '--checksum':
-                conf.set('algorithm', optarg)
+        if opts.no_checksum:
+            conf.set('checksumming', False)
 
-            elif opt == '--no-checksum':
-                conf.set('checksumming', False)
+        if opts.keep_cache:
+            conf.set('keep_cache', True)
 
-            elif opt == '--keep-cache':
-                conf.set('keep_cache', True)
+        if opts.files_from:
+            conf.from_file = opts.files_from
 
-            elif opt == '--files-from':
-                conf.from_file = optarg
+        if opts.files_from0:
+            conf.from_file = opts.files_from0
+            conf.opt_null = True
 
-            elif opt == '--files-from0':
-                conf.from_file = optarg
-                conf.opt_null = True
+        if opts.verbose:
+            conf.set('verbose', True)
 
-            elif opt in ('-v', '--verbose'):
-                conf.set('verbose', True)
+        if opts.quiet:
+            conf.set('quiet', True)
 
-            elif opt in ('-q', '--quiet'):
-                conf.set('quiet', True)
-
-            elif opt == '--debug':
-                conf.set('debug', True)
+        if opts.debug:
+            conf.set('debug', True)
 
         # check that an action was given
         if self.tar_subcommand is None:
@@ -302,6 +273,7 @@ Supported checksum algorithms are:''')
         if self.archive_dir is None:
             raise OptionError("no archive directory given (use option '-f')")
 
+        args = opts.args
         self.check_args(args)
 
         if self.tar_subcommand == '--verify' and not conf.checksumming:
@@ -482,7 +454,7 @@ def main() -> None:
 if __name__ == '__main__':
     if not sys.stdout.isatty():
         # turn off debug color codes
-        dmftar.stdio.DEBUG_COLORS = False
+        stdio.DEBUG_COLORS = False
 
     try:
         # note: I don't like this coding style of using main(), but
