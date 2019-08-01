@@ -863,9 +863,9 @@ def listdir_files_long(files: List[DirEntry], _options: int) -> None:
         s_time = time.strftime('%H:%M', entry.mtime)
 
         if entry.linkdest is not None:
-            out(f'{entry.mode} {owner:<{w_owner}} {entry.size:w_size} {s_date} {s_time} {name} -> {entry.linkdest}')
+            out(f'{entry.mode} {owner:<{w_owner}} {entry.size:{w_size}} {s_date} {s_time} {name} -> {entry.linkdest}')
         else:
-            out(f'{entry.mode} {owner:<{w_owner}} {entry.size:w_size} {s_date} {s_time} {name}')
+            out(f'{entry.mode} {owner:<{w_owner}} {entry.size:{w_size}} {s_date} {s_time} {name}')
 
 
 def display_name(entry: DirEntry) -> str:
