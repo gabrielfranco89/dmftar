@@ -85,8 +85,10 @@ or:    {PROG} -i                 -f DIR/''')
 or:    {PROG} -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
 or:    {PROG} -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
 or:    {PROG} -i                 -f DIR/''',
+                                         epilog=epilog_text,
                                          formatter_class=argparse.RawTextHelpFormatter,
-                                         epilog=epilog_text)
+                                         add_help=False)
+        parser.add_argument('-h', '--help', action='store_true', help='Display this information')
         parser.add_argument('-c', '--create', action='store_true', help='Create a new archive')
         parser.add_argument('-t', '--list', action='store_true', help='List archive contents')
         parser.add_argument('-x', '--extract', action='store_true', help='Extract archive')
@@ -97,7 +99,7 @@ or:    {PROG} -i                 -f DIR/''',
         parser.add_argument('--regen-index', action='store_true', help='Re-create the index files')
         parser.add_argument('--regen-checksum', action='store_true', help='Re-create volume checksums')
         parser.add_argument('--delete-archive', action='store_true', help='Delete archive (no questions asked)')
-        parser.add_argument('-f', '--archive', metavar='DIR', help='Set local or remote archive directory')
+        parser.add_argument('-f', '--archive', metavar='ARCHIVEDIR', help='Set local or remote archive directory')
 
         group = parser.add_argument_group('options')
         group.add_argument('--force-local', action='store_true', help='Archive dir is local even if it has a colon')
@@ -121,6 +123,12 @@ or:    {PROG} -i                 -f DIR/''',
 
         if opts.debug:
             stdio.DEBUG = True
+
+        if opts.help:
+            parser.print_help()
+            # exit with return code 1
+            # which is something that default argparse does not do
+            sys.exit(1)
 
         if opts.version:
             print(f'{PROG} version {VERSION}')
