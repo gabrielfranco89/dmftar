@@ -732,16 +732,16 @@ def get_options() -> None:
     if opts.debug:
         stdio.DEBUG = True
 
-    if not sys.stdout.isatty():
-        # turn off debug color codes
-        stdio.DEBUG_COLORS = False
-
 
 
 if __name__ == '__main__':
     try:
-        _ = Config()        # only to initialize the Config class
+        if not sys.stdout.isatty():
+            # turn off debug color codes
+            stdio.DEBUG_COLORS = False
+
         get_options()
+        _ = Config()        # only to initialize the Config class
         init_cmd_table()
         server()
     except (RuntimeError, ValueError) as _err:
