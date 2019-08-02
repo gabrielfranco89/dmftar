@@ -7,7 +7,6 @@
 
 import os
 import sys
-import subprocess
 import errno
 import tempfile
 import hashlib
@@ -622,27 +621,5 @@ archive_dir = {archive_dir}
             del os.environ['DMFTAR_TMPFILE']
         except KeyError:
             pass
-
-    def require_gnu_tar(self) -> None:
-        '''verify that we have GNU tar
-        May raise ExecError, RuntimeError
-        '''
-
-        debug(f'running {self.tar_binary} --version')
-        sys.stdout.flush()
-        try:
-            f = subprocess.Popen([self.tar_binary, '--version'],
-                                 bufsize=-1, shell=False,
-                                 stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT).stdout
-            with f:
-                for data in f:
-                    line = data.decode()
-                    if 'GNU ' in line:
-                        return
-        except OSError as err:
-            raise lib.ExecError(f'failed to run {self.tar_binary}: {err.strerror}')
-
-        raise RuntimeError(f'{stdio.PROG} requires GNU tar')
 
 # EOB
