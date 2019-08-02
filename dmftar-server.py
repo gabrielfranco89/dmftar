@@ -55,7 +55,7 @@ CMD_LIST = ()   # type: Tuple[str, ...]
 class ServerCommand:
     '''defines server command'''
 
-    def __init__(self, cmd: str, func: Callable[[Any], bool], help_text: str) -> None:
+    def __init__(self, cmd: str, func: Callable[[str], None], help_text: str) -> None:
         '''initialize instance'''
 
         self.cmd = cmd      # .cmd is unused, actually
@@ -242,20 +242,20 @@ def do_command(cmd: str, arg: str) -> bool:
 
 ### command functions
 
-def cmd_help(_arg):
+def cmd_help(_arg: str) -> None:
     '''display all commands'''
 
     for cmd in CMD_LIST:
-        stdout(CMD_TABLE[cmd])
+        stdout(str(CMD_TABLE[cmd]))
 
 
-def cmd_list(archive):
+def cmd_list(archive: str) -> None:
     '''list volumes in archive'''
 
     do_list(archive, human_readable=True)
 
 
-def cmd_list0(archive):
+def cmd_list0(archive: str) -> None:
     '''list volumes in archive
     output in machine-readable format: nul terminated strings
     '''
@@ -263,7 +263,7 @@ def cmd_list0(archive):
     do_list(archive, human_readable=False)
 
 
-def do_list(archive, human_readable=True):
+def do_list(archive: str, human_readable: bool = True) -> None:
     '''list volumes in archive
     in either human_readable format or not;
     machine-readable format is: ascii_size<space>url_quoted_filename<nul>
@@ -307,7 +307,7 @@ def do_list(archive, human_readable=True):
         sub += 1
 
 
-def cmd_exists(archive):
+def cmd_exists(archive: str) -> None:
     '''check whether archive directory exists
     May raise OSError, ValueError
     '''
@@ -333,7 +333,7 @@ def cmd_exists(archive):
     stdout('NACK')
 
 
-def cmd_lock(volume_dir):
+def cmd_lock(volume_dir: str) -> None:
     '''Locks given directory
     May raise OSError, ValueError
     '''
@@ -359,7 +359,7 @@ def cmd_lock(volume_dir):
     stdout('OK')
 
 
-def cmd_unlock(volume_dir):
+def cmd_unlock(volume_dir: str) -> None:
     '''Unlocks given directory'''
 
     archive_dir = archive_path_for_volume_dir(volume_dir)
@@ -383,19 +383,19 @@ def cmd_unlock(volume_dir):
     stdout('OK')
 
 
-def cmd_version(_arg):
+def cmd_version(_arg: str) -> None:
     '''print version number'''
 
     stdout(VERSION)
 
 
-def cmd_quit(_arg):
+def cmd_quit(_arg: str) -> None:
     '''exit program'''
 
     sys.exit(0)
 
 
-def cmd_prefetch(num_plus_archive):
+def cmd_prefetch(num_plus_archive: str) -> None:
     '''pre-stage volumes, starting at volume number
     Argument is encoded as:
 
@@ -439,7 +439,7 @@ def cmd_prefetch(num_plus_archive):
     arch.dmget_volume_batch(volume_batch)
 
 
-def cmd_dmget(volume):
+def cmd_dmget(volume: str) -> None:
     '''issue dmget request to get file from tape'''
 
     check_path(volume)
@@ -463,7 +463,7 @@ def cmd_dmget(volume):
     vol.dmget()
 
 
-def cmd_dmput(volume):
+def cmd_dmput(volume: str) -> None:
     '''issue dmput request to put file on tape'''
 
     check_path(volume)
@@ -517,7 +517,7 @@ def do_dmget_idx(volume: str) -> None:
     vol.dmget_idx()
 
 
-def cmd_index(volume):
+def cmd_index(volume: str) -> None:
     '''display index file'''
 
     check_path(volume)
@@ -532,14 +532,14 @@ def cmd_index(volume):
     lib.cat_file(volume + '.idx')
 
 
-def cmd_chksum(volume):
+def cmd_chksum(volume: str) -> None:
     '''display chksum file'''
 
     check_path(volume)
     lib.cat_file(volume + '.chksum')
 
 
-def cmd_size(volume):
+def cmd_size(volume: str) -> None:
     '''display size of file'''
 
     check_path(volume)
@@ -551,7 +551,7 @@ def cmd_size(volume):
     stdout(f'{size}')
 
 
-def cmd_count(archive_dir):
+def cmd_count(archive_dir: str) -> None:
     '''display volume count for archive'''
 
     check_path(archive_dir)
@@ -569,14 +569,14 @@ def cmd_count(archive_dir):
     stdout(f'{arch.num_volumes}')
 
 
-def cmd_mkdir(archive):
+def cmd_mkdir(archive: str) -> None:
     '''make archive directory'''
 
     check_path(archive)
     lib.mkdir_p(archive)
 
 
-def cmd_delete_archive(archive):
+def cmd_delete_archive(archive: str) -> None:
     '''delete archive (no questions asked)'''
 
     check_path(archive)
