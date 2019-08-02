@@ -715,7 +715,6 @@ class Archive:
         May raise OSError, ValueError, RuntimeError, ChecksumError, RemoteError
         '''
 
-        # FIXME implement server-side regenerate
         if self.remote is not None:
             raise RuntimeError('regenerate is not yet implemented for remote archives')
 
