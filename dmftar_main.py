@@ -23,7 +23,6 @@ import sys
 if sys.version_info < (3, 6):
     raise SystemExit('Sorry, dmftar needs Python 3.6 or higher')
 
-import os
 import argparse
 
 from typing import List, Optional
@@ -298,12 +297,6 @@ or:    {PROG} -i                 -f DIR/''',
         conf.remote = self.remote
         conf.archive_dir = self.archive_dir
 
-        if self.tar_subcommand == '-c':
-            # FIXME move this check elsewhere
-            # option: create archive
-            # do not overwrite existing archives
-            self.check_archive_already_exists()
-
     def check_args(self, args: List[str], parser: argparse.ArgumentParser) -> None:
         '''check command-line arguments
         May raise ValueError
@@ -358,38 +351,6 @@ or:    {PROG} -i                 -f DIR/''',
         # check out the given arguments
         if self.archive_dir[0] == '-':
             raise ValueError("path can not start with a hyphen '-' character")
-
-    def check_archive_already_exists(self) -> None:
-        '''check whether archive dir already exists
-        We want it to not exist, because we don't want to overwrite
-        existing archives on create
-
-        May raise RuntimeError, OSError
-        '''
-
-        # FIXME this function should be a method of Archive?
-
-        assert self.archive_dir is not None     # this helps mypy
-
-        if self.remote is None:
-            if os.path.exists(self.archive_dir):
-                raise RuntimeError(f'{self.archive_dir} already exists')
-
-        else:
-            # check whether remote archive already exists
-            output = remote.command(self.remote, 'exists ' + self.archive_dir)
-            assert output is not None   # this helps mypy
-            output = output.strip()
-            if output == 'OK':
-                # do not overwrite remote archive
-                raise RuntimeError(f'{self.remote}:{self.archive_dir} already exists')
-
-            if output != 'NACK':
-                debug(f'server output = {output}')
-                raise ValueError('unexpected message from server')
-
-        # it does not yet exist
-        # everything OK
 
 
 

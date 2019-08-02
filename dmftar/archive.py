@@ -289,8 +289,37 @@ class Archive:
         '''
 
         self.tar_subcommand = '-c'
+        self.check_archive_already_exists()
         self._do_create(patterns)
         self.cleanup_environment()
+
+    def check_archive_already_exists(self) -> None:
+        '''check whether archive dir already exists
+        We want it to not exist, because we don't want to overwrite
+        existing archives on create
+
+        May raise RuntimeError, OSError
+        '''
+
+        if self.remote is None:
+            if os.path.exists(str(self)):
+                raise RuntimeError(f'{self} already exists')
+
+        else:
+            # check whether remote archive already exists
+            output = remote.command(self.remote, 'exists ' + str(self))
+            assert output is not None   # this helps mypy
+            output = output.strip()
+            if output == 'OK':
+                # do not overwrite remote archive
+                raise RuntimeError(f'{self.remote}:{self} already exists')
+
+            if output != 'NACK':
+                debug(f'server output = {output}')
+                raise ValueError('unexpected message from server')
+
+        # it does not yet exist
+        # everything OK
 
     def _do_create(self, patterns: List[str]) -> None:
         '''create an archive from files or directory
