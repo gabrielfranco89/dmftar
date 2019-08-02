@@ -240,4 +240,30 @@ def unescape(filename: str) -> str:
     return filename
 
 
+def is_gnu_fileparts(filename: str) -> bool:
+    '''Returns True if filename looks like a continued multi-volume file
+    with special "virtual" subdir 'GNUFileParts.<pid number>'
+    '''
+
+    # get the subdir where the file is in
+    path, _ = os.path.split(filename)
+    if not path:
+        return False
+
+    subdir = os.path.basename(path)
+    try:
+        part, s_num = subdir.split('.')
+        if part != 'GNUFileParts':
+            return False
+
+        num = int(s_num)
+        if num <= 0:
+            return False
+    except ValueError:
+        return False
+
+    # we saw 'GNUFileParts' and we saw dot number, so yes
+    return True
+
+
 # EOB

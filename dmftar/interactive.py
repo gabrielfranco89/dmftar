@@ -25,7 +25,7 @@ from typing import List, Dict, Tuple, Iterator, Callable, Optional
 
 from dmftar.stdio import error, debug
 from dmftar.lib import ExecError, SilentError
-from dmftar.index import IndexEntry, unescape
+from dmftar.index import IndexEntry, unescape, is_gnu_fileparts
 from dmftar.lrucache import LRUCache
 
 # only used for typing:
@@ -383,22 +383,37 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
                     f.seek(offset, os.SEEK_SET)
                     offset = 0
 
+                lineno = 0
+
                 while True:
+                    lineno += 1
                     line = f.readline()
                     if not line:
                         break
 
-                    if line[0] == 'M':
-                        # multivolume header line
-                        # skip it
+                    if lineno == 1 and line[0] == 'M':
+                        # continued multi-volume header line
+                        # the 'M------' volume header bits is now considered
+                        # to be old-style GNU tar header
+                        debug('continued old-style multi-volume header')
                         continue
 
                     try:
-                        _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+                        s_mode, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
                         error(f'index #{volume_number}: {err}')
                         # break out loop and continue with next volume
                         break
+
+                    # Note: fname may be escaped
+                    # dmftar will display escaped filenames
+                    # and we don't unescape() until really needed
+
+                    if lineno == 1 and s_mode[0] == '-' and is_gnu_fileparts(fname):
+                        # continued multi-volume (new style GNU tar header)
+                        # has a "virtual" subdir named 'GNUFileParts.<pid>'
+                        debug('continued new-style multi-volume header')
+                        continue
 
                     # count slashes + 1 because root has a leading slash
                     dirlevel = fname.count('/') + 1

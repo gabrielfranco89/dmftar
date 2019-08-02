@@ -15,7 +15,7 @@ import grp
 from typing import Dict, Set
 
 from dmftar.stdio import error, warning, stdout, debug
-from dmftar.index import IndexEntry
+from dmftar.index import IndexEntry, is_gnu_fileparts
 
 # only used for typing:
 import dmftar.archive
@@ -23,43 +23,6 @@ import dmftar.archive
 # caches for uid/gid -> owner/group
 UID_CACHE = {}  # type: Dict[int, str]
 GID_CACHE = {}  # type: Dict[int, str]
-
-
-def is_gnu_fileparts(filename: str) -> bool:
-    '''Returns True if filename looks like a continued multi-volume file
-    with special subdir 'GNUFileParts.<pid number>'
-    '''
-
-    # FIXME remove this test? because it is superfluous
-    # the filename should not truly exist
-    try:
-        if os.path.exists(filename):
-            return False
-    except OSError as err:
-        debug(f'weird, caught OSError on {filename}: {err.strerror}')
-        return False
-
-    # get the subdir where the file is in
-    # note that the path + filename without the final subdir should exist,
-    # but we don't check that (because it's not important now)
-    path, _ = os.path.split(filename)
-    if not path:
-        return False
-
-    subdir = os.path.basename(path)
-    try:
-        part, s_num = subdir.split('.')
-        if part != 'GNUFileParts':
-            return False
-
-        num = int(s_num)
-        if num <= 0:
-            return False
-    except ValueError:
-        return False
-
-    # we saw 'GNUFileParts' and we saw dot number, so yes
-    return True
 
 
 def verify_content(arch: dmftar.archive.Archive) -> bool:
