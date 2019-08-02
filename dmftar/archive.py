@@ -53,7 +53,20 @@ class Archive:
             self.name = os.path.basename(archive_dir.strip(os.sep))
 
         self.remote = conf.remote
-        self.cache_dir = conf.cache_dir
+
+        if self.config.cache_dir is not None:
+            self.cache_dir = self.config.cache_dir
+        elif self.remote:
+            # cache_dir is placed under current dir
+            self.cache_dir = os.path.join(f'dmftar-cache.{os.getpid()}', self.name)
+            self.config.cache_dir = self.cache_dir
+        else:
+            self.cache_dir = None
+
+        debug(f'archive.name == {self.name}')
+        debug(f'archive.path == {self.path}')
+        debug(f'archive.remote == {self.remote}')
+        debug(f'archive.cache_dir == {self.cache_dir}')
 
         # tar_subcommand is set later
         self.tar_subcommand = None  # type: Optional[str]
@@ -346,18 +359,17 @@ class Archive:
         debug(f'creating archive: {self}')
 
         if self.remote is None:
+            debug('creating Volume')
             vol = Volume(self)
-            tarvolume_filename = str(vol)
-            assert self.path    # this helps mypy
-            archive_dir = self.path
-            batch_dir = self.path
         else:
+            debug('creating RemoteVolume')
             # remote archive gets created in a local cache dir
             vol = RemoteVolume(self)
-            tarvolume_filename = vol.cache_filename()
-            assert self.cache_dir is not None   # this helps mypy
-            archive_dir = self.cache_dir
-            batch_dir = os.path.dirname(self.cache_dir)
+
+        debug(f'volume == {vol}')
+
+        tarvolume_filename = str(vol)
+        archive_dir = self.local_dir()
         try:
             vol.mkdir()
         except (OSError, RuntimeError) as err:
@@ -367,7 +379,7 @@ class Archive:
 
         # bring files online
         # make a batch of files and dmget them
-        batch = Batch(batch_dir, self.config)
+        batch = Batch(archive_dir, self.config)
         try:
             batch.make(patterns)
         except (ExecError, OSError) as err:

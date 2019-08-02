@@ -387,11 +387,12 @@ def main() -> None:
         # check that we have GNU tar
         require_gnu_tar(conf.tar_binary)
 
-        # put certain settings in environment for volume-changer
-        conf.putenv()
-
         # make archive object
         arch = Archive(conf)
+
+        # put certain settings in environment for volume-changer
+        # (must be called after making an Archive ...)
+        conf.putenv()
 
         # do action
         if args.tar_subcommand == '-c':
