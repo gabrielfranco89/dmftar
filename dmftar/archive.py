@@ -78,31 +78,29 @@ class Archive:
         # the 'archive' equals the path to the archive
         return self.path
 
+    def local_dir(self):
+        '''Returns the local dir for the archive
+        For remote archives returns the local cache dir
+        '''
+
+        if self.remote is None:
+            return str(self)
+        else:
+            return self.cache_dir
+
     def init_from_env(self, env: TarEnv) -> None:
         '''initialize from a TarEnv object'''
 
-        # Note: does not set self.config;
-        # must have been set by __init__(conf)
+        # Note: This method does not set self.config;
+        # It must have been set by __init__(conf)
 
         assert env.tar_archive is not None
         arr = env.tar_archive.split(os.sep)
         if len(arr) < 3:
             raise EnvironmentError(errno.EINVAL, 'invalid path in TAR_ARCHIVE environment variable')
 
-# NOTE we get the archive.path and archive.name from config
-#
-#        filename = arr.pop()
-#        self.name, _ = os.path.splitext(filename)   # type: ignore # 'AnyStr'
-#
-#        # we don't need the numbered dir path component,
-#        # but check that it's there
-#        numbered_dir = arr.pop()
-#        try:
-#            _ = int(numbered_dir)
-#        except ValueError:
-#            raise EnvironmentError(errno.EINVAL, 'invalid path in TAR_ARCHIVE environment variable')
-#
-#        self.path = os.sep.join(arr)
+        # NOTE we get the archive.path and archive.name from config
+        assert self.path is not None
         debug(f'archive.path = {self.path}')
         debug(f'archive.name = {self.name}')
 
@@ -193,20 +191,17 @@ class Archive:
         # to get the number of volumes, we find the highest numbered subdir
         # and then find the highest numbered volume in that dir
 
-        if self.remote is None:
-            local_dir = str(self)
-        else:
-            # FIXME ugly fix for local cache for remote archives
-            local_dir = os.environ['DMFTAR_CACHEDIR']
+        # local_dir is either archive.path or archive.cache_dir
+        top_dir = self.local_dir()
 
-        if not os.path.isdir(local_dir):
-            raise OSError(errno.ENOENT, 'No such directory', local_dir)
+        if not os.path.isdir(top_dir):
+            raise OSError(errno.ENOENT, 'No such directory', top_dir)
 
-        if not os.path.isdir(os.path.join(local_dir, '0000')):
-            raise ValueError(f'{local_dir}: not an archive directory')
+        if not os.path.isdir(os.path.join(top_dir, '0000')):
+            raise ValueError(f'{top_dir}: not an archive directory')
 
         # volume count equals the highest volume number under directory
-        return self._highest_volume(local_dir)
+        return self._highest_volume(top_dir)
 
     @staticmethod
     def _highest_volume(archive_dir: str) -> int:
