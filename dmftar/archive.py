@@ -58,6 +58,19 @@ class Archive:
         self.tar_subcommand = None  # type: Optional[str]
         self.num_volumes = 0
 
+        # we use the environment because of volume-changer process
+        # FIXME this should be a config.cache_dir temp variable instead
+        try:
+            self.cache_dir = os.environ['DMFTAR_CACHEDIR']  # type: Optional[str]
+        except KeyError:
+            # place cache under current dir
+            if self.name:
+                self.cache_dir = os.path.join(f'dmftar-cache.{os.getpid()}', self.name)
+                os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
+            else:
+                self.cache_dir = None
+        debug(f'cache_dir = {self.cache_dir}')
+
     def __str__(self) -> str:
         '''Returns string object: archive directory'''
 
@@ -362,8 +375,9 @@ class Archive:
             # remote archive gets created in a local cache dir
             vol = RemoteVolume(self)
             tarvolume_filename = vol.cache_filename()
-            archive_dir = vol.cache_dir
-            batch_dir = os.path.dirname(vol.cache_dir)
+            assert self.cache_dir is not None   # this helps mypy
+            archive_dir = self.cache_dir
+            batch_dir = os.path.dirname(self.cache_dir)
         try:
             vol.mkdir()
         except (OSError, RuntimeError) as err:
@@ -469,7 +483,7 @@ class Archive:
 
         # this cleanup is run by the final volume-changer
         #vol.cleanup_cache()
-        vol.cleanup_cachedir()
+        self.cleanup_cachedir()
 
         # volume-changer potentially leaves behind an empty volume subdir
         # if so, clean it up
@@ -617,7 +631,7 @@ class Archive:
         # cleanup cache of final volume
         vol = self.volume_bynumber(self.num_volumes)
         vol.cleanup_cache()
-        vol.cleanup_cachedir()
+        self.cleanup_cachedir()
 
     def download(self) -> None:
         '''download the archive
@@ -641,7 +655,7 @@ class Archive:
 
         vol = self.volume_bynumber(1)
         assert isinstance(vol, RemoteVolume)    # this helps mypy
-        stdout(f'downloading {self.num_volumes} volumes to {vol.cache_dir}')
+        stdout(f'downloading {self.num_volumes} volumes to {self.cache_dir}')
 
         volnum = 1
         while volnum <= self.num_volumes:
@@ -653,7 +667,7 @@ class Archive:
 
         # this will move the cache to destination dir
         self.config.keep_cache = True
-        vol.cleanup_cachedir()
+        self.cleanup_cachedir()
 
     def verify(self) -> bool:
         '''verify all volume checksums
@@ -696,7 +710,7 @@ class Archive:
                 volnum += 1
         finally:
             if vol is not None:
-                vol.cleanup_cachedir()
+                self.cleanup_cachedir()
 
         stdout('OK')
         return True
@@ -754,7 +768,7 @@ class Archive:
                 volnum += 1
         finally:
             if vol is not None:
-                vol.cleanup_cachedir()
+                self.cleanup_cachedir()
 
     def delete(self) -> None:
         '''delete archive
@@ -875,6 +889,38 @@ class Archive:
                 del os.environ[var]
             except KeyError:
                 pass
+
+    def cleanup_cachedir(self) -> None:
+        '''remove top-level local cache dir'''
+
+        if not self.remote:
+            # this is a no-op for local archives
+            return
+
+        assert self.cache_dir is not None   # this helps mypy
+
+        if self.config.keep_cache:
+            debug(f'keep-cache, not removing {self.cache_dir}')
+            assert self.name    # this helps mypy
+            debug(f'rename {self.cache_dir} -> {self.name}')
+            try:
+                os.rename(self.cache_dir, self.name)
+            except OSError as err:
+                error(f'failed to move {self.cache_dir}/ to {self.name}/ : {err.strerror}')
+                return
+
+            # the toplevel cache_dir is still there
+            # we will remove that next
+
+        # remove cache_dir and everything under it
+        # this is a little scary so we do an extra safety check
+        cache_dir = os.path.dirname(self.cache_dir)
+        if cache_dir.startswith('dmftar-cache.') and os.path.isdir(cache_dir):
+            try:
+                debug(f'rmdir {cache_dir}')
+                shutil.rmtree(cache_dir)
+            except OSError as err:
+                warning(f'failed to cleanup {cache_dir}/ : {err.strerror}')
 
     def make_volume_batch(self, start_number: int) -> List[Volume]:
         '''make list of volumes to get as a single batch of volumes'''
