@@ -91,7 +91,7 @@ def change_volume() -> None:
 
         # FIXME so much for OOP
         if isinstance(vol, RemoteVolume):
-            batch_dir = os.path.dirname(vol.cache_dir)
+            batch_dir = os.path.dirname(arch.cache_dir)
         else:
             batch_dir = str(arch)
 
