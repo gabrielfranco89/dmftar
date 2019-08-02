@@ -321,7 +321,6 @@ or:    {PROG} -i                 -f DIR/''',
             debug('args.patterns = {}'.format(' '.join(self.patterns)))
 
         elif self.tar_subcommand == '-x':
-            # TODO spellcheck patterns?
             self.patterns = args
             debug('args.patterns = {}'.format(' '.join(self.patterns)))
 

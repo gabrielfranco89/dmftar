@@ -104,7 +104,6 @@ if __name__ == '__main__':
     dmftar.stdio.DEBUG = True
     dmf_capable('/')
     dmf_capable('/usr/people/walter/.bashrc')
-    dmf_capable('TODO')
     dmf_capable('/archive/sscpjong/test1g.dat')
     dmf_capable('unknown-file')
     dmf_capable('/archive/sscpjong/unknown-file')
