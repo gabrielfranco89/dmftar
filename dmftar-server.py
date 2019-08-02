@@ -324,6 +324,7 @@ def cmd_exists(archive):
 
             # it exists and looks like a valid archive directory
             stdout('OK')
+            return
     except OSError as err:
         raise OSError(err.errno, f'stat failed: {err.strerror}', archive)
 

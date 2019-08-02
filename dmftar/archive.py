@@ -317,6 +317,7 @@ class Archive:
             output = remote.command(self.remote, 'exists ' + str(self))
             assert output is not None   # this helps mypy
             output = output.strip()
+            debug(f'got server response: [{output}]')
             if output == 'OK':
                 # do not overwrite remote archive
                 raise RuntimeError(f'{self.remote}:{self} already exists')
