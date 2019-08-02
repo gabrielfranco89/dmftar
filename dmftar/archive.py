@@ -55,8 +55,9 @@ class Archive:
         self.remote = conf.remote
 
         if self.config.cache_dir is not None:
-            self.cache_dir = self.config.cache_dir
+            self.cache_dir = self.config.cache_dir  # type: Optional[str]
         elif self.remote:
+            assert self.name is not None
             # cache_dir is placed under current dir
             self.cache_dir = os.path.join(f'dmftar-cache.{os.getpid()}', self.name)
             self.config.cache_dir = self.cache_dir
@@ -190,16 +191,16 @@ class Archive:
         # and then find the highest numbered volume in that dir
 
         # local_dir is either archive.path or archive.cache_dir
-        top_dir = self.local_dir()
+        archive_dir = self.local_dir()
 
-        if not os.path.isdir(top_dir):
-            raise OSError(errno.ENOENT, 'No such directory', top_dir)
+        if not os.path.isdir(archive_dir):
+            raise OSError(errno.ENOENT, 'No such directory', archive_dir)
 
-        if not os.path.isdir(os.path.join(top_dir, '0000')):
-            raise ValueError(f'{top_dir}: not an archive directory')
+        if not os.path.isdir(os.path.join(archive_dir, '0000')):
+            raise ValueError(f'{archive_dir}: not an archive directory')
 
         # volume count equals the highest volume number under directory
-        return self._highest_volume(top_dir)
+        return self._highest_volume(archive_dir)
 
     @staticmethod
     def _highest_volume(archive_dir: str) -> int:
