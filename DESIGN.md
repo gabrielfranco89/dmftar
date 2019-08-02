@@ -247,6 +247,8 @@ Archive:		dmftar/archive.py
 + path					path to archive
 + name					basename of archive
 + remote				remote address of archive (if it is a remote archive)
++ cache_dir             path of local cache dir (if it is a remote archive)
+						eg. 'dmftar-cache.$pid'
 + tar_subcommand		basically denotes create/list/extract function
 						can also be verify/download/whatnot
 + num_volumes			total number of volumes in archive
@@ -266,6 +268,7 @@ Archive:		dmftar/archive.py
 * cleanup_environment()	deletes $TAR_xxx environment vars
 * make_volume_batch()	make a list of volumes for dmget
 * dmget_volume_batch()	issues xargs dmget for list of volumes
+* cleanup_cachedir()    remove/delete local cache dir
 
 
 Volume:			dmftar/volume.py
@@ -283,7 +286,6 @@ Volume:			dmftar/volume.py
 + dmget_idx()			get index only
 + prefetch()			get next bunch of volumes
 + cleanup_cache()		no-op for local volumes
-+ cleanup_cachedir()	no-op for local volumes
 + create_index()
 + create_checksum()
 + verify_checksum()
@@ -301,8 +303,6 @@ Volume:			dmftar/volume.py
 
 RemoteVolume(Volume):	dmftar/remotevolume.py
 + cached			remotevolume content is on local disk
-+ cache_dir			path to local dir
-					eg. 'dmftar-cache.$pid'
 * __str__()			local (cached) path of volume file
 					eg. '$cache_dir/$archive.name/0000/$archive.name-$volnum'
 * cache_filename()	same as __str__()
