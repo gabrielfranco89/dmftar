@@ -434,9 +434,9 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
                         FCACHE[d.fullpath] = d
 
         except OSError as err:
-            # FIXME a single missing index file messes up the entire party
+            # report the error, but do not break out
             error(f'{index_filename}: {err.strerror}')
-            return []
+            # continue with next volume
 
         # directory may continue in next volume
         volume_number += 1
