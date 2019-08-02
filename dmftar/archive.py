@@ -53,23 +53,11 @@ class Archive:
             self.name = os.path.basename(archive_dir.strip(os.sep))
 
         self.remote = conf.remote
+        self.cache_dir = conf.cache_dir
 
         # tar_subcommand is set later
         self.tar_subcommand = None  # type: Optional[str]
         self.num_volumes = 0
-
-        # we use the environment because of volume-changer process
-        # FIXME this should be a config.cache_dir temp variable instead
-        try:
-            self.cache_dir = os.environ['DMFTAR_CACHEDIR']  # type: Optional[str]
-        except KeyError:
-            # place cache under current dir
-            if self.name:
-                self.cache_dir = os.path.join(f'dmftar-cache.{os.getpid()}', self.name)
-                os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
-            else:
-                self.cache_dir = None
-        debug(f'cache_dir = {self.cache_dir}')
 
     def __str__(self) -> str:
         '''Returns string object: archive directory'''
@@ -80,13 +68,10 @@ class Archive:
 
     def local_dir(self):
         '''Returns the local dir for the archive
-        For remote archives returns the local cache dir
+        or for remote archives returns the local cache dir
         '''
 
-        if self.remote is None:
-            return str(self)
-        else:
-            return self.cache_dir
+        return str(self) if self.remote is None else self.cache_dir
 
     def init_from_env(self, env: TarEnv) -> None:
         '''initialize from a TarEnv object'''

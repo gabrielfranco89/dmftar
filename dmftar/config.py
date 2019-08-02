@@ -142,6 +142,7 @@ class Config:
         self.volbatch_start = 1
         self.remote = None          # type: Optional[str]
         self.archive_dir = None     # type: Optional[str]
+        self.cache_dir = None       # type: Optional[str]
         self.tmpfile = None         # type: Optional[str]
 
         if '$PREFIX' in Config.DEFAULT_CONFIG:
@@ -475,6 +476,14 @@ class Config:
                 self.archive_dir = val
             debug(f'config.archive_dir = {self.archive_dir}')
 
+        elif var == 'cache_dir' and not pure:
+            assert isinstance(val, str)
+            if not val:
+                self.cache_dir = None
+            else:
+                self.cache_dir = val
+            debug(f'config.cache_dir = {self.cache_dir}')
+
         else:
             raise ValueError(f'unknown config parameter: {var}')
 
@@ -573,6 +582,10 @@ class Config:
         if archive_dir is None:
             archive_dir = ''
 
+        cache_dir = self.cache_dir
+        if cache_dir is None:
+            cache_dir = ''
+
         debug(f'writing temp file {filename}')
         with f:
             text = (f'''# generated temp file
@@ -595,6 +608,7 @@ regen_checksum = {self.regen_checksum}
 volbatch_start = {self.volbatch_start}
 remote = {remote_addr}
 archive_dir = {archive_dir}
+cache_dir = {cache_dir}
 ''')
             data = text.encode()
             f.write(data)
