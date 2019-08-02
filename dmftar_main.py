@@ -24,6 +24,7 @@ if sys.version_info < (3, 6):
     raise SystemExit('Sorry, dmftar needs Python 3.6 or higher')
 
 import argparse
+import subprocess
 
 from typing import List, Optional
 
@@ -353,6 +354,27 @@ or:    {PROG} -i                 -f DIR/''',
             raise ValueError("path can not start with a hyphen '-' character")
 
 
+def require_gnu_tar(tar_program: str) -> None:
+    '''verify that we are using GNU tar
+    May raise ExecError, RuntimeError
+    '''
+
+    debug(f'running {tar_program} --version')
+    sys.stdout.flush()
+    try:
+        proc = subprocess.Popen([tar_program, '--version'], bufsize=-1, shell=False,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except OSError as err:
+        raise ExecError(f'failed to run {tar_program}: {err.strerror}')
+
+    output_data, _ = proc.communicate()
+    output = output_data.decode()
+    for line in output.split('\n'):
+        if 'GNU ' in line:
+            return
+
+    raise RuntimeError(f'{stdio.PROG} requires GNU tar')
+
 
 def main() -> None:
     '''main program'''
@@ -363,13 +385,14 @@ def main() -> None:
 
     try:
         # check that we have GNU tar
-        conf.require_gnu_tar()
-
-        # put certain settings in environment for volume-changer
-        conf.putenv()
+        require_gnu_tar(conf.tar_binary)
 
         # make archive object
         arch = Archive(conf)
+
+        # put certain settings in environment for volume-changer
+        # (must be called after making an Archive ...)
+        conf.putenv()
 
         # do action
         if args.tar_subcommand == '-c':

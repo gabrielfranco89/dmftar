@@ -9,7 +9,6 @@ import os
 import sys
 import stat
 import subprocess
-import shutil
 import errno
 
 from typing import Optional
@@ -188,12 +187,6 @@ class Volume:
 
     def cleanup_cache(self) -> None:
         '''delete caches'''
-
-        # this is a no-op for local volumes
-        #pass
-
-    def cleanup_cachedir(self) -> None:
-        '''delete top-level directory'''
 
         # this is a no-op for local volumes
         #pass
@@ -433,28 +426,16 @@ class RemoteVolume(Volume):
 
         self.cached = False
 
-        # we use the environment because of volume-changer process
-        # FIXME this should be a config.cache_dir temp variable instead
-        # FIXME cache_dir should be a property of Archive rather than RemoteVolume
-        try:
-            self.cache_dir = os.environ['DMFTAR_CACHEDIR']
-        except KeyError:
-            assert arch.name is not None    # this helps mypy
-            # place cache under current dir
-            self.cache_dir = os.path.join(f'dmftar-cache.{os.getpid()}', arch.name)
-            os.environ['DMFTAR_CACHEDIR'] = self.cache_dir
-        debug(f'cache_dir = {self.cache_dir}')
-
     def __str__(self) -> str:
         '''Returns path+filename of volume in local cache'''
 
         assert self.archive.name is not None    # this helps mypy
 
         if self.number <= 1:
-            return os.path.join(self.cache_dir, '0000',
+            return os.path.join(self.archive.cache_dir, '0000',
                                 self.archive.name + '.tar')
 
-        return os.path.join(self.cache_dir, f'{self.number // 1000:04}',
+        return os.path.join(self.archive.cache_dir, f'{self.number // 1000:04}',
                             f'{self.archive.name}.tar-{self.number}')
 
     def cache_filename(self) -> str:
@@ -708,34 +689,7 @@ class RemoteVolume(Volume):
 
         # Note that the numbered subdir still exists
         # we may still need it;
-        # it will finally be cleaned up by cleanup_cachedir()
-
-    def cleanup_cachedir(self) -> None:
-        '''remove top-level local cache dir'''
-
-        if self.archive.config.keep_cache:
-            debug(f'keep-cache, not removing {self.cache_dir}')
-            assert self.archive.name    # this helps mypy
-            debug(f'rename {self.cache_dir} -> {self.archive.name}')
-            try:
-                os.rename(self.cache_dir, self.archive.name)
-            except OSError as err:
-                error(f'failed to move {self.cache_dir}/ to {self.archive.name}/ : {err.strerror}')
-                return
-
-            # the toplevel cache_dir is still there
-            # we will remove that next
-
-        # remove cache_dir and everything under it
-        # this is a little scary so we do an extra safety check
-        cache_dir = os.path.dirname(self.cache_dir)
-        if (cache_dir.startswith('dmftar-cache.') and
-                os.path.isdir(cache_dir)):
-            try:
-                debug(f'rmdir {cache_dir}')
-                shutil.rmtree(cache_dir)
-            except OSError as err:
-                warning(f'failed to cleanup {cache_dir}/ : {err.strerror}')
+        # it will finally be cleaned up by Archive.cleanup_cachedir()
 
     def lock_directory(self) -> None:
         '''locks remote directory'''

@@ -34,7 +34,7 @@ from dmftar.tar_env import TarEnv
 from dmftar.checksum import ChecksumError
 from dmftar.remote import RemoteError
 # used for typing:
-from dmftar.volume import Volume, RemoteVolume
+from dmftar.volume import Volume
 
 PROG = stdio.PROG = 'dmftar-volume-changer'
 
@@ -89,15 +89,9 @@ def change_volume() -> None:
         # note that the TAR_VOLUME number is always 1 ahead
         vol = arch.volume_bynumber(env.tar_volume - 1)
 
-        # FIXME so much for OOP
-        if isinstance(vol, RemoteVolume):
-            batch_dir = os.path.dirname(vol.cache_dir)
-        else:
-            batch_dir = str(arch)
-
         # dmget the next-next batch of files
         # DMF is running ahead of tar
-        batch = Batch(batch_dir, conf)    # use archive directory
+        batch = Batch(arch.local_dir(), conf)
         batch.dmget(env.tar_volume + 1)
 
         # store files

@@ -54,6 +54,21 @@ class Archive:
 
         self.remote = conf.remote
 
+        if self.config.cache_dir is not None:
+            self.cache_dir = self.config.cache_dir  # type: Optional[str]
+        elif self.remote:
+            assert self.name is not None
+            # cache_dir is placed under current dir
+            self.cache_dir = os.path.join(f'dmftar-cache.{os.getpid()}', self.name)
+            self.config.cache_dir = self.cache_dir
+        else:
+            self.cache_dir = None
+
+        debug(f'archive.name == {self.name}')
+        debug(f'archive.path == {self.path}')
+        debug(f'archive.remote == {self.remote}')
+        debug(f'archive.cache_dir == {self.cache_dir}')
+
         # tar_subcommand is set later
         self.tar_subcommand = None  # type: Optional[str]
         self.num_volumes = 0
@@ -65,31 +80,26 @@ class Archive:
         # the 'archive' equals the path to the archive
         return self.path
 
+    def local_dir(self):
+        '''Returns the local dir for the archive
+        or for remote archives returns the local cache dir
+        '''
+
+        return str(self) if self.remote is None else self.cache_dir
+
     def init_from_env(self, env: TarEnv) -> None:
         '''initialize from a TarEnv object'''
 
-        # Note: does not set self.config;
-        # must have been set by __init__(conf)
+        # Note: This method does not set self.config;
+        # It must have been set by __init__(conf)
 
         assert env.tar_archive is not None
         arr = env.tar_archive.split(os.sep)
         if len(arr) < 3:
             raise EnvironmentError(errno.EINVAL, 'invalid path in TAR_ARCHIVE environment variable')
 
-# NOTE we get the archive.path and archive.name from config
-#
-#        filename = arr.pop()
-#        self.name, _ = os.path.splitext(filename)   # type: ignore # 'AnyStr'
-#
-#        # we don't need the numbered dir path component,
-#        # but check that it's there
-#        numbered_dir = arr.pop()
-#        try:
-#            _ = int(numbered_dir)
-#        except ValueError:
-#            raise EnvironmentError(errno.EINVAL, 'invalid path in TAR_ARCHIVE environment variable')
-#
-#        self.path = os.sep.join(arr)
+        # NOTE we get the archive.path and archive.name from config
+        assert self.path is not None
         debug(f'archive.path = {self.path}')
         debug(f'archive.name = {self.name}')
 
@@ -180,20 +190,17 @@ class Archive:
         # to get the number of volumes, we find the highest numbered subdir
         # and then find the highest numbered volume in that dir
 
-        if self.remote is None:
-            local_dir = str(self)
-        else:
-            # FIXME ugly fix for local cache for remote archives
-            local_dir = os.environ['DMFTAR_CACHEDIR']
+        # local_dir is either archive.path or archive.cache_dir
+        archive_dir = self.local_dir()
 
-        if not os.path.isdir(local_dir):
-            raise OSError(errno.ENOENT, 'No such directory', local_dir)
+        if not os.path.isdir(archive_dir):
+            raise OSError(errno.ENOENT, 'No such directory', archive_dir)
 
-        if not os.path.isdir(os.path.join(local_dir, '0000')):
-            raise ValueError(f'{local_dir}: not an archive directory')
+        if not os.path.isdir(os.path.join(archive_dir, '0000')):
+            raise ValueError(f'{archive_dir}: not an archive directory')
 
         # volume count equals the highest volume number under directory
-        return self._highest_volume(local_dir)
+        return self._highest_volume(archive_dir)
 
     @staticmethod
     def _highest_volume(archive_dir: str) -> int:
@@ -353,17 +360,17 @@ class Archive:
         debug(f'creating archive: {self}')
 
         if self.remote is None:
+            debug('creating Volume')
             vol = Volume(self)
-            tarvolume_filename = str(vol)
-            assert self.path    # this helps mypy
-            archive_dir = self.path
-            batch_dir = self.path
         else:
+            debug('creating RemoteVolume')
             # remote archive gets created in a local cache dir
             vol = RemoteVolume(self)
-            tarvolume_filename = vol.cache_filename()
-            archive_dir = vol.cache_dir
-            batch_dir = os.path.dirname(vol.cache_dir)
+
+        debug(f'volume == {vol}')
+
+        tarvolume_filename = str(vol)
+        archive_dir = self.local_dir()
         try:
             vol.mkdir()
         except (OSError, RuntimeError) as err:
@@ -373,7 +380,7 @@ class Archive:
 
         # bring files online
         # make a batch of files and dmget them
-        batch = Batch(batch_dir, self.config)
+        batch = Batch(archive_dir, self.config)
         try:
             batch.make(patterns)
         except (ExecError, OSError) as err:
@@ -469,7 +476,7 @@ class Archive:
 
         # this cleanup is run by the final volume-changer
         #vol.cleanup_cache()
-        vol.cleanup_cachedir()
+        self.cleanup_cachedir()
 
         # volume-changer potentially leaves behind an empty volume subdir
         # if so, clean it up
@@ -617,7 +624,7 @@ class Archive:
         # cleanup cache of final volume
         vol = self.volume_bynumber(self.num_volumes)
         vol.cleanup_cache()
-        vol.cleanup_cachedir()
+        self.cleanup_cachedir()
 
     def download(self) -> None:
         '''download the archive
@@ -641,7 +648,7 @@ class Archive:
 
         vol = self.volume_bynumber(1)
         assert isinstance(vol, RemoteVolume)    # this helps mypy
-        stdout(f'downloading {self.num_volumes} volumes to {vol.cache_dir}')
+        stdout(f'downloading {self.num_volumes} volumes to {self.cache_dir}')
 
         volnum = 1
         while volnum <= self.num_volumes:
@@ -653,7 +660,7 @@ class Archive:
 
         # this will move the cache to destination dir
         self.config.keep_cache = True
-        vol.cleanup_cachedir()
+        self.cleanup_cachedir()
 
     def verify(self) -> bool:
         '''verify all volume checksums
@@ -696,7 +703,7 @@ class Archive:
                 volnum += 1
         finally:
             if vol is not None:
-                vol.cleanup_cachedir()
+                self.cleanup_cachedir()
 
         stdout('OK')
         return True
@@ -754,7 +761,7 @@ class Archive:
                 volnum += 1
         finally:
             if vol is not None:
-                vol.cleanup_cachedir()
+                self.cleanup_cachedir()
 
     def delete(self) -> None:
         '''delete archive
@@ -875,6 +882,38 @@ class Archive:
                 del os.environ[var]
             except KeyError:
                 pass
+
+    def cleanup_cachedir(self) -> None:
+        '''remove top-level local cache dir'''
+
+        if not self.remote:
+            # this is a no-op for local archives
+            return
+
+        assert self.cache_dir is not None   # this helps mypy
+
+        if self.config.keep_cache:
+            debug(f'keep-cache, not removing {self.cache_dir}')
+            assert self.name    # this helps mypy
+            debug(f'rename {self.cache_dir} -> {self.name}')
+            try:
+                os.rename(self.cache_dir, self.name)
+            except OSError as err:
+                error(f'failed to move {self.cache_dir}/ to {self.name}/ : {err.strerror}')
+                return
+
+            # the toplevel cache_dir is still there
+            # we will remove that next
+
+        # remove cache_dir and everything under it
+        # this is a little scary so we do an extra safety check
+        cache_dir = os.path.dirname(self.cache_dir)
+        if cache_dir.startswith('dmftar-cache.') and os.path.isdir(cache_dir):
+            try:
+                debug(f'rmdir {cache_dir}')
+                shutil.rmtree(cache_dir)
+            except OSError as err:
+                warning(f'failed to cleanup {cache_dir}/ : {err.strerror}')
 
     def make_volume_batch(self, start_number: int) -> List[Volume]:
         '''make list of volumes to get as a single batch of volumes'''
