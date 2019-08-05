@@ -455,12 +455,7 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
 
 #                    debug(f'append {d}')
                     dirlist.append(d)
-
-                    # add DirEntry to cache
-                    if d.isdir():
-                        DCACHE[d.fullpath] = d
-                    else:
-                        FCACHE[d.fullpath] = d
+                    add_cache(d)
 
         except OSError as err:
             # report the error, but do not break out
@@ -567,11 +562,7 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
                         d.parent = parent
 
                         debug(f'found dentry: {d}')
-                        # add DirEntry to cache
-                        if d.isdir():
-                            DCACHE[d.fullpath] = d
-                        else:
-                            FCACHE[d.fullpath] = d
+                        add_cache(d)
                         return d
 
         except OSError as err:
@@ -582,6 +573,15 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
 
     # no such file or directory
     raise DirEntryError('No such file or directory')
+
+
+def add_cache(entry: DirEntry) -> None:
+    '''add DirEntry to cache'''
+
+    if entry.isdir():
+        DCACHE[entry.fullpath] = entry
+    else:
+        FCACHE[entry.fullpath] = entry
 
 
 def resolv_path(archive: dmftar.archive.Archive, path: str) -> DirEntry:
