@@ -404,13 +404,6 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
                     if not line:
                         break
 
-                    if lineno == 1 and line[0] == 'M':
-                        # continued multi-volume header line
-                        # the 'M------' volume header bits is now considered
-                        # to be old-style GNU tar header
-                        debug('continued old-style multi-volume header')
-                        continue
-
                     try:
                         s_mode, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
@@ -422,11 +415,19 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
                     # dmftar will display escaped filenames
                     # and we don't unescape() until really needed
 
-                    if lineno == 1 and s_mode[0] == '-' and is_gnu_fileparts(fname):
-                        # continued multi-volume (new style GNU tar header)
-                        # has a "virtual" subdir named 'GNUFileParts.<pid>'
-                        debug('continued new-style multi-volume header')
-                        continue
+                    if lineno == 1:
+                        # check for continued multi-volume header
+                        if s_mode[0] == 'M':
+                            # the 'M------' volume header bits for
+                            # old-style GNU tar header
+                            debug('continued old-style multi-volume header')
+                            continue
+
+                        if s_mode[0] == '-' and is_gnu_fileparts(fname):
+                            # new style GNU tar multi-volume header has
+                            # a "virtual" subdir named 'GNUFileParts.<pid>'
+                            debug('continued new-style multi-volume header')
+                            continue
 
                     # count slashes + 1 because root has a leading slash
                     dirlevel = fname.count(os.sep) + 1     # len(fname.split(os.sep))
