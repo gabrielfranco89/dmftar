@@ -95,7 +95,7 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
                         debug('continued new-style multi-volume header')
                         continue
 
-                    entry_level = entry.path.count(os.sep) + 1     # len(entry.path.split(os.sep))
+                    entry_level = entry.path.count('/') + 1     # len(entry.path.split(os.sep))
                     if entry_level == dirlevel:
                         pass
 
