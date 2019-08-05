@@ -343,14 +343,10 @@ def listdir_cache(entry: DirEntry) -> Tuple[List[DirEntry], bool]:
     for fname in entry.dirlist:
         fullpath = os.path.join(entry.fullpath, fname)
         try:
-            d = FCACHE[fullpath]
+            d = cache_lookup(fullpath)
             dirlist.append(d)
         except KeyError:
-            try:
-                d = DCACHE[fullpath]
-                dirlist.append(d)
-            except KeyError:
-                return dirlist, False
+            return dirlist, False
 
     debug(f'cache hit: contents of {entry.fullpath}')
     return dirlist, True
@@ -493,13 +489,10 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
     assert name[0] != '/'
     search_fname = os.path.join(parent.fullpath, name)
 
-    if search_fname in DCACHE:
-        debug(f'cache hit: {search_fname}')
-        return DCACHE[search_fname]
-
-    if search_fname in FCACHE:
-        debug(f'cache hit: {search_fname}')
-        return FCACHE[search_fname]
+    try:
+        return cache_lookup(search_fname)
+    except KeyError:
+        pass
 
     if parent.dirlist is not None and name not in parent.dirlist:
         # quick exit: no such file or directory
@@ -584,6 +577,29 @@ def add_cache(entry: DirEntry) -> None:
         FCACHE[entry.fullpath] = entry
 
 
+def cache_lookup(fullpath: str) -> DirEntry:
+    '''Returns DirEntry for fullpath
+    Raises KeyError on cache miss
+    '''
+
+    try:
+        entry = DCACHE[fullpath]
+        debug(f'cache hit: {fullpath}')
+        return entry
+    except KeyError:
+        pass
+
+    try:
+        entry = FCACHE[fullpath]
+        debug(f'cache hit: {fullpath}')
+        return entry
+    except KeyError:
+        pass
+
+    debug(f'cache miss: {fullpath}')
+    raise KeyError
+
+
 def resolv_path(archive: dmftar.archive.Archive, path: str) -> DirEntry:
     '''Returns DirEntry to path
     path may be an absolute or a relative path
@@ -613,13 +629,10 @@ def resolv_path(archive: dmftar.archive.Archive, path: str) -> DirEntry:
     if not path:
         return ROOT
 
-    if path in DCACHE:
-        debug(f'cache hit: {path}')
-        return DCACHE[path]
-
-    if path in FCACHE:
-        debug(f'cache hit: {path}')
-        return FCACHE[path]
+    try:
+        return cache_lookup(path)
+    except KeyError:
+        pass
 
     elems = path.split('/')
     if not elems[0]:
