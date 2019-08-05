@@ -429,7 +429,7 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
                         continue
 
                     # count slashes + 1 because root has a leading slash
-                    dirlevel = fname.count('/') + 1
+                    dirlevel = fname.count(os.sep) + 1     # len(fname.split(os.sep))
                     if dirlevel > level:
                         # deeper dir; not the same dir
                         continue
