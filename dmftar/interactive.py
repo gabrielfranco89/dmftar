@@ -327,6 +327,35 @@ def make_dotdot(entry: DirEntry) -> DirEntry:
     return parent
 
 
+def listdir_cache(entry: DirEntry) -> Tuple[List[DirEntry], bool]:
+    '''list directory at entry using only the cache
+    Returns tuple: (dirlist, cache_hit)
+
+    cache_hit is False on cache miss, in which case the returned dirlist
+    will be truncated
+    '''
+
+    assert entry.dirlist is not None
+
+    dirlist = [make_dot(entry), make_dotdot(entry), ]
+
+    # we already have the list of names
+    for fname in entry.dirlist:
+        fullpath = os.path.join(entry.fullpath, fname)
+        try:
+            d = FCACHE[fullpath]
+            dirlist.append(d)
+        except KeyError:
+            try:
+                d = DCACHE[fullpath]
+                dirlist.append(d)
+            except KeyError:
+                return dirlist, False
+
+    debug(f'cache hit: contents of {entry.fullpath}')
+    return dirlist, True
+
+
 def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[DirEntry]:
     '''list directory at entry
     Returns list of DirEntry objects
@@ -336,32 +365,16 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
 
-    dirlist = [make_dot(entry), make_dotdot(entry), ]
-
     if entry.dirlist is not None:
-        # we already have the list of names
-        complete = True
-        for fname in entry.dirlist:
-            fullpath = os.path.join(entry.fullpath, fname)
-            try:
-                d = FCACHE[fullpath]
-                dirlist.append(d)
-            except KeyError:
-                try:
-                    d = DCACHE[fullpath]
-                    dirlist.append(d)
-                except KeyError:
-                    complete = False
-                    break
-
-        if complete:
-            debug(f'cache hit: contents of {entry.fullpath}')
+        # try loading it from cache
+        dirlist, ok = listdir_cache(entry)
+        if ok:
             return dirlist
 
-    # cache miss; go load directory from disk
+    dirlist = [make_dot(entry), make_dotdot(entry), ]
+
+    # load directory from disk
     fnames = []     # type: List[str]
-    # keep only the dot and dotdot dirs
-    dirlist = dirlist[:2]
 
     path = entry.fullpath + '/'
     level = path.count('/')
