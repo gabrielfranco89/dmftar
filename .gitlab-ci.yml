@@ -11,6 +11,9 @@ build:
   stage: build
   only:
     - tags
+  tags:
+    - devel
+    - SLES-12
   script:
     - PATH=/opt/python3/bin:$PATH
     - ./setup.py build
