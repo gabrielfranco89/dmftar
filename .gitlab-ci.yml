@@ -14,13 +14,12 @@ build:
   script:
     - ./setup.py build
 
-#unittest:
-#  stage: test
-#  only:
-#    - tags
-#  script:
-#    - cd /tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME
-#    - PYTHONPATH=/tmp/$CI_PIPELINE_ID/$CI_PROJECT_NAME/dmftar python -m unittest test_dmftar.py
+unittest:
+  stage: test
+  only:
+    - tags
+  script:
+    - python3 -m unittest test_dmftar
 
 functest:
   stage: test
