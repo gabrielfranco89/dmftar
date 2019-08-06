@@ -11,21 +11,33 @@ build:
   stage: build
   only:
     - tags
+  tags:
+    - devel
+    - SLES-12
   script:
+    - PATH=/opt/python3/bin:$PATH
     - ./setup.py build
 
 unittest:
   stage: test
   only:
     - tags
+  tags:
+    - devel
+    - SLES-12
   script:
-    - python3 -m unittest test_dmftar
+    - PATH=/opt/python3/bin:$PATH
+    - PYTHONPATH=$CI_PROJECT_DIR python3 -m unittest test_dmftar
 
 functest:
   stage: test
   only:
     - /^(test.*|release-.+)$/
+  tags:
+    - devel
+    - SLES-12
   script:
+    - PATH=/opt/python3/bin:$PATH
     - SRCDIR=$CI_PROJECT_DIR
     - TESTDIR=/var/cache/dmftar-testing
     - test -d $TESTDIR
@@ -41,7 +53,11 @@ rpmbuild:
   stage: rpmbuild
   only:
     - /^release-.*$/
+  tags:
+    - devel
+    - SLES-12
   script:
+    - PATH=/opt/python3/bin:$PATH
     - cd $CI_PROJECT_DIR
     - VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
     - RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
