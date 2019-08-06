@@ -5,13 +5,14 @@
 
 '''parse and pretty-print kB, kiB, MB, MiB, GB, GiB, etc.'''
 
+import re
 
 # values greater than SMALL_NUMBER will be formatted as
 # a fraction of the next multiplier; e.g. "0.9 GB"
 SMALL_NUMBER = 850
 
 
-def multiplier(svalue: str) -> int:
+def parse_multiplier(svalue: str) -> int:
     '''Parse metric like "B", "kiB", "MiB", "GB", etc.
     Returns the multiplier value
     Raises ValueError for invalid metric passed
@@ -58,21 +59,29 @@ def parse(svalue: str) -> int:
     if len(parse_value) >= 2 and (parse_value[-2:] == 'ps' or parse_value[-2:] == '/s'):
         parse_value = parse_value[:-2]
 
-    arr = parse_value.split()
-    if len(arr) == 1:
-        # assume bytes
-        if '.' in arr[0] or ',' in arr[0]:
+    # regex matches int or float + SI prefix
+    # interesting answers are in group 0 and 2
+    m = re.match(r'(\d+(\.\d+)?)\s*([kmgtpezy]?(ib|b)?)$', parse_value)
+    if m is None:
+        raise ValueError(f"invalid value: '{svalue}'")
+    s_num, _, s_prefix, _ = m.groups()
+
+    if s_prefix == 'ib':
+        raise ValueError(f"invalid value: '{svalue}'")
+    if s_prefix == 'b':
+        s_prefix = ''       # bytes
+
+    if not s_prefix:
+        # it's bytes
+        if '.' in s_num or ',' in s_num:
             # it should have been an integer
             raise ValueError(f"invalid value: '{svalue}'")
-        ivalue = int(arr[0])
+        ivalue = int(s_num)
         return ivalue
 
-    if len(arr) > 2:
-        raise ValueError(f"invalid value: '{svalue}'")
-
-    fvalue = float(arr[0])
-    factor = multiplier(arr[1])
-    ivalue = int(fvalue * factor)
+    fvalue = float(s_num)
+    multiplier = parse_multiplier(s_prefix)
+    ivalue = int(fvalue * multiplier)
     return ivalue
 
 
@@ -90,10 +99,10 @@ def sprint(value: int, factor: int = 1000) -> str:
             suffix = 'iB'
     else:
         raise RuntimeError('invalid factor: %d' % factor)
-    return prefix(value, factor) + suffix
+    return sprint_prefix(value, factor) + suffix
 
 
-def prefix(n: int, factor: int = 1000) -> str:
+def sprint_prefix(n: int, factor: int = 1000) -> str:
     '''Returns string that shows number n
     with SI prefix appended
     '''
