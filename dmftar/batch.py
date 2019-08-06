@@ -306,8 +306,7 @@ class Batch:
                 if not data:
                     break
 
-                s = data.decode()
-                proc.stdin.write(s)
+                proc.stdin.write(data)
 
             proc.stdin.close()
             proc.wait()
