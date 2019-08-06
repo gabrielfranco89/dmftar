@@ -19,13 +19,15 @@ unittest:
   only:
     - tags
   script:
-    - python3 -m unittest test_dmftar
+    - PATH=/opt/python3/bin:$PATH
+    - PYTHONPATH=$CI_PROJECT_DIR python3 -m unittest test_dmftar
 
 functest:
   stage: test
   only:
     - /^(test.*|release-.+)$/
   script:
+    - PATH=/opt/python3/bin:$PATH
     - SRCDIR=$CI_PROJECT_DIR
     - TESTDIR=/var/cache/dmftar-testing
     - test -d $TESTDIR
