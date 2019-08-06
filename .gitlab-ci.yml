@@ -12,6 +12,7 @@ build:
   only:
     - tags
   script:
+    - PATH=/opt/python3/bin:$PATH
     - ./setup.py build
 
 unittest:
@@ -44,6 +45,7 @@ rpmbuild:
   only:
     - /^release-.*$/
   script:
+    - PATH=/opt/python3/bin:$PATH
     - cd $CI_PROJECT_DIR
     - VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
     - RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
