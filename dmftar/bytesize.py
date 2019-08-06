@@ -1,124 +1,128 @@
 #
-#   dmftar bytesize.py  WJ114
-#   Copyright 2014 SURFsara
+#   dmftar bytesize.py  WJ118
+#   Copyright 2018 SURFsara
 #
 
-'''parse and pretty-print kB, kiB, MB, MiB, GB, GiB, etc, etc.'''
+'''parse and pretty-print kB, kiB, MB, MiB, GB, GiB, etc.'''
 
 import re
 
-# constants for bytesize functions
-SUFFIX_SI = 1
-SUFFIX_BINARY = 2
-
-SUFFIX_TABLE = {
-    # Note: keys are all uppercase (or parse_bytesize() won't find them)
-    # SI suffix
-    'B': 1,
-    'K': 1000,
-    'M': 1000**2,
-    'G': 1000**3,
-    'T': 1000**4,
-    'P': 1000**5,
-    'E': 1000**6,
-    'Z': 1000**7,
-    'Y': 1000**8,
-
-    # binary
-    'KI': 1024,
-    'MI': 1024**2,
-    'GI': 1024**3,
-    'TI': 1024**4,
-    'PI': 1024**5,
-    'EI': 1024**6,
-    'ZI': 1024**7,
-    'YI': 1024**8
-}
-
-# this list is needed because dict.keys() has no correct order
-SUFFIX_LIST = ('B', 'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y')
+# values greater than SMALL_NUMBER will be formatted as
+# a fraction of the next multiplier; e.g. "0.9 GB"
+SMALL_NUMBER = 850
 
 
-def parse(size: str) -> int:
-    '''parse 'size' string like '128MB'
-    Return integer value
-    raises ValueError on invalid value
+def parse_multiplier(svalue: str) -> int:
+    '''Parse metric like "B", "kiB", "MiB", "GB", etc.
+    Returns the multiplier value
+    Raises ValueError for invalid metric passed
     '''
 
-    size = size.strip()
+    if svalue is None or not svalue:
+        # assume bytes
+        return 1
 
-    m = re.match(r'(\d+)$', size)
+    orig = svalue
+    svalue = svalue.upper()
+
+    if svalue[-1] == 'B':
+        svalue = svalue[:-1]
+        if not svalue:
+            # it is in bytes
+            return 1
+
+    # we use uppercase, so check for capital 'I'
+    if svalue[-1] == 'I':
+        factor = 1024
+        svalue = svalue[:-1]
+    else:
+        factor = 1000
+
+    if len(svalue) != 1:
+        raise ValueError(f'invalid metric: {orig}')
+
+    # we use uppercase, so note the capital 'K' in here
+    si_prefix = ' KMGTPEZY'
+    n = si_prefix.index(svalue)
+    return factor ** n
+
+
+def parse(svalue: str) -> int:
+    '''Parse formatted string with kB/MB/GB into integer
+    and return that integer value
+    '''
+
+    if not svalue:
+        raise ValueError(f"invalid value: '{svalue}'")
+
+    parse_value = svalue.lower()
+    if len(parse_value) >= 2 and (parse_value[-2:] == 'ps' or parse_value[-2:] == '/s'):
+        parse_value = parse_value[:-2]
+
+    # regex matches int or float + SI prefix
+    # interesting answers are in group 0 and 2
+    m = re.match(r'(\d+(\.\d+)?)\s*([kmgtpezy]?(ib|b)?)$', parse_value)
     if m is None:
-        m = re.match(r'(\d+)\s*(\S+)$', size)
-        if m is None:
-            raise ValueError
+        raise ValueError(f"invalid value: '{svalue}'")
+    s_num, _, s_prefix, _ = m.groups()
 
-        str_size, suffix = m.groups()
-    else:
-        # only digits
-        str_size = size
-        suffix = 'B'
+    if s_prefix == 'ib':
+        raise ValueError(f"invalid value: '{svalue}'")
+    if s_prefix == 'b':
+        s_prefix = ''       # bytes
 
-    # may raise ValueError
-    i_size = int(str_size)
+    if not s_prefix:
+        # it's bytes
+        if '.' in s_num or ',' in s_num:
+            # it should have been an integer
+            raise ValueError(f"invalid value: '{svalue}'")
+        ivalue = int(s_num)
+        return ivalue
 
-    suffix = suffix.upper()
-
-    # if like 'MB', strip the 'B'
-    if len(suffix) > 1 and suffix[-1] == 'B':
-        suffix = suffix[:-1]
-    if not suffix:
-        return i_size
-
-    try:
-        i_size *= SUFFIX_TABLE[suffix]
-    except KeyError:
-        raise ValueError
-
-    return i_size
+    fvalue = float(s_num)
+    multiplier = parse_multiplier(s_prefix)
+    ivalue = int(fvalue * multiplier)
+    return ivalue
 
 
-def sprint(num: float, metric: int = SUFFIX_SI, precision: int = 0) -> str:
-    '''format a number as '1.26 MiB'
-    Returns string value
+def sprint(value: int, factor: int = 1000) -> str:
+    '''Return value formatted as string
+    Default factor is 1000; pass factor=1024 for kiB, MiB, GiB
     '''
 
-    # dumb corner cases
-    if num == 0:
-        return '0 bytes'
-
-    if num == 1:
-        return '1 byte'
-
-    num = float(num)    # ensure floating point number
-
-    if metric == SUFFIX_SI:
-        divide = 1000.0
-    elif metric == SUFFIX_BINARY:
-        divide = 1024.0
-    else:
-        raise RuntimeError("bug: invalid suffix value")
-
-    suffix = 'B'
-    for suffix in SUFFIX_LIST:
-        if num < divide:
-            break
-
-        num /= divide
-
-    if suffix == 'B':
-        suffix = 'bytes'
-    else:
-        if metric == SUFFIX_SI:
-            suffix += 'B'
-        elif metric == SUFFIX_BINARY:
-            suffix += 'iB'
+    if factor == 1000:
+        suffix = 'B'
+    elif factor == 1024:
+        if value < SMALL_NUMBER:
+            suffix = 'B'
         else:
-            raise RuntimeError("bug: invalid suffix value (again)")
+            suffix = 'iB'
+    else:
+        raise RuntimeError('invalid factor: %d' % factor)
+    return sprint_prefix(value, factor) + suffix
 
-    if precision <= 0:
-        return f'{num} {suffix}'
 
-    return f'{num:.{precision}f} {suffix}'
+def sprint_prefix(n: int, factor: int = 1000) -> str:
+    '''Returns string that shows number n
+    with SI prefix appended
+    '''
+
+    # hack for small numbers; the loop below will always
+    # print a floating point number
+    if n < SMALL_NUMBER:
+        return f'{n} '
+
+    for x, a_prefix in reversed(list(enumerate(' kMGTPEZY'))):
+        big_x = factor ** x
+        if n >= big_x:
+            fvalue = n / float(big_x)
+            return f'{fvalue:.1f} {a_prefix}'
+
+        fraction = n / float(big_x)
+        rest = fraction - int(fraction)
+        if rest >= 0.85:
+            return f'{fraction:.1f} {a_prefix}'
+    # not reached, but hey
+    return f'{n} '
 
 # EOB
