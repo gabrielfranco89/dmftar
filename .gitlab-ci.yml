@@ -19,6 +19,9 @@ unittest:
   stage: test
   only:
     - tags
+  tags:
+    - devel
+    - SLES-12
   script:
     - PATH=/opt/python3/bin:$PATH
     - PYTHONPATH=$CI_PROJECT_DIR python3 -m unittest test_dmftar
@@ -27,6 +30,9 @@ functest:
   stage: test
   only:
     - /^(test.*|release-.+)$/
+  tags:
+    - devel
+    - SLES-12
   script:
     - PATH=/opt/python3/bin:$PATH
     - SRCDIR=$CI_PROJECT_DIR
@@ -44,6 +50,9 @@ rpmbuild:
   stage: rpmbuild
   only:
     - /^release-.*$/
+  tags:
+    - devel
+    - SLES-12
   script:
     - PATH=/opt/python3/bin:$PATH
     - cd $CI_PROJECT_DIR
