@@ -34,7 +34,14 @@ class LRUCache:
         Raises KeyError if no such item
         '''
 
-        return self.contents[key]
+        if key in self.contents:
+            item = self.contents[key]
+            del self.contents[key]
+            # re-insert item to change order for LRU behavior
+            self.contents[key] = item
+            return item
+
+        raise KeyError("'{}'".format(key))
 
     def __setitem__(self, key: str, item: Any) -> None:
         '''add item to the cache'''

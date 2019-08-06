@@ -327,6 +327,31 @@ def make_dotdot(entry: DirEntry) -> DirEntry:
     return parent
 
 
+def listdir_cache(entry: DirEntry) -> Tuple[List[DirEntry], bool]:
+    '''list directory at entry using only the cache
+    Returns tuple: (dirlist, cache_hit)
+
+    cache_hit is False on cache miss, in which case the returned dirlist
+    will be truncated
+    '''
+
+    assert entry.dirlist is not None
+
+    dirlist = [make_dot(entry), make_dotdot(entry), ]
+
+    # we already have the list of names
+    for fname in entry.dirlist:
+        fullpath = os.path.join(entry.fullpath, fname)
+        try:
+            d = cache_lookup(fullpath)
+            dirlist.append(d)
+        except KeyError:
+            return dirlist, False
+
+    debug(f'cache hit: contents of {entry.fullpath}')
+    return dirlist, True
+
+
 def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[DirEntry]:
     '''list directory at entry
     Returns list of DirEntry objects
@@ -336,32 +361,16 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
     assert entry.isdir()
     assert entry.index <= archive.num_volumes
 
-    dirlist = [make_dot(entry), make_dotdot(entry), ]
-
     if entry.dirlist is not None:
-        # we already have the list of names
-        complete = True
-        for fname in entry.dirlist:
-            fullpath = os.path.join(entry.fullpath, fname)
-            try:
-                d = FCACHE[fullpath]
-                dirlist.append(d)
-            except KeyError:
-                try:
-                    d = DCACHE[fullpath]
-                    dirlist.append(d)
-                except KeyError:
-                    complete = False
-                    break
-
-        if complete:
-            debug(f'cache hit: contents of {entry.fullpath}')
+        # try loading it from cache
+        dirlist, ok = listdir_cache(entry)
+        if ok:
             return dirlist
 
-    # cache miss; go load directory from disk
+    dirlist = [make_dot(entry), make_dotdot(entry), ]
+
+    # load directory from disk
     fnames = []     # type: List[str]
-    # keep only the dot and dotdot dirs
-    dirlist = dirlist[:2]
 
     path = entry.fullpath + '/'
     level = path.count('/')
@@ -391,13 +400,6 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
                     if not line:
                         break
 
-                    if lineno == 1 and line[0] == 'M':
-                        # continued multi-volume header line
-                        # the 'M------' volume header bits is now considered
-                        # to be old-style GNU tar header
-                        debug('continued old-style multi-volume header')
-                        continue
-
                     try:
                         s_mode, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
@@ -409,14 +411,22 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
                     # dmftar will display escaped filenames
                     # and we don't unescape() until really needed
 
-                    if lineno == 1 and s_mode[0] == '-' and is_gnu_fileparts(fname):
-                        # continued multi-volume (new style GNU tar header)
-                        # has a "virtual" subdir named 'GNUFileParts.<pid>'
-                        debug('continued new-style multi-volume header')
-                        continue
+                    if lineno == 1:
+                        # check for continued multi-volume header
+                        if s_mode[0] == 'M':
+                            # the 'M------' volume header bits for
+                            # old-style GNU tar header
+                            debug('continued old-style multi-volume header')
+                            continue
+
+                        if s_mode[0] == '-' and is_gnu_fileparts(fname):
+                            # new style GNU tar multi-volume header has
+                            # a "virtual" subdir named 'GNUFileParts.<pid>'
+                            debug('continued new-style multi-volume header')
+                            continue
 
                     # count slashes + 1 because root has a leading slash
-                    dirlevel = fname.count('/') + 1
+                    dirlevel = fname.count('/') + 1     # len(fname.split(os.sep))
                     if dirlevel > level:
                         # deeper dir; not the same dir
                         continue
@@ -441,12 +451,7 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
 
 #                    debug(f'append {d}')
                     dirlist.append(d)
-
-                    # add DirEntry to cache
-                    if d.isdir():
-                        DCACHE[d.fullpath] = d
-                    else:
-                        FCACHE[d.fullpath] = d
+                    add_cache(d)
 
         except OSError as err:
             # report the error, but do not break out
@@ -484,13 +489,10 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
     assert name[0] != '/'
     search_fname = os.path.join(parent.fullpath, name)
 
-    if search_fname in DCACHE:
-        debug(f'cache hit: {search_fname}')
-        return DCACHE[search_fname]
-
-    if search_fname in FCACHE:
-        debug(f'cache hit: {search_fname}')
-        return FCACHE[search_fname]
+    try:
+        return cache_lookup(search_fname)
+    except KeyError:
+        pass
 
     if parent.dirlist is not None and name not in parent.dirlist:
         # quick exit: no such file or directory
@@ -553,11 +555,7 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
                         d.parent = parent
 
                         debug(f'found dentry: {d}')
-                        # add DirEntry to cache
-                        if d.isdir():
-                            DCACHE[d.fullpath] = d
-                        else:
-                            FCACHE[d.fullpath] = d
+                        add_cache(d)
                         return d
 
         except OSError as err:
@@ -568,6 +566,38 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
 
     # no such file or directory
     raise DirEntryError('No such file or directory')
+
+
+def add_cache(entry: DirEntry) -> None:
+    '''add DirEntry to cache'''
+
+    if entry.isdir():
+        DCACHE[entry.fullpath] = entry
+    else:
+        FCACHE[entry.fullpath] = entry
+
+
+def cache_lookup(fullpath: str) -> DirEntry:
+    '''Returns DirEntry for fullpath
+    Raises KeyError on cache miss
+    '''
+
+    try:
+        entry = DCACHE[fullpath]
+        debug(f'cache hit: {fullpath}')
+        return entry
+    except KeyError:
+        pass
+
+    try:
+        entry = FCACHE[fullpath]
+        debug(f'cache hit: {fullpath}')
+        return entry
+    except KeyError:
+        pass
+
+    debug(f'cache miss: {fullpath}')
+    raise KeyError
 
 
 def resolv_path(archive: dmftar.archive.Archive, path: str) -> DirEntry:
@@ -599,13 +629,10 @@ def resolv_path(archive: dmftar.archive.Archive, path: str) -> DirEntry:
     if not path:
         return ROOT
 
-    if path in DCACHE:
-        debug(f'cache hit: {path}')
-        return DCACHE[path]
-
-    if path in FCACHE:
-        debug(f'cache hit: {path}')
-        return FCACHE[path]
+    try:
+        return cache_lookup(path)
+    except KeyError:
+        pass
 
     elems = path.split('/')
     if not elems[0]:
