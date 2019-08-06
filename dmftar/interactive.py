@@ -520,21 +520,34 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
                     f.seek(offset, os.SEEK_SET)
                     offset = 0
 
+                lineno = 0
+
                 while True:
+                    lineno += 1
                     line = f.readline()
                     if not line:
                         break
 
-                    if line[0] == 'M':
-                        # multivolume header line
-                        # skip it
-                        continue
-
                     try:
-                        _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+                        s_mode, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
                         raise ValueError(f'{index_filename}: {err}')
 
+                    if lineno == 1:
+                        # check for continued multi-volume header
+                        if s_mode[0] == 'M':
+                            # the 'M------' volume header bits for
+                            # old-style GNU tar header
+                            debug('continued old-style multi-volume header')
+                            continue
+
+                        if s_mode[0] == '-' and is_gnu_fileparts(fname):
+                            # new style GNU tar multi-volume header has
+                            # a "virtual" subdir named 'GNUFileParts.<pid>'
+                            debug('continued new-style multi-volume header')
+                            continue
+
+                    # FIXME why not count + 1 here?
                     dirlevel = fname.count('/')
                     if dirlevel > level:
                         # deeper dir; not the same dir
