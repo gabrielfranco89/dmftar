@@ -372,6 +372,11 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
     # load directory from disk
     fnames = []     # type: List[str]
 
+    # entry is a directory; we add a trailing slash
+    # the directory 'level' of the path is how deep it is;
+    # (count the number of slashes)
+    # when going through the index we use this as a trick to speed up
+    # finding all files in this directory
     path = entry.fullpath + '/'
     level = path.count('/')
     path_len = len(path)
@@ -425,7 +430,8 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
                             debug('continued new-style multi-volume header')
                             continue
 
-                    # count slashes + 1 because root has a leading slash
+                    # count slashes + 1 because path has a leading slash (for root)
+                    # that is not actually present in the index
                     dirlevel = fname.count('/') + 1     # len(fname.split(os.sep))
                     if dirlevel > level:
                         # deeper dir; not the same dir
@@ -433,7 +439,7 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
 
                     if dirlevel < level:
                         # d is not under directory;
-                        # finished scanning
+                        # finished scanning this directory
                         entry.dirlist = fnames
                         # return list of DirEntry objects
                         return dirlist
@@ -520,24 +526,37 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
                     f.seek(offset, os.SEEK_SET)
                     offset = 0
 
+                lineno = 0
+
                 while True:
+                    lineno += 1
                     line = f.readline()
                     if not line:
                         break
 
-                    if line[0] == 'M':
-                        # multivolume header line
-                        # skip it
-                        continue
-
                     try:
-                        _, _, _, _, _, fname, _ = IndexEntry.split_line(line)
+                        s_mode, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
                         raise ValueError(f'{index_filename}: {err}')
+
+                    if lineno == 1:
+                        # check for continued multi-volume header
+                        if s_mode[0] == 'M':
+                            # the 'M------' volume header bits for
+                            # old-style GNU tar header
+                            debug('continued old-style multi-volume header')
+                            continue
+
+                        if s_mode[0] == '-' and is_gnu_fileparts(fname):
+                            # new style GNU tar multi-volume header has
+                            # a "virtual" subdir named 'GNUFileParts.<pid>'
+                            debug('continued new-style multi-volume header')
+                            continue
 
                     dirlevel = fname.count('/')
                     if dirlevel > level:
                         # deeper dir; not the same dir
+                        # keep scanning until we find our dirlevel again
                         continue
 
                     if dirlevel < level:
@@ -556,6 +575,9 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
 
                         debug(f'found dentry: {d}')
                         add_cache(d)
+                        # if it is a directory, we do not read the contents
+                        # at this point;
+                        # reading the directory is done in listdir_archive()
                         return d
 
         except OSError as err:
