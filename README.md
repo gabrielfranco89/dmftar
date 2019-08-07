@@ -29,7 +29,7 @@ Installation
 
     $ ./setup.py bdist_rpm
 or:
-	$ ./setup.py bdist_deb
+    $ ./setup.py bdist_deb
 ```
 
 
