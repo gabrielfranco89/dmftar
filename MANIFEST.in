@@ -1,4 +1,4 @@
-include *.py
+include dmftar*.py
 include dmftar/*.py
 include scripts/*
 include dmftar.conf
