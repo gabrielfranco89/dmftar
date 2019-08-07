@@ -29,13 +29,10 @@ unittest:
     - PATH=/opt/python3/bin:$PATH
     - PYTHONPATH=$CI_PROJECT_DIR python3 -m unittest test_dmftar
 
-functest:
+.functest:
   stage: test
   only:
     - /^(test.*|release-.+)$/
-  tags:
-    - devel
-    - SLES-12
   script:
     - PATH=/opt/python3/bin:$PATH
     - SRCDIR=$CI_PROJECT_DIR
@@ -48,6 +45,29 @@ functest:
     - ./setup.py install --prefix=$TESTDIR/sw
     - cd $TESTDIR
     - PATH=$TESTDIR/sw/bin:$PATH $SRCDIR/testing/runtests.sh
+
+functest SLES12:
+  extends: .functest
+  tags:
+    - devel
+    - SLES-12
+
+functest CentOS7:
+  extends: .functest
+  tags:
+    - devel
+    - CentOS_Linux_7
+
+functest debian9:
+  extends: .functest
+  tags:
+    - debian_Linux_9
+
+
+functest debian10:
+  extends: .functest
+  tags:
+    - debian_Linux_10
 
 rpmbuild:
   stage: rpmbuild
