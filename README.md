@@ -49,9 +49,10 @@ so to test a specific version of dmftar you have to be careful that
 PATH points to the correct version.
 
 ```
+$ SRCDIR=$(pwd)
 $ mkdir $HOME/dmftar-testing/sw
-$ ./setup.py install --prefix=$HOME/sw
-$ PATH=$HOME/sw/bin:$PATH
+$ ./setup.py install --prefix=$HOME/dmftar-testing/sw
+$ PATH=$HOME/dmftar-testing/sw/bin:$PATH
 ```
 
 The test-suite runs on a dataset created by `generate_dataset.sh`.
@@ -60,7 +61,7 @@ The dataset will be created in a directory named `dataset1` under
 the _current working_ directory.
 
 ```
-$ cd $HOME/dmftar-testing && /otherpath/generate_dataset.sh
+$ cd $HOME/dmftar-testing && $SRCDIR/generate_dataset.sh
 ```
 
 Multiple datasets may be generated, they will be numbered in sequence.
@@ -68,7 +69,7 @@ Multiple datasets may be generated, they will be numbered in sequence.
 You should run test suite from within the dir where the dataset dir is.
 
 ```
-$ cd $HOME/dmftar-testing && /otherpath/runtests.sh
+$ cd $HOME/dmftar-testing && $SRCDIR/runtests.sh
 ```
 
 * set env var `DATASET` to pass an alternate dataset
