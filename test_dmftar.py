@@ -6,12 +6,14 @@
 '''dmftar unit tests'''
 
 import unittest
+import os
 
 from dmftar import bytesize
 
 from dmftar.checksum import Checksum
 from dmftar.index import IndexEntry, is_gnu_fileparts
 from dmftar.lrucache import LRUCache
+from dmftar.volume import Volume
 
 
 class TestBytesize(unittest.TestCase):
@@ -157,6 +159,64 @@ class TestLRUCache(unittest.TestCase):
         item, value = c.contents.popitem(last=True)
         self.assertEqual(item == 'z', True)
         self.assertEqual(value == 10, True)
+
+
+
+class ArchiveMockup:
+    '''fake Archive class'''
+
+    def __init__(self, name: str) -> None:
+        '''initialize instance'''
+
+        self.name = name
+
+    def __str__(self) -> str:
+        '''Returns path to archive'''
+
+        return os.path.join('archive', self.name)
+
+
+
+class TestVolume(unittest.TestCase):
+    '''tests class Volume'''
+
+    def test_volume_number(self):
+        '''test number on filename'''
+
+        arch = ArchiveMockup('test')
+        vol = Volume(arch)
+        # first volume has number one
+        self.assertEqual(vol.number, 1)
+        # volume as string is the filename
+        # volumes are placed under numbered subdir
+        # first volume has no number in the filename
+        self.assertEqual(str(vol), 'archive/test/0000/test.tar')
+        # other volumes have number in the filename
+        vol.number = 2
+        self.assertEqual(str(vol), f'archive/test/0000/test.tar-{vol.number}')
+        # volume subdirs are numbered by the 1000
+        vol.number = 999
+        self.assertEqual(str(vol), f'archive/test/0000/test.tar-{vol.number}')
+        vol.number = 999
+        self.assertEqual(str(vol), f'archive/test/0000/test.tar-{vol.number}')
+        vol.number = 1000
+        self.assertEqual(str(vol), f'archive/test/0001/test.tar-{vol.number}')
+        vol.number = 1001
+        self.assertEqual(str(vol), f'archive/test/0001/test.tar-{vol.number}')
+        vol.number = 1999
+        self.assertEqual(str(vol), f'archive/test/0001/test.tar-{vol.number}')
+        vol.number = 2000
+        self.assertEqual(str(vol), f'archive/test/0002/test.tar-{vol.number}')
+        vol.number = 2001
+        self.assertEqual(str(vol), f'archive/test/0002/test.tar-{vol.number}')
+        vol.number = 2999
+        self.assertEqual(str(vol), f'archive/test/0002/test.tar-{vol.number}')
+        vol.number = 20_000
+        self.assertEqual(str(vol), f'archive/test/0020/test.tar-{vol.number}')
+        vol.number = 2_000_000
+        self.assertEqual(str(vol), f'archive/test/2000/test.tar-{vol.number}')
+        vol.number = 20_000_000
+        self.assertEqual(str(vol), f'archive/test/20000/test.tar-{vol.number}')
 
 
 
