@@ -43,7 +43,7 @@ $ python3 -m unittest test_dmftar
 ```
 
 The `testing/` directory contains a test-suite for functionality tests.
-To able to run it, you must first set it up.
+To be able to run it, you must first set it up.
 The `runtests.sh` script finds dmftar (and dmftar-volume-changer) on PATH,
 so to test a specific version of dmftar you have to be careful that
 PATH points to the correct version.
