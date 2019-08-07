@@ -18,7 +18,7 @@ from distutils.command.install import install as Install
 from distutils.util import change_root, convert_path
 
 
-def get_version_number(filename='dmftar_main.py'):
+def get_version_number(filename='dmftar/main.py'):
     '''Returns version number as string'''
 
     f = open(filename)
