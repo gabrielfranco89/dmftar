@@ -18,7 +18,7 @@ from distutils.command.install import install as Install
 from distutils.util import change_root, convert_path
 
 
-def get_version_number(filename='dmftar_main.py'):
+def get_version_number(filename='dmftar/main.py'):
     '''Returns version number as string'''
 
     f = open(filename)
@@ -298,6 +298,6 @@ dmftar relies on GNU tar for its multi-volume feature.
 # 'dmftar.1'    is copied by class MyInstall
 
 if sys.version_info < (3, 6):
-    print('warning: dmftar needs Python 3.6 or higher')
+    print('\nwarning: dmftar needs Python 3.6 or higher\n')
 
 # EOB
