@@ -47,7 +47,7 @@ functest:
     - cd $SRCDIR
     - ./setup.py install --prefix=$TESTDIR/sw
     - cd $TESTDIR
-    - DMFTAR=$TESTDIR/sw/bin/dmftar $SRCDIR/testing/runtests.sh
+    - PATH=$TESTDIR/sw/bin:$PATH $SRCDIR/testing/runtests.sh
 
 rpmbuild:
   stage: rpmbuild
