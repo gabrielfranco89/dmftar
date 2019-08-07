@@ -56,18 +56,18 @@ functest CentOS7:
   extends: .functest
   tags:
     - devel
-    - CentOS_Linux_7
+    - CentOS_Linux-7
 
 functest debian9:
   extends: .functest
   tags:
-    - debian_Linux_9
+    - debian_Linux-9
 
 
 functest debian10:
   extends: .functest
   tags:
-    - debian_Linux_10
+    - debian_Linux-10
 
 rpmbuild:
   stage: rpmbuild
