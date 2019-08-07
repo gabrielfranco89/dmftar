@@ -51,6 +51,14 @@ class TestBytesize(unittest.TestCase):
         self.assertEqual(bytesize.parse('4 MiB'), 4 * 1024 * 1024)
         self.assertEqual(bytesize.parse('200M'), 200_000_000)
         self.assertEqual(bytesize.parse('1.10 MB'), 1_100_000)
+        self.assertEqual(bytesize.parse('1.10 Mb'), 1_100_000)
+        self.assertEqual(bytesize.parse('1.10 mb'), 1_100_000)
+        self.assertEqual(bytesize.parse('1.10 mB'), 1_100_000)
+        self.assertEqual(bytesize.parse('1.10mB'), 1_100_000)
+        self.assertEqual(bytesize.parse('1.10m'), 1_100_000)
+        self.assertEqual(bytesize.parse('1.10M'), 1_100_000)
+        self.assertEqual(bytesize.parse('1.10Mb'), 1_100_000)
+        self.assertEqual(bytesize.parse('1.10MB'), 1_100_000)
         # ValueError exception
         self.assertRaises(ValueError, bytesize.parse, '')
         # bytes can not be a float, but larger values can be
