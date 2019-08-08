@@ -66,6 +66,7 @@ functest docker:
     - cat /etc/os-release
     - uname -a
     - date
+    - python3 --version
 
 functest docker_sles12sp4:
   extends: .functest
@@ -75,6 +76,7 @@ functest docker_sles12sp4:
     - cat /etc/os-release
     - uname -a
     - date
+    - python3 --version
 
 functest debian9:
   extends: .functest
