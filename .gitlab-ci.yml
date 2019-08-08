@@ -58,15 +58,30 @@ functest CentOS7:
     - devel
     - CentOS_Linux-7
 
-#functest debian9:
-#  extends: .functest
-#  tags:
-#    - debian_Linux-9
+functest docker:
+  extends: .functest
+  tags:
+    - docker
+  before_script:
+    - cat /etc/os-release
+    - uname -a
+    - date
 
-#functest debian10:
-#  extends: .functest
-#  tags:
-#    - debian_Linux-10
+functest debian9:
+  extends: .functest
+  tags:
+    - debian_Linux-9
+  before_script:
+    - cat /etc/os-release
+    - uname -a
+
+functest debian10:
+  extends: .functest
+  tags:
+    - debian_Linux-10
+  before_script:
+    - cat /etc/os-release
+    - uname -a
 
 rpmbuild:
   stage: rpmbuild
