@@ -67,6 +67,9 @@ functest docker:
     - uname -a
     - date
     - python3 --version
+    - id -a
+    - apt install --yes python3
+    - sudo apt install --yes python3
 
 functest docker_sles12sp4:
   extends: .functest
