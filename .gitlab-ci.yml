@@ -67,6 +67,15 @@ functest docker:
     - uname -a
     - date
 
+functest docker_sles12sp4:
+  extends: .functest
+  tags:
+    - sles12sp4
+  before_script:
+    - cat /etc/os-release
+    - uname -a
+    - date
+
 functest debian9:
   extends: .functest
   tags:
