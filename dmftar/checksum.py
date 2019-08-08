@@ -8,7 +8,7 @@
 import os
 import hashlib
 
-from typing import AbstractSet, Optional
+from typing import Set, Optional
 
 from dmftar.stdio import warning, debug
 
@@ -68,10 +68,23 @@ class Checksum:
         return not self.__eq__(other)
 
     @staticmethod
-    def algorithms() -> AbstractSet[str]:
+    def algorithms() -> Set[str]:
         '''Returns set of supported algorithms'''
 
-        return hashlib.algorithms_guaranteed
+        # hashlib offers .algorithms_guaranteed
+        # however it includes variable length digests
+        # which is an additional issue because the digest requires a length
+        # so for simplicity we don't support variable length checksums;
+        # they are filtered out
+
+        supported = set([])
+        for algo in hashlib.algorithms_guaranteed:
+            try:
+                _ = hashlib.new(algo).hexdigest()
+                supported.add(algo)
+            except (TypeError, ValueError):
+                pass
+        return supported
 
     def calc(self) -> None:
         '''Calculate checksum of file data
