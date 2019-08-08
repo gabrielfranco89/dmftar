@@ -225,23 +225,24 @@ class Archive:
         except OSError as err:
             raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_dir)
 
-        # get the highest numbered subdir
-        subdirs = sorted(subdirs, reverse=True)
-        sub = -1
+        # find the highest numbered subdir
+        highest = -1
         for dirname in subdirs:
             try:
-                sub = int(dirname)
+                num = int(dirname)
             except ValueError:
+                # not a number
                 continue
-            else:
-                break
+            if num > highest:
+                highest = num
 
-        if sub < 0:
+        debug(f'highest == {highest}')
+        if highest < 0:
             raise ValueError(f'{archive_dir}: not an archive directory')
 
-        # sub is highest numbered subdir under archive/
-        archive_subdir = os.path.join(archive_dir, f'{sub:04}')
-        return archive_subdir
+        # return highest numbered subdir under archive/
+        path = os.path.join(archive_dir, f'{highest:04}')
+        return path
 
     @staticmethod
     def _highest_volume_in_subdir(archive_subdir: str) -> int:
@@ -257,8 +258,6 @@ class Archive:
         # filter out index and checksum files
         # so that only tar volume files are left
         files = [x for x in files if not (x.endswith('.idx') or x.endswith('.chksum'))]
-
-        files = sorted(files, reverse=True)
 
         # recognize a volume file
         regex_volume = re.compile(r'\.tar(-(\d+))?$')
@@ -281,10 +280,10 @@ class Archive:
                     # shouldn't happen because regex has pattern \d+
                     continue
 
-            # because of sorted(reverse) we can break early
-            highest = num
-            break
+            if num > highest:
+                highest = num
 
+        debug(f'highest == {highest}')
         if highest < 1:
             raise ValueError(f'{archive_subdir}: no volumes found')
 
