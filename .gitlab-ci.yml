@@ -58,44 +58,15 @@ functest CentOS7:
     - devel
     - CentOS_Linux-7
 
-functest docker:
-  extends: .functest
-  tags:
-    - docker
-  before_script:
-    - cat /etc/os-release
-    - uname -a
-    - date
-    - python3 --version
-    - id -a
-    - apt install --yes python3
-    - sudo apt install --yes python3
-
-functest docker_sles12sp4:
-  extends: .functest
-  tags:
-    - sles12sp4
-  before_script:
-    - cat /etc/os-release
-    - uname -a
-    - date
-    - python3 --version
-
-functest debian9:
-  extends: .functest
-  tags:
-    - debian_Linux-9
-  before_script:
-    - cat /etc/os-release
-    - uname -a
-
-functest debian10:
-  extends: .functest
-  tags:
-    - debian_Linux-10
-  before_script:
-    - cat /etc/os-release
-    - uname -a
+#functest debian10:
+#  extends: .functest
+#  tags:
+#    - debian_Linux-10
+#  before_script:
+#    - DEBIAN_FRONTEND=noninteractive
+#    - apt-get update
+#    - apt-get -y install python3
+#    - python3 --version
 
 rpmbuild:
   stage: rpmbuild
