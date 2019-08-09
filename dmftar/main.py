@@ -45,6 +45,98 @@ class OptionError(Exception):
 
 
 
+class ArgsOption:
+    '''represents a single option for the custom ArgsParser'''
+
+    def __init__(self, *args, metavar='', help_msg=''):
+        '''initialize instance'''
+
+        self.options = args
+        self.metavar = metavar
+        self.help_msg = help_msg
+
+    def __str__(self):
+        '''Returns a single line help message'''
+
+        if len(self.options) > 1:
+            s_option = ', '.join(self.options)
+        else:
+            # determine whether self.options[0] is a short or a long option
+            if len(self.options[0]) <= 2:
+                s_option = self.options[0]
+            else:
+                # right justified
+                s_option = '    ' + self.options[0]
+
+        if self.metavar:
+            s_option += '=' + self.metavar
+
+        return f'  {s_option:<24} {self.help_msg}'
+
+
+
+class ArgsParser(argparse.ArgumentParser):
+    '''custom argument parser based off argparse.ArgumentParser
+    which prints a nice(r) help text
+    '''
+
+    def __init__(self, **kwargs):
+        '''initialize instance'''
+
+        super().__init__(**kwargs)
+
+        self.options = []
+        try:
+            self.epilog = kwargs['epilog']
+        except KeyError:
+            self.epilog = ''
+
+    def add_argument(self, *args, **kwargs):
+        '''add an option or argument'''
+
+        if not args or (len(args) == 1 and args[0][0] != '-'):
+            # not an option
+            pass
+        else:
+            # one or more options in *args
+            try:
+                help_msg = kwargs['help']
+            except KeyError:
+                help_msg = ''
+            try:
+                metavar = kwargs['metavar']
+            except KeyError:
+                metavar = ''
+            option = ArgsOption(*args, metavar=metavar, help_msg=help_msg)
+            self.options.append(option)
+        # pass it on
+        super().add_argument(*args, **kwargs)
+
+    def add_title(self, title):
+        '''add a special line to the help text'''
+
+        if title:
+            title = '\n' + title
+
+        # just add the string to the options list
+        # it will be printed by print_help()
+        self.options.append(title)
+
+    def print_help(self, _file=None):
+        '''print custom help message'''
+
+        self.print_usage()
+        print()
+
+        for option in self.options:
+            print(str(option))
+
+        if self.epilog:
+            print()
+            print(self.epilog)
+
+
+
 class Args:
     '''represents program arguments'''
 
@@ -73,13 +165,10 @@ class Args:
         for algo in Checksum.algorithms():
             epilog_text += ' ' + algo
 
-        parser = argparse.ArgumentParser(prog=PROG, usage=f'''{PROG} -c       [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
+        parser = ArgsParser(prog=PROG, usage=f'''{PROG} -c       [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
 or:    {PROG} -x       [options] -f [[USER@]REMOTE:]DIR/ [PATTERN ..]
 or:    {PROG} -t|-d|-V [options] -f [[USER@]REMOTE:]DIR/
-or:    {PROG} -i                 -f DIR/''',
-                                         epilog=epilog_text,
-                                         formatter_class=argparse.RawTextHelpFormatter,
-                                         add_help=False)
+or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
         parser.add_argument('-h', '--help', action='store_true', help='Display this information')
         parser.add_argument('-c', '--create', action='store_true', help='Create a new archive')
         parser.add_argument('-t', '--list', action='store_true', help='List archive contents')
@@ -91,23 +180,23 @@ or:    {PROG} -i                 -f DIR/''',
         parser.add_argument('--regen-index', action='store_true', help='Re-create the index files')
         parser.add_argument('--regen-checksum', action='store_true', help='Re-create volume checksums')
         parser.add_argument('--delete-archive', action='store_true', help='Delete archive (no questions asked)')
-        parser.add_argument('-f', '--archive', metavar='ARCHIVEDIR', help='Set local or remote archive directory')
-        parser.add_argument('--version', action='store_true', help='Display version number and exit')
+        parser.add_argument('-f', '--archive', metavar='DIR', help='Set local or remote archive directory')
 
-        group = parser.add_argument_group('options')
-        group.add_argument('--force-local', action='store_true', help='Archive dir is local even if it has a colon')
-        group.add_argument('-L', '--tape-length', metavar='SIZE', help=f"Set volume size (default: {default_volume_size})")
-        group.add_argument('-o', '--options', metavar='OPTIONS', help="Pass extra options to 'tar'")
-        group.add_argument('--tar', metavar='BINARY', help=f"Set path to GNU tar binary (default: {conf.tar_binary})")
-        group.add_argument('--checksum', metavar='CHECKSUM', help=f"(default: {conf.algorithm})")
-        group.add_argument('--no-checksum', action='store_true', help='Skip all checksumming')
-        group.add_argument('--keep-cache', action='store_true', help='Do not delete any downloaded volumes')
-        group.add_argument('--conf', metavar='CONFIGFILE', help=f"Change config file (default: {Config.DEFAULT_CONFIG})")
-        group.add_argument('--files-from', metavar='FILE', help='Extract members listed in file')
-        group.add_argument('--files-from0', metavar='FILE', help='Extract null-terminated members listed in file')
-        group.add_argument('-v', '--verbose', action='store_true', help='Show verbose output')
-        group.add_argument('-q', '--quiet', action='store_true', help='Suppress informational messages')
-        group.add_argument('--debug', action='store_true', help='Show debug messages')
+        parser.add_title('options:')
+        parser.add_argument('--force-local', action='store_true', help='Archive dir is local even if it has a colon')
+        parser.add_argument('-L', '--tape-length', metavar='SIZE', help=f"Set volume size (default: {default_volume_size})")
+        parser.add_argument('-o', '--options', metavar='OPTIONS', help="Pass extra options to 'tar'")
+        parser.add_argument('--tar', metavar='BINARY', help=f"Set path to GNU tar binary (default: {conf.tar_binary})")
+        parser.add_argument('--checksum', metavar='CHECKSUM', help=f"Set checksum algorithm (default: {conf.algorithm})")
+        parser.add_argument('--no-checksum', action='store_true', help='Skip all checksumming')
+        parser.add_argument('--keep-cache', action='store_true', help='Do not delete any downloaded volumes')
+        parser.add_argument('--conf', metavar='CONFIGFILE', help=f"Change config file (default: {Config.DEFAULT_CONFIG})")
+        parser.add_argument('--files-from', metavar='FILE', help='Extract members listed in file')
+        parser.add_argument('--files-from0', metavar='FILE', help='Extract null-terminated members listed in file')
+        parser.add_argument('-v', '--verbose', action='store_true', help='Show verbose output')
+        parser.add_argument('-q', '--quiet', action='store_true', help='Suppress informational messages')
+        parser.add_argument('--debug', action='store_true', help='Show debug messages')
+        parser.add_argument('--version', action='store_true', help='Display version number and exit')
 
         parser.add_argument('args', nargs=argparse.REMAINDER, metavar='FILE|DIR|PATTERN ...')
 
