@@ -34,7 +34,6 @@ unittest:
   only:
     - /^(test.*|release-.+)$/
   script:
-    - PATH=/opt/python3/bin:$PATH
     - SRCDIR=$CI_PROJECT_DIR
     - TESTDIR=/var/cache/dmftar-testing
     - test -d $TESTDIR
@@ -51,22 +50,28 @@ functest SLES12:
   tags:
     - devel
     - SLES-12
+  before_script:
+    - PATH=/opt/python3/bin:$PATH
 
 functest CentOS7:
   extends: .functest
   tags:
     - devel
     - CentOS_Linux-7
+  before_script:
+    - PATH=/opt/python3/bin:$PATH
 
-#functest debian10:
-#  extends: .functest
-#  tags:
-#    - debian_Linux-10
-#  before_script:
-#    - DEBIAN_FRONTEND=noninteractive
-#    - apt-get update
-#    - apt-get -y install python3
-#    - python3 --version
+functest debian10:
+  extends: .functest
+  tags:
+    - docker
+    - debian10
+  before_script:
+    - DEBIAN_FRONTEND=noninteractive
+    - apt-get update
+    - apt-get -y install python3
+    - python3 --version
+    - mkdir -p /var/cache/dmftar-testing
 
 rpmbuild:
   stage: rpmbuild
