@@ -45,7 +45,7 @@ RBLOCK10=rblock10.dat
 
 random() {
 	# generate random number between 1 and $1 (including $1)
-	python -c "import random; print int(random.random() * $1) + 1"
+	python3 -c "import random; print(int(random.random() * $1) + 1)"
 }
 
 
