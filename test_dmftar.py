@@ -6,6 +6,7 @@
 '''dmftar unit tests'''
 
 import unittest
+import hashlib
 import os
 
 from dmftar import bytesize
@@ -89,6 +90,18 @@ class TestChecksum(unittest.TestCase):
         # there will be existing archives stored with md5 checksum
 
         self.assertEqual('md5' in Checksum.algorithms(), True)
+
+    def test_md5_correctness(self):
+        '''verify md5 correctness'''
+
+        # it is not really our job to test this,
+        # but let's verify it for good measure
+
+        m = hashlib.new('md5')
+        s = 'hello, world\n'
+        m.update(s.encode())
+        # note: the literal hex string was obtained from `openssl md5`
+        self.assertEqual(m.hexdigest(), '22c3683b094136c3398391ae71b20f04')
 
 
 
