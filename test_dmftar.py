@@ -83,7 +83,7 @@ class TestBytesize(unittest.TestCase):
 class TestChecksum(unittest.TestCase):
     '''test checksum'''
 
-    def test_md5_present(self):
+    def test_md5_aa_present(self):
         '''only check that md5 is present on this system'''
 
         # although dmftar can work without md5, it is plausible that
