@@ -92,6 +92,7 @@ or:    {PROG} -i                 -f DIR/''',
         parser.add_argument('--regen-checksum', action='store_true', help='Re-create volume checksums')
         parser.add_argument('--delete-archive', action='store_true', help='Delete archive (no questions asked)')
         parser.add_argument('-f', '--archive', metavar='ARCHIVEDIR', help='Set local or remote archive directory')
+        parser.add_argument('--version', action='store_true', help='Display version number and exit')
 
         group = parser.add_argument_group('options')
         group.add_argument('--force-local', action='store_true', help='Archive dir is local even if it has a colon')
@@ -106,9 +107,8 @@ or:    {PROG} -i                 -f DIR/''',
         group.add_argument('--files-from0', metavar='FILE', help='Extract null-terminated members listed in file')
         group.add_argument('-v', '--verbose', action='store_true', help='Show verbose output')
         group.add_argument('-q', '--quiet', action='store_true', help='Suppress informational messages')
+        group.add_argument('--debug', action='store_true', help='Show debug messages')
 
-        parser.add_argument('--debug', action='store_true', help='Show debug messages')
-        parser.add_argument('--version', action='store_true', help='Display version number and exit')
         parser.add_argument('args', nargs=argparse.REMAINDER, metavar='FILE|DIR|PATTERN ...')
 
         opts = parser.parse_args()
