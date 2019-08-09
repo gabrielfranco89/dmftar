@@ -65,7 +65,7 @@ functest debian10:
   extends: .functest
   tags:
     - docker
-    - debian10
+#    - debian10
   before_script:
     - DEBIAN_FRONTEND=noninteractive
     - apt-get update
