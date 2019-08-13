@@ -3,40 +3,43 @@
 #
 
 stages:
-  - build
-  - test
+  - unittest
+  - buildtest
+  - functest
   - rpmbuild
 
-build:
-  stage: build
-  only:
-    - tags
-  tags:
-    - devel
-    - SLES-12
-  script:
-    - PATH=/opt/python3/bin:$PATH
-    - ./setup.py build
-
 unittest:
-  stage: test
+  stage: unittest
   only:
     - tags
   tags:
-    - devel
-    - SLES-12
+    - docker
+  image: python:3.6-alpine
   script:
-    - PATH=/opt/python3/bin:$PATH
     - PYTHONPATH=$CI_PROJECT_DIR python3 -m unittest test_dmftar
 
+buildtest:
+  stage: buildtest
+  only:
+    - tags
+  tags:
+    - docker
+  image: python:3.6-alpine
+  script:
+    - ./setup.py build
+
 .functest:
-  stage: test
+  stage: functest
   only:
     - /^(test.*|release-.+)$/
   script:
+    - echo =======================================
+    - cat /etc/os-release
+    - python3 --version
+    - echo =======================================
     - SRCDIR=$CI_PROJECT_DIR
-    - TESTDIR=/var/cache/dmftar-testing
-    - test -d $TESTDIR
+    - TESTDIR=$HOME/dmftar-testing
+    - mkdir -p $TESTDIR
     - if [ ! -d $TESTDIR/dataset1 ]; then cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh ; fi
     - rm -rf $TESTDIR/sw
     - mkdir -p $TESTDIR/sw
@@ -56,22 +59,29 @@ functest SLES12:
 functest CentOS7:
   extends: .functest
   tags:
-    - devel
-    - CentOS_Linux-7
-  before_script:
-    - PATH=/opt/python3/bin:$PATH
+    - docker
+  image: centos/python-36-centos7:latest
 
-functest debian10:
+functest debian_9:
   extends: .functest
   tags:
     - docker
-#    - debian10
+  image: python:3.6-stretch
+
+functest debian_10:
+  extends: .functest
+  tags:
+    - docker
+  image: python:3.7-buster
+
+functest ubuntu_bionic:
+  extends: .functest
+  tags:
+    - docker
+  image: ubuntu:bionic
   before_script:
-    - DEBIAN_FRONTEND=noninteractive
-    - apt-get update
-    - apt-get -y install python3 python3-distutils
-    - python3 --version
-    - mkdir -p /var/cache/dmftar-testing
+    - apt update
+    - apt install -y python3 python3-distutils
 
 rpmbuild:
   stage: rpmbuild
