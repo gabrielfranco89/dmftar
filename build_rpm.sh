@@ -13,7 +13,7 @@ python3 --version
 
 CI_COMMIT_TAG=$1
 
-git checkout tags/$CI_COMMIT_TAG
+###git checkout tags/$CI_COMMIT_TAG
 
 VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
 RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
@@ -22,6 +22,6 @@ rpmbuild -ba dmftar.spec \
 	--define "release $RELEASE" \
 	--define "_sourcedir $(pwd)"
 
-git checkout master
+###git checkout master
 
 # EOB
