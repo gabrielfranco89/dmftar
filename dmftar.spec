@@ -30,14 +30,16 @@ dmftar relies on GNU tar for its multi-volume feature.
 
 %install
 cd %{_sourcedir}
-rm %{_sourcedir}/INSTALLED_FILES
+rm -f %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
 rm -rf %{buildroot}
 python3 setup.py install -O1 --root=%{buildroot} --prefix=%{_prefix} --record=%{_sourcedir}/INSTALLED_FILES
 
 %clean
-rm %{_sourcedir}/INSTALLED_FILES
+rm %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
 rm -rf %{buildroot}
 
 %files -f %{_sourcedir}/INSTALLED_FILES
 %defattr(-,root,root)
+
+%changelog
 
