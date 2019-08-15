@@ -9,8 +9,8 @@ Prefix: %{_prefix}
 BuildArch: noarch
 Vendor: SURFsara Data Services <helpdesk@surfsara.nl>
 Url: http://www.surfsara.nl
-BuildRequires: python >= 3.6
-PreReq: python >= 3.6, bash
+###BuildRequires: python >= 3.6
+###PreReq: python >= 3.6, bash
 
 %description
 dmftar creates and extracts data archives.
@@ -35,7 +35,7 @@ rm -rf %{buildroot}
 python3 setup.py install -O1 --root=%{buildroot} --prefix=%{_prefix} --record=%{_sourcedir}/INSTALLED_FILES
 
 %clean
-rm %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
+rm -f %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
 rm -rf %{buildroot}
 
 %files -f %{_sourcedir}/INSTALLED_FILES
