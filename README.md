@@ -22,14 +22,10 @@ Installation
     # ./setup.py install --prefix=/usr/local
 ```
 
-* or use `setup.py` to make a package
+* or use `build_rpm.sh` to make an RPM package
 
 ```
-    $ rm MANIFEST    # remove outdated file (if any)
-
-    $ ./setup.py bdist_rpm
-or:
-    $ ./setup.py bdist_deb
+    $ ./build_rpm.sh release-2.0
 ```
 
 
