@@ -93,11 +93,12 @@ rpmbuild:
   script:
     - PATH=/opt/python3/bin:$PATH
     - cd $CI_PROJECT_DIR
+    - ./build_rpm.sh $CI_COMMIT_TAG
     - VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
     - RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
-    - ./setup.py bdist_rpm --release $RELEASE
-    - cp dist/dmftar-${VERSION}-${RELEASE}.noarch.rpm /home/gitlab-runner/rpmbuild/RPMS/noarch/
-    - cp dist/dmftar-${VERSION}-${RELEASE}.src.rpm /home/gitlab-runner/rpmbuild/SRPMS/
+    - mkdir -p dist
+    - cp $HOME/rpmbuild/RPMS/noarch/dmftar-${VERSION}-${RELEASE}.noarch.rpm dist/
+    - cp $HOME/rpmbuild/SRPMS/dmftar-${VERSION}-${RELEASE}.src.rpm dist/
   artifacts:
     paths:
       - dist/dmftar-*.rpm
