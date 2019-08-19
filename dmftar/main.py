@@ -122,7 +122,7 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
 
         if opts.version:
             print(f'{PROG} version {VERSION}')
-            print('Copyright 2014-2017 SURFsara')
+            print('Copyright 2014 SURFsara B.V.')
             sys.exit(0)
 
         if opts.verbose:
