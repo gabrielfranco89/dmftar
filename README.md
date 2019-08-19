@@ -28,6 +28,9 @@ Installation
     $ ./build_rpm.sh release-2.0
 ```
 
+* for remote functionality to work correctly, the `dmftar-volume-changer`
+  and `dmftar-server` must be available in the user's default PATH
+
 
 Running the test-suite
 ----------------------
@@ -69,7 +72,6 @@ $ cd $HOME/dmftar-testing && $SRCDIR/runtests.sh
 ```
 
 * set env var `DATASET` to pass an alternate dataset
-
 
 
 gitlab CI/CD
