@@ -90,7 +90,7 @@ functest OpenSuSE_Leap:
   image: opensuse/leap:15
   before_script:
     - zypper --non-interactive update
-    - zypper --non-interactive install -y python3
+    - zypper --non-interactive install -y python3 tar
 
 rpmbuild:
   stage: rpmbuild
