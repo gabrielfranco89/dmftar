@@ -110,12 +110,12 @@ rpmbuild:
     - cp $HOME/rpmbuild/RPMS/noarch/dmftar-${VERSION}-${RELEASE}.noarch.rpm dist/
     - cp $HOME/rpmbuild/SRPMS/dmftar-${VERSION}-${RELEASE}.src.rpm dist/
   after_script:
-    - PACKAGE_DIR=packages/sles12sp3/
-    - mkdir -p $PACKAGE_DIR
-    - rsync --verbose --recursive RPMS/* $PACKAGE_DIR
+    - mkdir -p packages/common/noarch
+    - cp dist/dmftar-${VERSION}-${RELEASE}.noarch.rpm packages/common/noarch/
+    - mkdir -p packages/sources/src
+    - cp dist/dmftar-${VERSION}-${RELEASE}.src.rpm packages/sources/src/
   artifacts:
     paths:
-      - dist/*
       - packages/*
     expire_in: 1 week
 
