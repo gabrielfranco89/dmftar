@@ -7,6 +7,7 @@ stages:
   - buildtest
   - functest
   - rpmbuild
+  - deploy
 
 unittest:
   stage: unittest
@@ -108,9 +109,23 @@ rpmbuild:
     - mkdir -p dist
     - cp $HOME/rpmbuild/RPMS/noarch/dmftar-${VERSION}-${RELEASE}.noarch.rpm dist/
     - cp $HOME/rpmbuild/SRPMS/dmftar-${VERSION}-${RELEASE}.src.rpm dist/
+  after_script:
+    - PACKAGE_DIR=packages/sles12sp3/
+    - mkdir -p $PACKAGE_DIR
+    - rsync --verbose --recursive RPMS/* $PACKAGE_DIR
   artifacts:
     paths:
-      - dist/dmftar-*.rpm
+      - dist/*
+      - packages/*
     expire_in: 1 week
+
+package:
+  stage: deploy
+  tags:
+    - repository
+  only:
+    - /^release-.*$/
+  script:
+    - sudo /usr/bin/rsync --verbose --recursive packages/* /data/repository/surfsara
 
 # EOB
