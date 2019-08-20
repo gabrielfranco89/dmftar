@@ -111,9 +111,9 @@ rpmbuild:
     - cp $HOME/rpmbuild/SRPMS/dmftar-${VERSION}-${RELEASE}.src.rpm dist/
   after_script:
     - mkdir -p packages/common/noarch
-    - cp dist/dmftar-${VERSION}-${RELEASE}.noarch.rpm packages/common/noarch/
+    - cp dist/dmftar-*.noarch.rpm packages/common/noarch/
     - mkdir -p packages/sources/src
-    - cp dist/dmftar-${VERSION}-${RELEASE}.src.rpm packages/sources/src/
+    - cp dist/dmftar-*.src.rpm packages/sources/src/
   artifacts:
     paths:
       - packages/*
