@@ -83,6 +83,15 @@ functest ubuntu_bionic:
     - apt update
     - apt install -y python3 python3-distutils
 
+functest OpenSuSE_Leap:
+  extends: .functest
+  tags:
+    - docker
+  image: opensuse/leap:15
+  before_script:
+    - zypper --non-interactive update
+    - zypper --non-interactive install -y python3
+
 rpmbuild:
   stage: rpmbuild
   only:
