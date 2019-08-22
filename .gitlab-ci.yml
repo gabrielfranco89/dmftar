@@ -74,6 +74,10 @@ functest debian_10:
   tags:
     - docker
   image: python:3.7-buster
+  before_script:
+    - DEBIAN_FRONTEND=noninteractive
+    - echo "Europe/Amsterdam" >/etc/timezone
+    - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
 
 functest ubuntu_bionic:
   extends: .functest
@@ -81,6 +85,9 @@ functest ubuntu_bionic:
     - docker
   image: ubuntu:bionic
   before_script:
+    - DEBIAN_FRONTEND=noninteractive
+    - echo "Europe/Amsterdam" >/etc/timezone
+    - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt update
     - apt install -y python3 python3-distutils
 
