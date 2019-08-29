@@ -33,9 +33,9 @@ class TestBytesize(unittest.TestCase):
         self.assertEqual(bytesize.parse_multiplier('ZB'), 10**21)
         self.assertEqual(bytesize.parse_multiplier('YB'), 10**24)
         self.assertEqual(bytesize.parse_multiplier('kiB'), 1024)
-        self.assertEqual(bytesize.parse_multiplier('MiB'), 1024*1024)
-        self.assertEqual(bytesize.parse_multiplier('GiB'), 1024**3)
-        self.assertEqual(bytesize.parse_multiplier('TiB'), 1024**4)
+        self.assertEqual(bytesize.parse_multiplier('MiB'), 1024 * 1024)
+        self.assertEqual(bytesize.parse_multiplier('GiB'), 1024 ** 3)
+        self.assertEqual(bytesize.parse_multiplier('TiB'), 1024 ** 4)
         # case in-sensitivity
         self.assertEqual(bytesize.parse_multiplier('KB'), 1000)
         self.assertEqual(bytesize.parse_multiplier('KIB'), 1024)
