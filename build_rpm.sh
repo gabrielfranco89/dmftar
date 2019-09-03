@@ -13,6 +13,7 @@ python3 --version
 
 CI_COMMIT_TAG=$1
 
+# this is necessary when building by hand on the command-line
 git checkout tags/$CI_COMMIT_TAG
 
 VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
@@ -22,6 +23,6 @@ rpmbuild -ba dmftar.spec \
 	--define "release $RELEASE" \
 	--define "_sourcedir $(pwd)"
 
-git checkout master
+git checkout HEAD
 
 # EOB
