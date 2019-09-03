@@ -10,8 +10,15 @@ BuildArch: noarch
 Vendor: SURFsara Data Services <helpdesk@surfsara.nl>
 Url: http://www.surfsara.nl
 AutoReqProv: no
-BuildRequires: python3 >= 3.6, bash, rpmbuild
-PreReq: python3 >= 3.6, bash
+# if-platform ... because RPM .spec sucks
+%if 0%{?suse_version}
+# can not do a proper check for python3 >= 3.6 here ...
+# because RPM .spec sucks
+BuildRequires: python3, bash, rpmbuild
+%else
+BuildRequires: python3, bash, rpm-build
+%endif
+PreReq: python3, bash
 
 %description
 dmftar creates and extracts data archives.
