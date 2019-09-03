@@ -10,8 +10,8 @@ BuildArch: noarch
 Vendor: SURFsara Data Services <helpdesk@surfsara.nl>
 Url: http://www.surfsara.nl
 AutoReqProv: no
-BuildRequires: python >= 3.6, bash, rpmbuild
-PreReq: python >= 3.6, bash
+BuildRequires: python3 >= 3.6, bash, rpmbuild
+PreReq: python3 >= 3.6, bash
 
 %description
 dmftar creates and extracts data archives.
