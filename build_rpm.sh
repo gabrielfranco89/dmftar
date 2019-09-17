@@ -5,7 +5,7 @@
 
 if [[ -z $1 ]]
 then
-	echo "usage: build_rpm.sh release-tag"
+	echo "usage: build_rpm.sh <release-tag>"
 	exit 1
 fi
 

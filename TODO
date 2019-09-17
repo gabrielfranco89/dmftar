@@ -1,6 +1,0 @@
-TODO
-* try determine # of MB/s
-
-x add filelist to existing archive
-  ! can not do because of how 'dmftar -i' works
-
