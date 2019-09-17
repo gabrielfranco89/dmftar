@@ -1,14 +1,43 @@
 dmftar
 ======
 
-This t00L is a wrapper around GNU tar and is DMF-aware.
-For large data sets it handles multiple volumes.
+This software is a tool for archiving large datasets in SURFsara's
+archiving facility. dmftar uses GNU `tar` to pack files together, and
+splitting the total dataset into multiple volumes, allowing for easier
+transfers.
+
+`dmftar` has builtin checksumming to verify the integrity of the archive.
+Separate index files allow for quick searches of specific files.
+
+SURFsara's long term archive uses HPE DMF (Data Management Framework), and
+is backed by tape. `dmftar` detects DMF and takes care of staging files
+from tape, if needed.
+
+
+Copyright and license
+---------------------
+
+Copyright 2014 by SURFsara B.V.
+
+You may use the `dmftar` software under terms described in the Apache
+License Version 2.0 ("the License").
+
+* http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 
 
 Installation
 ------------
 
+Requirements:
+
 * Python >= 3.6 is required
+* GNU tar is required
 
 * recreating the man page `dmftar.1`:
 
@@ -82,23 +111,3 @@ gitlab CI/CD is supported;
 * runs build test and unittest on every tag
 * runs a functionality test on tag `test*` and/or `release-*`
 * builds a .rpm file on tag `release-*`
-
-
-Copyright and License information
----------------------------------
-
-'dmftar' was made by SURFsara's Data Services group.
-
-Copyright (c) 2014 SURFsara B.V.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-     http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
