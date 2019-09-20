@@ -50,7 +50,7 @@ from dmftar.config import Config
 
 # set program name
 PROG = stdio.PROG = 'dmftar'
-VERSION = '2.0'
+VERSION = '2.1'
 
 
 class OptionError(Exception):

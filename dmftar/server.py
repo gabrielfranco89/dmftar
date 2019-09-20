@@ -50,7 +50,7 @@ from dmftar.config import Config
 from dmftar.volume import Volume
 
 PROG = stdio.PROG = 'dmftar-server'
-VERSION = '2.0'
+VERSION = '2.1'
 SERVER_HELLO = f'{PROG} {VERSION}'
 MAX_LINE = 32 * 1024
 
