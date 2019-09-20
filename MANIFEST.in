@@ -3,3 +3,4 @@ include dmftar/*.py
 include scripts/*
 include dmftar.conf
 include dmftar.1
+include LICENSE.txt

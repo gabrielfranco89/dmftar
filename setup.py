@@ -121,16 +121,20 @@ class MyInstall(Install):
         if self.prefix == '/usr':
             self.config_dir = '/etc'
             self.man_dir = '/usr/share/man/man1'
+            self.doc_dir = '/usr/share/doc/dmftar'
         else:
             self.config_dir = os.path.join(self.prefix, 'etc')
             self.man_dir = os.path.join(self.prefix, 'man/man1')
+            self.doc_dir = os.path.join(self.prefix, 'doc/dmftar')
 
         self.config_dir = convert_path(self.config_dir)
         self.man_dir = convert_path(self.man_dir)
+        self.doc_dir = convert_path(self.doc_dir)
 
         if self.root is not None:
             self.config_dir = change_root(self.root, self.config_dir)
             self.man_dir = change_root(self.root, self.man_dir)
+            self.doc_dir = change_root(self.root, self.doc_dir)
 
         # distutils has no normal way of installing config files
         # so we do it like this
@@ -139,6 +143,9 @@ class MyInstall(Install):
         # distutils has no normal way of installing man pages
         # so we do it ourselves
         self.install_man(['dmftar.1', ])
+
+        # install the license under doc_dir
+        self.install_doc(['LICENSE.txt', ])
 
     def install_config(self, config_files):
         '''install config files'''
@@ -165,7 +172,7 @@ class MyInstall(Install):
     def install_man(self, man_files):
         '''install man files'''
 
-        # distutils is not good when it comes to config files
+        # distutils is not good when it comes to man pages
         # So we install those like this
         # This method is basically the same as .install_config()
 
@@ -195,6 +202,27 @@ class MyInstall(Install):
                     filename += '.gz'
 
             installed_filename = os.path.join(system_man_dir, filename)
+            self.append_record(installed_filename)
+
+    def install_doc(self, doc_files):
+        '''install doc files'''
+
+        # distutils is not good when it comes to doc files
+        # So we install those like this
+
+        # self.doc_dir may be under a buildroot
+        self.mkpath(self.doc_dir)
+
+        if self.prefix == '/usr':
+            system_doc_dir = '/usr/share/doc/dmftar'
+        else:
+            system_doc_dir = os.path.join(self.prefix, 'doc')
+
+        for filename in doc_files:
+            dest_filename = os.path.join(self.doc_dir, filename)
+            self.copy_file(filename, dest_filename)
+
+            installed_filename = os.path.join(system_doc_dir, filename)
             self.append_record(installed_filename)
 
     def append_record(self, filename):
@@ -293,7 +321,7 @@ dmftar relies on GNU tar for its multi-volume feature.
       author='SURFsara Data Services',
       author_email='helpdesk@surfsara.nl',
       url='http://www.surfsara.nl',
-      license='SURFsara',
+      license='LICENSE.txt',
       classifiers=['Development Status :: 4 - Beta',
                    'Environment :: Console',
                    'License :: Other/Proprietary License',
@@ -309,6 +337,7 @@ dmftar relies on GNU tar for its multi-volume feature.
                             'dmftar-volume-changer.py']), ])
 # 'dmftar.conf' is copied by class MyInstall
 # 'dmftar.1'    is copied by class MyInstall
+# 'LICENSE.txt' is copied by class MyInstall
 
 if sys.version_info < (3, 6):
     print('\nwarning: dmftar needs Python 3.6 or higher\n')
