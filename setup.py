@@ -125,7 +125,7 @@ class MyInstall(Install):
         else:
             self.config_dir = os.path.join(self.prefix, 'etc')
             self.man_dir = os.path.join(self.prefix, 'man/man1')
-            self.doc_dir = os.path.join(self.prefix, 'doc/dmftar')
+            self.doc_dir = os.path.join(self.prefix, 'share/doc/dmftar')
 
         self.config_dir = convert_path(self.config_dir)
         self.man_dir = convert_path(self.man_dir)
@@ -216,7 +216,7 @@ class MyInstall(Install):
         if self.prefix == '/usr':
             system_doc_dir = '/usr/share/doc/dmftar'
         else:
-            system_doc_dir = os.path.join(self.prefix, 'doc')
+            system_doc_dir = os.path.join(self.prefix, 'share/doc/dmftar')
 
         for filename in doc_files:
             dest_filename = os.path.join(self.doc_dir, filename)
