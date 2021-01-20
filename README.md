@@ -77,8 +77,8 @@ so to test a specific version of dmftar you have to be careful that
 PATH points to the correct version.
 
 ```
-$ SRCDIR=$(pwd)
-$ mkdir $HOME/dmftar-testing/sw
+$ SRCDIR=$(pwd)/testing
+$ mkdir -p $HOME/dmftar-testing/sw
 $ ./setup.py install --prefix=$HOME/dmftar-testing/sw
 $ PATH=$HOME/dmftar-testing/sw/bin:$PATH
 ```
