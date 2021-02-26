@@ -17,8 +17,8 @@
 
 Summary: dmftar DMF aware tar utility
 Name: dmftar
-Version: %{version}
-Release: %{release}
+Version: %{my_version}
+Release: %{my_release}
 License: SURFsara
 Group: Development/Libraries
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-buildroot
