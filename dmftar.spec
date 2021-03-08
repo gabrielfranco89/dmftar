@@ -28,11 +28,12 @@ Vendor: SURF Data Services <helpdesk@surf.nl>
 Url: %{project_url}
 AutoReqProv: no
 %if 0%{?rhel}
-BuildRequires: python36, bash, rpm-build
+BuildRequires: python3, bash, rpm-build
+PreReq: python3, bash, tar, openssh, openssh-clients
 %else
 BuildRequires: python3, bash, rpmbuild
+PreReq: python3, bash, tar, openssh,
 %endif
-PreReq: python3, bash, tar
 Packager: %{user_name} <%{user_email}>
 
 %description
