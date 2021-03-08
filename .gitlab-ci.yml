@@ -89,7 +89,7 @@ functest debian_9:
     - DEBIAN_FRONTEND=noninteractive
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
-    - apt-get update && apt-get -y install python3 tar python3-distutils
+    - apt-get update && apt-get -y install python3 tar
 
 functest debian_10:
   extends: .functest
