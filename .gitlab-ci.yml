@@ -42,7 +42,10 @@ buildtest:
      SRCDIR=$CI_PROJECT_DIR
      TESTDIR=$HOME/dmftar-testing
      mkdir -p $TESTDIR
-     if [ ! -d $TESTDIR/dataset1 ]; then cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh ; fi
+     if [ ! -d $TESTDIR/dataset1 ]
+     then
+         cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh
+     fi
      rm -rf $TESTDIR/sw
      mkdir -p $TESTDIR/sw
      cd $SRCDIR
@@ -63,7 +66,7 @@ functest CentOS7:
   extends: .functest
   tags:
     - docker
-  image: centos7:latest
+  image: centos:centos7
   before_script:
     - yum -y install python3 tar
 
@@ -71,7 +74,7 @@ functest CentOS8:
   extends: .functest
   tags:
     - docker
-  image: centos8:latest
+  image: centos:centos8
   before_script:
     - yum -y install python3 tar
 
