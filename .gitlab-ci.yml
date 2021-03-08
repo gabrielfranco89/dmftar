@@ -34,24 +34,24 @@ buildtest:
   only:
     - /^(test.*|release-.+)$/
   script:
-    -|
-     echo =======================================
-     cat /etc/os-release
-     python3 --version
-     echo =======================================
-     SRCDIR=$CI_PROJECT_DIR
-     TESTDIR=$HOME/dmftar-testing
-     mkdir -p $TESTDIR
-     if [ ! -d $TESTDIR/dataset1 ]
-     then
-         cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh
-     fi
-     rm -rf $TESTDIR/sw
-     mkdir -p $TESTDIR/sw
-     cd $SRCDIR
-     ./setup.py install --prefix=$TESTDIR/sw
-     cd $TESTDIR
-     PATH=$TESTDIR/sw/bin:$PATH $SRCDIR/testing/runtests.sh
+    - |
+      echo =======================================
+      cat /etc/os-release
+      python3 --version
+      echo =======================================
+      SRCDIR=$CI_PROJECT_DIR
+      TESTDIR=$HOME/dmftar-testing
+      mkdir -p $TESTDIR
+      if [ ! -d $TESTDIR/dataset1 ]
+      then
+          cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh
+      fi
+      rm -rf $TESTDIR/sw
+      mkdir -p $TESTDIR/sw
+      cd $SRCDIR
+      ./setup.py install --prefix=$TESTDIR/sw
+      cd $TESTDIR
+      PATH=$TESTDIR/sw/bin:$PATH $SRCDIR/testing/runtests.sh
 
 functest SLES12:
   extends: .functest
