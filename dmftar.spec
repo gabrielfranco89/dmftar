@@ -17,23 +17,23 @@
 
 Summary: dmftar DMF aware tar utility
 Name: dmftar
-Version: %{my_version}
-Release: %{my_release}
+Version: %{tag_version}
+Release: %{tag_release}
 License: SURFsara
 Group: Development/Libraries
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-buildroot
 Prefix: %{_prefix}
 BuildArch: noarch
-Vendor: SURFsara Data Services <helpdesk@surfsara.nl>
-Url: http://www.surfsara.nl
+Vendor: SURF Data Services <helpdesk@surf.nl>
+Url: %{project_url}
 AutoReqProv: no
-# absolute mess here because .spec is not really cross platform
-%if 0%{?suse_version}
-BuildRequires: python3, bash, rpmbuild
-PreReq: python3, bash
-%else
+%if 0%{?rhel}
 BuildRequires: python36, bash, rpm-build
+%else
+BuildRequires: python3, bash, rpmbuild
 %endif
+PreReq: python3, bash, tar
+Packager: %{user_name} <%{user_email}>
 
 %description
 dmftar creates and extracts data archives.
