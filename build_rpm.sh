@@ -9,6 +9,12 @@ then
 	exit 1
 fi
 
+if [[ ! -e dmftar_main.py ]]
+then
+	echo "error: please chdir to the source directory"
+	exit 1
+fi
+
 python3 --version
 
 CI_COMMIT_TAG=$1
@@ -23,6 +29,6 @@ rpmbuild -ba dmftar.spec \
 	--define "my_release $RELEASE" \
 	--define "_sourcedir $(pwd)"
 
-git checkout HEAD
+git checkout master
 
 # EOB
