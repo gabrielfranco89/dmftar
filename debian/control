@@ -2,13 +2,14 @@ Source: dmftar
 Section: utils
 Priority: optional
 Maintainer: SURF Data Services <helpdesk@surfsara.nl>
-Build-Depends: debhelper (12.1.1), dh-systemd (>= 12.1.1)
+Build-Depends: debhelper (12.1.1), dh-systemd (>= 12.1.1), dh-python, python3-all
+XS-Python-Version: 3.6
 
 Package: dmftar
 Architecture: all
 Multi-Arch: foreign
 Pre-Depends:
-Depends: ${misc:Depends}, ${shlibs:Depends}, python3, tar, bash, openssh-client
+Depends: ${misc:Depends}, ${python3:Depends}, tar, bash, openssh-client
 Suggests: 
 Conflicts: 
 Replaces: 
