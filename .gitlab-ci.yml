@@ -2,6 +2,10 @@
 #   .gitlab-ci.yml
 #
 
+# CentOS git does not do fetch-pack right ... workaround:
+variables:
+  GIT_STRATEGY: clone
+
 stages:
   - unittest
   - buildtest
