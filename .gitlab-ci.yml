@@ -34,26 +34,28 @@ buildtest:
   only:
     - /^(test.*|release-.+)$/
   script:
-    - echo =======================================
-    - cat /etc/os-release
-    - python3 --version
-    - echo =======================================
-    - SRCDIR=$CI_PROJECT_DIR
-    - TESTDIR=$HOME/dmftar-testing
-    - mkdir -p $TESTDIR
-    - if [ ! -d $TESTDIR/dataset1 ]; then cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh ; fi
-    - rm -rf $TESTDIR/sw
-    - mkdir -p $TESTDIR/sw
-    - cd $SRCDIR
-    - ./setup.py install --prefix=$TESTDIR/sw
-    - cd $TESTDIR
-    - PATH=$TESTDIR/sw/bin:$PATH $SRCDIR/testing/runtests.sh
+    -|
+     echo =======================================
+     cat /etc/os-release
+     python3 --version
+     echo =======================================
+     SRCDIR=$CI_PROJECT_DIR
+     TESTDIR=$HOME/dmftar-testing
+     mkdir -p $TESTDIR
+     if [ ! -d $TESTDIR/dataset1 ]; then cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh ; fi
+     rm -rf $TESTDIR/sw
+     mkdir -p $TESTDIR/sw
+     cd $SRCDIR
+     ./setup.py install --prefix=$TESTDIR/sw
+     cd $TESTDIR
+     PATH=$TESTDIR/sw/bin:$PATH $SRCDIR/testing/runtests.sh
 
 functest SLES12:
   extends: .functest
   tags:
     - devel
     - SLES-12
+    - "12.5"
   before_script:
     - PATH=/opt/python3/bin:$PATH
 
@@ -61,23 +63,39 @@ functest CentOS7:
   extends: .functest
   tags:
     - docker
-  image: centos/python-36-centos7:latest
+  image: centos7:latest
+  before_script:
+    - yum -y install python3 tar
+
+functest CentOS8:
+  extends: .functest
+  tags:
+    - docker
+  image: centos8:latest
+  before_script:
+    - yum -y install python3 tar
 
 functest debian_9:
   extends: .functest
   tags:
     - docker
-  image: python:3.6-stretch
+  image: debian:stretch-slim
+  before_script:
+    - DEBIAN_FRONTEND="noninteractive"
+    - echo "Europe/Amsterdam" >/etc/timezone
+    - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
+    - apt-get update && apt-get -y install python3 tar
 
 functest debian_10:
   extends: .functest
   tags:
     - docker
-  image: python:3.7-buster
+  image: debian:buster-slim
   before_script:
     - DEBIAN_FRONTEND=noninteractive
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
+    - apt-get update && apt-get -y install python3 tar
 
 functest ubuntu_bionic:
   extends: .functest
@@ -88,14 +106,33 @@ functest ubuntu_bionic:
     - DEBIAN_FRONTEND=noninteractive
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
-    - apt update
-    - apt install -y python3 python3-distutils
+    - apt update && apt install -y python3 tar
 
-functest OpenSuSE_Leap:
+functest ubuntu_focal:
   extends: .functest
   tags:
     - docker
-  image: opensuse/leap:15
+  image: ubuntu:focal
+  before_script:
+    - DEBIAN_FRONTEND=noninteractive
+    - echo "Europe/Amsterdam" >/etc/timezone
+    - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
+    - apt update && apt install -y python3 tar
+
+functest OpenSuSE_leap:
+  extends: .functest
+  tags:
+    - docker
+  image: opensuse/leap:latest
+  before_script:
+    - zypper --non-interactive update
+    - zypper --non-interactive install -y python3 tar
+
+functest OpenSuSE_tumbleweed:
+  extends: .functest
+  tags:
+    - docker
+  image: opensuse/tumbleweed:latest
   before_script:
     - zypper --non-interactive update
     - zypper --non-interactive install -y python3 tar
@@ -103,28 +140,53 @@ functest OpenSuSE_Leap:
 rpmbuild:
   stage: rpmbuild
   only:
-    - /^release-.*$/
-  tags:
-    - devel
-    - SLES-12
+    - /^(test)?release-.*$/
   script:
     - PATH=/opt/python3/bin:$PATH
     - cd $CI_PROJECT_DIR
-    - ./build_rpm.sh $CI_COMMIT_TAG
-    - VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
-    - RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
-    - mkdir -p dist
-    - cp $HOME/rpmbuild/RPMS/noarch/dmftar-${VERSION}-${RELEASE}.noarch.rpm dist/
-    - cp $HOME/rpmbuild/SRPMS/dmftar-${VERSION}-${RELEASE}.src.rpm dist/
+    - TAG_VERSION=$(echo $CI_COMMIT_TAG |awk -F- '{ print $2 }')
+    - TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- -v dist="$DIST" '{ if ($3) { print dist $3 } else { print dist 1 } }')
+    - rpmbuild -ba $CI_PROJECT_NAME.spec
+      --define "tag_version $TAG_VERSION" 
+      --define "tag_release $TAG_RELEASE"
+      --define "project_url $CI_PROJECT_URL"
+      --define "user_name $GITLAB_USER_NAME"
+      --define "user_email $GITLAB_USER_EMAIL"
+      --define "_sourcedir $CI_PROJECT_DIR"
+      --define "_topdir $CI_PROJECT_DIR"
   after_script:
-    - mkdir -p packages/common/noarch
-    - cp dist/dmftar-*.noarch.rpm packages/common/noarch/
-    - mkdir -p packages/sources/src
-    - cp dist/dmftar-*.src.rpm packages/sources/src/
+    - mkdir -p $PACKAGE_DIR
+    - rsync --verbose --recursive RPMS/* $PACKAGE_DIR
   artifacts:
     paths:
       - packages/*
     expire_in: 1 week
+
+rpmbuild SLES-12:
+  extends: .rpmbuild
+  tags:
+    - devel
+    - SLES-12
+    - "12.5"
+  before_script:
+    - DIST=""
+    - PACKAGE_DIR=packages/sles12sp5/
+
+rpmbuild CentOS-7:
+  extends: .rpmbuild
+  tags:
+    - CentOS_Linux-7
+  before_script:
+    - DIST=el7.
+    - PACKAGE_DIR=packages/el7/
+
+rpmbuild CentOS-8:
+  extends: .rpmbuild
+  tags:
+    - CentOS_Linux-8
+  before_script:
+    - DIST=el8.
+    - PACKAGE_DIR=packages/el8/
 
 package:
   stage: deploy
