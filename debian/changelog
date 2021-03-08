@@ -1,0 +1,11 @@
+dmftar (2.1-2) buster; urgency=medium
+
+  * production release
+
+ -- Walter de Jong <walter@buster.localdomain>  Wed, 14 Oct 2020 13:39:00 +0200
+
+dmftar (2.1-1) buster; urgency=medium
+
+  * Initial debian packaging
+
+ -- Walter de Jong <walter@devel-deb.storage.surfsara.nl>  Tue, 22 Sep 2020 12:05:05 +0200

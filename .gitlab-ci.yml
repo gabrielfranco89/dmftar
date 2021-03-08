@@ -171,18 +171,34 @@ rpmbuild SLES-12:
 rpmbuild CentOS-7:
   extends: .rpmbuild
   tags:
+    - devel
     - CentOS_Linux-7
   before_script:
     - DIST=el7.
     - PACKAGE_DIR=packages/el7/
 
-rpmbuild CentOS-8:
-  extends: .rpmbuild
+debpkg debian_10:
+  stage: rpmbuild
+  only:
+    - /^(test)?release-.*$/
   tags:
-    - CentOS_Linux-8
+    - docker
+  image: debian:buster
   before_script:
-    - DIST=el8.
-    - PACKAGE_DIR=packages/el8/
+     - export DEBIAN_FRONTEND=noninteractive
+     - apt-get update
+     - apt-get -y install build-essential devscripts debhelper dh-systemd fakeroot
+# we use dpkg-deb wrapper to change the output directory to '.'
+# otherwise it would output outside the source tree, which is a no-no
+  script:
+    - TAG_VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
+    - TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
+    - if ! grep -q "${TAG_VERSION}-$TAG_RELEASE" debian/changelog; then dch -v "${TAG_VERSION}-$TAG_RELEASE" --distribution buster --package dmftar "changes unknown; packaged by gitlab-ci"; fi
+    - PATH=$(pwd)/debian:$PATH fakeroot debian/rules binary
+  artifacts:
+    paths:
+      - ./dmftar_*.deb
+    expire_in: 1 week
 
 package:
   stage: deploy

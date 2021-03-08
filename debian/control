@@ -1,0 +1,21 @@
+Source: dmftar
+Section: utils
+Priority: optional
+Maintainer: SURF Data Services <helpdesk@surfsara.nl>
+Build-Depends: debhelper (12.1.1), dh-systemd (>= 12.1.1)
+
+Package: dmftar
+Architecture: all
+Multi-Arch: foreign
+Pre-Depends:
+Depends: ${misc:Depends}, ${shlibs:Depends}, python3, tar, bash, openssh-client
+Suggests: 
+Conflicts: 
+Replaces: 
+Description: dmftar creates and extracts data archives.
+ A dmftar archive may consists of multiple tar volumes.
+ Each volume is checksummed to validate its integrity.
+ dmftar is DMF aware, meaning that it takes into account the tape subsystem,
+ and will invoke the dmget/dmput utilities if found on the system.
+ The scp file transfer command is used when working with remote archives.
+ dmftar relies on GNU tar for its multi-volume feature.

@@ -1,0 +1,3 @@
+#!/bin/sh
+/usr/bin/dpkg-deb --build debian/dmftar .
+
