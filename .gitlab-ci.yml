@@ -151,6 +151,7 @@ functest OpenSuSE_leap:
       --define "_sourcedir $CI_PROJECT_DIR"
       --define "_topdir $CI_PROJECT_DIR"
   after_script:
+    - source after_script.env
     - mkdir -p $PACKAGE_DIR
     - rsync --verbose --recursive RPMS/* $PACKAGE_DIR
   artifacts:
@@ -166,7 +167,7 @@ rpmbuild SLES-12:
     - "12.5"
   before_script:
     - DIST=""
-    - PACKAGE_DIR=packages/sles12sp5/
+    - echo PACKAGE_DIR=packages/sles12sp5/ >after_script.env
 
 rpmbuild CentOS-7:
   extends: .rpmbuild
@@ -175,7 +176,7 @@ rpmbuild CentOS-7:
     - CentOS_Linux-7
   before_script:
     - DIST=el7.
-    - PACKAGE_DIR=packages/el7/
+    - echo PACKAGE_DIR=packages/el7/ >after_script.env
 
 debpkg debian_10:
   stage: rpmbuild
