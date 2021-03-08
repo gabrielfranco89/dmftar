@@ -76,18 +76,7 @@ functest CentOS8:
     - docker
   image: centos:centos8
   before_script:
-    - yum -y install python3 tar
-
-functest debian_9:
-  extends: .functest
-  tags:
-    - docker
-  image: debian:stretch-slim
-  before_script:
-    - DEBIAN_FRONTEND="noninteractive"
-    - echo "Europe/Amsterdam" >/etc/timezone
-    - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
-    - apt-get update && apt-get -y install python3 tar
+    - yum -y install python3 tar diffutils
 
 functest debian_10:
   extends: .functest
@@ -98,7 +87,7 @@ functest debian_10:
     - DEBIAN_FRONTEND=noninteractive
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
-    - apt-get update && apt-get -y install python3 tar
+    - apt-get update && apt-get -y install python3 tar python3-distutils
 
 functest ubuntu_bionic:
   extends: .functest
@@ -109,7 +98,7 @@ functest ubuntu_bionic:
     - DEBIAN_FRONTEND=noninteractive
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
-    - apt update && apt install -y python3 tar
+    - apt update && apt install -y python3 tar python3-distutils
 
 functest ubuntu_focal:
   extends: .functest
@@ -120,7 +109,7 @@ functest ubuntu_focal:
     - DEBIAN_FRONTEND=noninteractive
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
-    - apt update && apt install -y python3 tar
+    - apt update && apt install -y python3 tar python3-distutils
 
 functest OpenSuSE_leap:
   extends: .functest
@@ -138,7 +127,7 @@ functest OpenSuSE_tumbleweed:
   image: opensuse/tumbleweed:latest
   before_script:
     - zypper --non-interactive update
-    - zypper --non-interactive install -y python3 tar
+    - zypper --non-interactive install -y python3 tar diffutils
 
 .rpmbuild:
   stage: rpmbuild
