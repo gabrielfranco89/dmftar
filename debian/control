@@ -3,7 +3,7 @@ Section: utils
 Priority: optional
 Maintainer: SURF Data Services <helpdesk@surfsara.nl>
 Build-Depends: debhelper (12.1.1), dh-python, python3
-XS-Python-Version: 3.6
+XS-Python-Version: >= 3.6
 
 Package: dmftar
 Architecture: all
