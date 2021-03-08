@@ -137,7 +137,7 @@ functest OpenSuSE_tumbleweed:
     - zypper --non-interactive update
     - zypper --non-interactive install -y python3 tar
 
-rpmbuild:
+.rpmbuild:
   stage: rpmbuild
   only:
     - /^(test)?release-.*$/
