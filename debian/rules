@@ -2,7 +2,7 @@
 
 #export DH_VERBOSE=1
 export PYBUILD_NAME=dmftar
-export PYBUILD_DESTDIR_python3=debian/python3-dmftar/
+export PYBUILD_DESTDIR_python3=debian/dmftar/
 export PYBUILD_SYSTEM=distutils
 
 %:
