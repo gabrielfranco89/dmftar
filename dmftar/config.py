@@ -584,7 +584,7 @@ class Config:
         else:
             # we already have a temp file; rewrite it
             filename = self.tmpfile
-            f = open(filename, 'w+b')
+            f = open(filename, 'w+b')           # type: ignore
 
         remote_addr = self.remote
         if remote_addr is None:

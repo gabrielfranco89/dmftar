@@ -83,6 +83,7 @@ class Batch:
             # but type of proc.stdout is Optional[IO[Any]]
             # so we have a bunch of type:ignore annotations here
             f = proc.stdout
+            assert f is not None                    # this helps mypy
             with f:
                 # read nul-terminated filenames
                 # add them to this batch
@@ -306,6 +307,8 @@ class Batch:
                                         stdin=subprocess.PIPE)
             except OSError as err:
                 raise lib.ExecError(f'failed to run {cmd_pipe_dmget[0]}: {err.strerror}')
+
+            assert proc.stdin is not None           # this helps mypy
 
             while True:
                 # copy data from batch file to xargs -0
