@@ -275,12 +275,12 @@ class Config:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_TAR_BINARY)
                 except ValueError as err:
-                    raise ValueError(f'invalid tar binary: {val}; {err}')
+                    raise ValueError(f'invalid tar binary: {val}; {err}') from err
 
             try:
                 self.tar_binary = lib.search_path(val)
-            except ValueError:
-                raise ValueError(f'invalid tar binary: {val}')
+            except ValueError as err:
+                raise ValueError(f'invalid tar binary: {val}') from err
 
             debug(f'config.tar_binary = {self.tar_binary}')
 
@@ -301,8 +301,8 @@ class Config:
             else:
                 try:
                     size = bytesize.parse(val)
-                except ValueError:
-                    raise ValueError(f"invalid volume size: '{val}'")
+                except ValueError as err:
+                    raise ValueError(f"invalid volume size: '{val}'") from err
 
             if size <= 0:
                 raise ValueError('invalid volume size')
@@ -326,8 +326,8 @@ class Config:
             else:
                 try:
                     size = bytesize.parse(val)
-                except ValueError:
-                    raise ValueError(f"invalid volbatch size: '{val}'")
+                except ValueError as err:
+                    raise ValueError(f"invalid volbatch size: '{val}'") from err
 
             if size <= 0:
                 raise ValueError('invalid volbatch size')
@@ -349,12 +349,12 @@ class Config:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_VOLUME_CHANGER)
                 except ValueError as err:
-                    raise ValueError(f'invalid volume changer: {val}; {err}')
+                    raise ValueError(f'invalid volume changer: {val}; {err}') from err
 
             try:
                 self.volume_changer = lib.search_path(val)
-            except ValueError:
-                raise ValueError(f'invalid volume changer: {val}')
+            except ValueError as err:
+                raise ValueError(f'invalid volume changer: {val}') from err
 
             debug(f'config.volume_changer = {self.volume_changer}')
 
@@ -369,8 +369,8 @@ class Config:
 
             try:
                 _ = hashlib.new(val)
-            except ValueError:
-                raise ValueError(f'unsupported checksumming algorithm: {val}')
+            except ValueError as err:
+                raise ValueError(f'unsupported checksumming algorithm: {val}') from err
 
             self.algorithm = val
             debug(f'config.algorithm = {self.algorithm}')
@@ -381,7 +381,7 @@ class Config:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_RSH)
                 except ValueError as err:
-                    raise ValueError(f'invalid rsh command: {val}; {err}')
+                    raise ValueError(f'invalid rsh command: {val}; {err}') from err
 
             self.cmd_rsh = val
             debug(f'config.cmd_rsh = {self.cmd_rsh}')
@@ -393,7 +393,7 @@ class Config:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_RCP)
                 except ValueError as err:
-                    raise ValueError(f'invalid rcp command: {val}; {err}')
+                    raise ValueError(f'invalid rcp command: {val}; {err}') from err
 
             remote.CMD_RCP = self.cmd_rcp = val
             debug(f'config.cmd_rcp = {self.cmd_rcp}')
@@ -405,7 +405,7 @@ class Config:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_DMGET)
                 except ValueError as err:
-                    raise ValueError(f'invalid dmget command: {val}; {err}')
+                    raise ValueError(f'invalid dmget command: {val}; {err}') from err
 
             self.cmd_dmget = val
             debug(f'config.cmd_dmget = {self.cmd_dmget}')
@@ -416,7 +416,7 @@ class Config:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_DMPUT)
                 except ValueError as err:
-                    raise ValueError(f'invalid dmput command: {val}; {err}')
+                    raise ValueError(f'invalid dmput command: {val}; {err}') from err
 
             self.cmd_dmput = val
             debug(f'config.cmd_dmput = {self.cmd_dmput}')
@@ -427,7 +427,7 @@ class Config:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_PIPE_CMD_DMGET_BATCH)
                 except ValueError as err:
-                    raise ValueError(f'invalid pipe command: {val}; {err}')
+                    raise ValueError(f'invalid pipe command: {val}; {err}') from err
 
             self.pipe_cmd_dmget_batch = val
             debug(f'config.pipe_cmd_dmget_batch = {self.pipe_cmd_dmget_batch}')
@@ -438,7 +438,7 @@ class Config:
                 try:
                     val = lib.expand_cmd(Config.DEFAULT_CMD_FIND_BATCH)
                 except ValueError as err:
-                    raise ValueError(f'invalid find command: {val}; {err}')
+                    raise ValueError(f'invalid find command: {val}; {err}') from err
 
             assert self.cmd_find_batch is not None  # this helps mypy
             self.cmd_find_batch = val
@@ -467,8 +467,8 @@ class Config:
             assert isinstance(val, str)
             try:
                 self.volbatch_start = int(val)
-            except ValueError:
-                raise ValueError(f"invalid volbatch_start: '{val}'")
+            except ValueError as err:
+                raise ValueError(f"invalid volbatch_start: '{val}'") from err
 
             debug(f'config.volbatch_start = {self.volbatch_start}')
 
@@ -542,8 +542,8 @@ class Config:
 
         try:
             filename = os.environ['DMFTAR_TMPFILE']
-        except KeyError:
-            raise EnvironmentError(errno.EINVAL, 'environment variable DMFTAR_TMPFILE is not set')
+        except KeyError as err:
+            raise EnvironmentError(errno.EINVAL, 'environment variable DMFTAR_TMPFILE is not set') from err
 
         if not filename:
             raise EnvironmentError(errno.EINVAL, 'environment variable DMFTAR_TMPFILE is not set')
@@ -579,7 +579,7 @@ class Config:
                     os.unlink(filename)
                 except OSError:
                     pass
-                raise RuntimeError(f'failed to make temp file: {filename}: {err.strerror}')
+                raise RuntimeError(f'failed to make temp file: {filename}: {err.strerror}') from err
 
         else:
             # we already have a temp file; rewrite it

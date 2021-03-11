@@ -87,7 +87,7 @@ def command(remote_addr: Optional[str], cmd: str) -> str:
                                 stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE)
     except OSError as err:
-        raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
+        raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
 
     # URI encode the command argument (if any)
     arr = cmd.split(' ', 1)
@@ -146,7 +146,7 @@ def test_rsh(remote_addr: str) -> None:
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
     except OSError as err:
-        raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
+        raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
 
     output_data, errput_data = proc.communicate()
     output = output_data.decode()

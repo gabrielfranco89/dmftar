@@ -85,7 +85,7 @@ class DirEntry(IndexEntry):
     def __init__(self, index_number: int, offset: int) -> None:
         '''initialize'''
 
-        super(DirEntry, self).__init__()
+        super().__init__()
 
         self.index = index_number
         self.offset = offset
@@ -105,7 +105,7 @@ class DirEntry(IndexEntry):
         May raise ValueError
         '''
 
-        super(DirEntry, self).parse(line, init_unescape, init_mode)
+        super().parse(line, init_unescape, init_mode)
 
         # make all paths start with a slash
         # The path resolving code relies on it
@@ -277,13 +277,13 @@ def open_archive(archive: dmftar.archive.Archive) -> None:
             line = f.readline()
             offset = f.tell()
     except OSError as err:
-        raise OSError(err.errno, err.strerror, index_filename)
+        raise OSError(err.errno, err.strerror, index_filename) from err
 
     entry = DirEntry(1, offset)
     try:
         entry.parse(line)
     except ValueError as err:
-        raise ValueError(f'{index_filename}: {err}')
+        raise ValueError(f'{index_filename}: {err}') from err
 
     # circular reference; parent of root dir is the root
     entry.parent = entry
@@ -549,7 +549,7 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
                     try:
                         s_mode, _, _, _, _, fname, _ = IndexEntry.split_line(line)
                     except ValueError as err:
-                        raise ValueError(f'{index_filename}: {err}')
+                        raise ValueError(f'{index_filename}: {err}') from err
 
                     if lineno == 1:
                         # check for continued multi-volume header
@@ -581,7 +581,7 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
                         try:
                             d.parse(line)
                         except ValueError as err:
-                            raise ValueError(f'{index_filename}: {err}')
+                            raise ValueError(f'{index_filename}: {err}') from err
 
                         d.parent = parent
 
@@ -593,7 +593,7 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
                         return d
 
         except OSError as err:
-            raise OSError(err.errno, err.strerror, index_filename)
+            raise OSError(err.errno, err.strerror, index_filename) from err
 
         # directory may continue in next volume
         volume_number += 1
@@ -1570,7 +1570,7 @@ def do_pipe(pipe_cmd: str) -> None:
     try:
         proc = subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE)
     except OSError as err:
-        raise ExecError(f'failed to run {pipe_cmd}: {err.strerror}')
+        raise ExecError(f'failed to run {pipe_cmd}: {err.strerror}') from err
 
     try:
         input_str = '\n'.join(OUTPUT) + '\n'
@@ -1665,7 +1665,7 @@ def shell(archive: dmftar.archive.Archive) -> None:
             if cmd in ('exit', 'quit'):
                 break
 
-            elif cmd in ('?', 'help'):
+            if cmd in ('?', 'help'):
                 cmd_help()
 
             elif cmd == 'ls':

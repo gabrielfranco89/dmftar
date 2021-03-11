@@ -297,14 +297,14 @@ def do_list(archive: str, human_readable: bool = True) -> None:
         try:
             files = os.listdir(archive_subdir)
         except OSError as err:
-            raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_subdir)
+            raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_subdir) from err
 
         for filename in files:
             fullpath = os.path.join(archive_subdir, filename)
             try:
                 statbuf = os.stat(fullpath)
             except OSError as err:
-                raise OSError(err.errno, f'stat failed: {err.strerror}', fullpath)
+                raise OSError(err.errno, f'stat failed: {err.strerror}', fullpath) from err
 
             # print size + filename
             if human_readable:
@@ -335,7 +335,7 @@ def cmd_exists(archive: str) -> None:
             stdout('OK')
             return
     except OSError as err:
-        raise OSError(err.errno, f'stat failed: {err.strerror}', archive)
+        raise OSError(err.errno, f'stat failed: {err.strerror}', archive) from err
 
     # a negative ack means that the archive dir does not exist
     # This is not an error; it just doesn't exist
@@ -353,7 +353,7 @@ def cmd_lock(volume_dir: str) -> None:
     try:
         statbuf = os.lstat(volume_dir)
     except OSError as err:
-        raise OSError(err.errno, f'stat failed: {err.strerror}', volume_dir)
+        raise OSError(err.errno, f'stat failed: {err.strerror}', volume_dir) from err
 
     mode = stat.S_IMODE(statbuf.st_mode)
     if mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH) != 0:
@@ -363,7 +363,7 @@ def cmd_lock(volume_dir: str) -> None:
             debug(f'chmod {mode:04o} {volume_dir}')
             os.chmod(volume_dir, mode)
         except OSError as err:
-            raise OSError(err.errno, f'failed to lock directory: {err.strerror}', volume_dir)
+            raise OSError(err.errno, f'failed to lock directory: {err.strerror}', volume_dir) from err
 
     stdout('OK')
 
@@ -377,7 +377,7 @@ def cmd_unlock(volume_dir: str) -> None:
     try:
         statbuf = os.lstat(volume_dir)
     except OSError as err:
-        raise OSError(err.errno, f'stat failed: {err.strerror}', volume_dir)
+        raise OSError(err.errno, f'stat failed: {err.strerror}', volume_dir) from err
 
     mode = stat.S_IMODE(statbuf.st_mode)
     if mode & stat.S_IWUSR == 0:
@@ -387,7 +387,7 @@ def cmd_unlock(volume_dir: str) -> None:
             debug(f'chmod {mode:04o} {volume_dir}')
             os.chmod(volume_dir, mode)
         except OSError as err:
-            raise OSError(err.errno, f'failed to unlock directory: {err.strerror}', volume_dir)
+            raise OSError(err.errno, f'failed to unlock directory: {err.strerror}', volume_dir) from err
 
     stdout('OK')
 
@@ -419,8 +419,8 @@ def cmd_prefetch(num_plus_archive: str) -> None:
         num = int(s_num)
         if num <= 0:
             raise ValueError
-    except ValueError:
-        raise ValueError(f'{num_plus_archive}: invalid argument')
+    except ValueError as err:
+        raise ValueError(f'{num_plus_archive}: invalid argument') from err
 
     check_path(archive)
 
@@ -555,7 +555,7 @@ def cmd_size(volume: str) -> None:
     try:
         size = os.path.getsize(volume)
     except OSError as err:
-        raise OSError(err.errno, err.strerror, volume)
+        raise OSError(err.errno, err.strerror, volume) from err
 
     stdout(f'{size}')
 
@@ -638,9 +638,9 @@ def archive_path_for_volume(volume: str) -> str:
     numbered_dir = arr.pop()
     try:
         _ = int(numbered_dir)
-    except ValueError:
+    except ValueError as err:
         # it's not a number
-        raise ValueError(f"invalid volume '{volume}' (no numbered dir found)")
+        raise ValueError(f"invalid volume '{volume}' (no numbered dir found)") from err
 
     path = os.sep.join(arr)
     debug(f'archive path = {path}')
@@ -661,9 +661,9 @@ def archive_path_for_volume_dir(volume_dir: str) -> str:
     numbered_dir = arr.pop()
     try:
         _ = int(numbered_dir)
-    except ValueError:
+    except ValueError as err:
         # it's not a number
-        raise ValueError(f"invalid volume directory '{volume_dir}' (no numbered dir found)")
+        raise ValueError(f"invalid volume directory '{volume_dir}' (no numbered dir found)") from err
 
     path = os.sep.join(arr)
     debug(f'archive path = {path}')
@@ -687,17 +687,17 @@ def volume_bynumber(volume: str, volnum: int) -> str:
     numbered_dir = arr.pop()
     try:
         _ = int(numbered_dir)
-    except ValueError:
+    except ValueError as err:
         # it's not a number
-        raise ValueError(f"invalid volume '{volume}' (no numbered dir found)")
+        raise ValueError(f"invalid volume '{volume}' (no numbered dir found)") from err
 
     arr.append(f'{volnum // 1000:04}')
 
     # note: volume must end with .tar or .tar-#
     try:
         archive, _ = filename.rsplit('.tar')
-    except ValueError:
-        raise ValueError(f'invalid volume name: {volume}')
+    except ValueError as err:
+        raise ValueError(f'invalid volume name: {volume}') from err
 
     if volnum <= 1:
         arr.append(archive + '.tar')
@@ -723,9 +723,9 @@ def volume_number(volume: str) -> int:
 
     try:
         volnum = int(num_str)
-    except ValueError:
+    except ValueError as err:
         # shouldn't happen, regex has pattern \d+
-        raise ValueError(f'invalid volume number: {volume}')
+        raise ValueError(f'invalid volume number: {volume}') from err
 
     return volnum
 

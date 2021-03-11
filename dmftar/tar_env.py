@@ -67,8 +67,8 @@ class TarEnv:
 
         try:
             self.tar_subcommand = os.environ['TAR_SUBCOMMAND']
-        except KeyError:
-            raise EnvironmentError(errno.EINVAL, 'environment variable TAR_SUBCOMMAND is not set')
+        except KeyError as err:
+            raise EnvironmentError(errno.EINVAL, 'environment variable TAR_SUBCOMMAND is not set') from err
         else:
             debug(f'TAR_SUBCOMMAND = {self.tar_subcommand}')
             if self.tar_subcommand not in ('-c', '-t', '-x', '--download',
@@ -78,26 +78,26 @@ class TarEnv:
 
         try:
             self.tar_archive = os.environ['TAR_ARCHIVE']
-        except KeyError:
-            raise EnvironmentError(errno.EINVAL, 'environment variable TAR_ARCHIVE is not set')
+        except KeyError as err:
+            raise EnvironmentError(errno.EINVAL, 'environment variable TAR_ARCHIVE is not set') from err
         else:
             debug(f'TAR_ARCHIVE = {self.tar_archive}')
 
         try:
             self.tar_volume = int(os.environ['TAR_VOLUME'])
-        except KeyError:
-            raise EnvironmentError(errno.EINVAL, 'environment variable TAR_VOLUME is not set')
-        except ValueError:
-            raise EnvironmentError(errno.EINVAL, 'invalid value in environment var TAR_VOLUME')
+        except KeyError as err:
+            raise EnvironmentError(errno.EINVAL, 'environment variable TAR_VOLUME is not set') from err
+        except ValueError as err:
+            raise EnvironmentError(errno.EINVAL, 'invalid value in environment var TAR_VOLUME') from err
         else:
             debug(f'TAR_VOLUME = {self.tar_volume}')
 
         try:
             self.tar_fd = int(os.environ['TAR_FD'])
-        except KeyError:
-            raise EnvironmentError(errno.EINVAL, 'environment variable TAR_FD is not set')
-        except ValueError:
-            raise EnvironmentError(errno.EINVAL, 'invalid value in environment var TAR_FD')
+        except KeyError as err:
+            raise EnvironmentError(errno.EINVAL, 'environment variable TAR_FD is not set') from err
+        except ValueError as err:
+            raise EnvironmentError(errno.EINVAL, 'invalid value in environment var TAR_FD') from err
         else:
             debug(f'TAR_FD = {self.tar_fd}')
 

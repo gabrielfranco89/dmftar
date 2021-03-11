@@ -121,8 +121,8 @@ class Archive:
         if 'DMFTAR_NUMVOLS' in os.environ:
             try:
                 self.num_volumes = int(os.environ['DMFTAR_NUMVOLS'])
-            except ValueError:
-                raise EnvironmentError(errno.EINVAL, f"invalid value for DMFTAR_NUMVOLS: '{os.environ['DMFTAR_NUMVOLS']}'")
+            except ValueError as err:
+                raise EnvironmentError(errno.EINVAL, f"invalid value for DMFTAR_NUMVOLS: '{os.environ['DMFTAR_NUMVOLS']}'") from err
         else:
             self.num_volumes = 0
         debug(f'archive.num_volumes = {self.num_volumes}')
@@ -185,8 +185,8 @@ class Archive:
 
         try:
             num_volumes = int(output)
-        except ValueError:
-            raise ValueError(f"got invalid value from server: '{output.strip()}'")
+        except ValueError as err:
+            raise ValueError(f"got invalid value from server: '{output.strip()}'") from err
 
         if num_volumes <= 0:
             raise ValueError(f'invalid number of volumes: {num_volumes}')
@@ -235,7 +235,7 @@ class Archive:
         try:
             subdirs = os.listdir(archive_dir)
         except OSError as err:
-            raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_dir)
+            raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_dir) from err
 
         # find the highest numbered subdir
         highest = -1
@@ -265,7 +265,7 @@ class Archive:
         try:
             files = os.listdir(archive_subdir)
         except OSError as err:
-            raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_subdir)
+            raise OSError(err.errno, f'listdir failed: {err.strerror}', archive_subdir) from err
 
         # filter out index and checksum files
         # so that only tar volume files are left
@@ -450,7 +450,7 @@ class Archive:
         try:
             ret = subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
+            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
 
         if ret >= 2:
             prog = os.path.basename(cmd_arr[0])
@@ -484,7 +484,7 @@ class Archive:
         try:
             ret = subprocess.call([self.config.volume_changer, ], shell=False)
         except OSError as err:
-            raise ExecError(f'failed to run {self.config.volume_changer}: {err.strerror}')
+            raise ExecError(f'failed to run {self.config.volume_changer}: {err.strerror}') from err
 
         # this cleanup is run by the final volume-changer
         #vol.cleanup_cache()
@@ -623,7 +623,7 @@ class Archive:
         try:
             ret = subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
+            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
 
         if ret >= 2:
             prog = os.path.basename(cmd_arr[0])
@@ -808,7 +808,7 @@ class Archive:
                     # silently ignore (unless debug mode)
                     debug(f'rmdir {dirname}: error: {err.strerror}')
                 else:
-                    raise OSError(err.errno, f'failed to remove directory {dirname}: {err.strerror}')
+                    raise OSError(err.errno, f'failed to remove directory {dirname}: {err.strerror}') from err
             #return; local func ends here
 
         # first find out how many volumes there are
@@ -853,7 +853,7 @@ class Archive:
                     # silently ignore (unless debug mode)
                     debug(f'unlink {filename}: error: {err.strerror}')
                 else:
-                    raise OSError(err.errno, f'failed to delete {filename}: {err.strerror}')
+                    raise OSError(err.errno, f'failed to delete {filename}: {err.strerror}') from err
 
             if volnum % 1000 == 0:
                 # delete the volume directory

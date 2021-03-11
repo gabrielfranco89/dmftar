@@ -68,7 +68,7 @@ def tell_tar(tar_fd: int, vol: Volume) -> None:
     try:
         f = os.fdopen(tar_fd, 'wb')
     except OSError as err:
-        raise RuntimeError(f'failed to open TAR_FD {tar_fd}: {err.strerror}')
+        raise RuntimeError(f'failed to open TAR_FD {tar_fd}: {err.strerror}') from err
 
     with f:
         f.write(tarfile.encode())

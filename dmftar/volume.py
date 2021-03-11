@@ -68,7 +68,7 @@ class Volume:
                 # already exists (which is fine)
                 return
 
-            raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}')
+            raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}') from err
 
     def getsize(self) -> int:
         '''Return size of this volume
@@ -152,7 +152,7 @@ class Volume:
             # return code of dmget/dmput is ignored
             subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
+            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
 
     def dmget_idx(self) -> None:
         '''dmget only the volume index
@@ -188,7 +188,7 @@ class Volume:
             # return code of dmget/dmput is ignored
             subprocess.call(cmd_arr, shell=False)
         except OSError as err:
-            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}')
+            raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
 
     def prefetch(self) -> None:
         '''issue dmget to fetch bunch of volumes'''
@@ -231,10 +231,10 @@ class Volume:
                         # because tar always prints errors for multi-volumes
                         subprocess.call(cmd_arr, shell=False, stdout=f, stderr=f_devnull)
                     except OSError as err:
-                        raise ExecError(f'failed to run {cmd_arr[0]} tvf: {err.strerror}')
+                        raise ExecError(f'failed to run {cmd_arr[0]} tvf: {err.strerror}') from err
 
         except OSError as err:
-            raise OSError(err.errno, f'write error: {err.strerror}', index_filename)
+            raise OSError(err.errno, f'write error: {err.strerror}', index_filename) from err
 
         self.make_index_readonly()
 
@@ -434,7 +434,7 @@ class RemoteVolume(Volume):
     def __init__(self, arch) -> None:
         '''initialise instance'''
 
-        super(RemoteVolume, self).__init__(arch)
+        super().__init__(arch)
 
         self.cached = False
 
@@ -462,7 +462,7 @@ class RemoteVolume(Volume):
 
         # same as str(Volume), but use remote_filename() for clarity
 
-        return super(RemoteVolume, self).__str__()
+        return super().__str__()
 
     def mkdir(self) -> None:
         '''make cache directory where to put this volume
@@ -477,7 +477,7 @@ class RemoteVolume(Volume):
                 # already exists, ignore
                 return
 
-            raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}')
+            raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}') from err
 
     def getsize(self) -> int:
         '''Return size of this volume
@@ -488,8 +488,8 @@ class RemoteVolume(Volume):
         assert output is not None
         try:
             return int(output)
-        except ValueError:
-            raise ValueError(f'invalid server response: {output}')
+        except ValueError as err:
+            raise ValueError(f'invalid server response: {output}') from err
 
     def stage(self, missing_checksum_is_error: bool = False) -> None:
         '''get files here
@@ -589,7 +589,7 @@ class RemoteVolume(Volume):
             os.makedirs(dstdir, 0o750)
         except OSError as err:
             if err.errno != errno.EEXIST:
-                raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}')
+                raise RuntimeError(f'failed to create dir {dstdir}: {err.strerror}') from err
 
         assert self.archive.remote is not None  # this helps mypy
 

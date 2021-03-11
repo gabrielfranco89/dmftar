@@ -113,13 +113,13 @@ class IndexEntry:
 
         try:
             self.size = int(size)
-        except ValueError:
-            raise ValueError(f'invalid size: {size} {self.path}')
+        except ValueError as err:
+            raise ValueError(f'invalid size: {size} {self.path}') from err
 
         try:
             self.mtime = time.strptime(mtime, '%Y-%m-%d %H:%M')
-        except ValueError:
-            raise ValueError(f'invalid time format: {mtime} {self.path}')
+        except ValueError as err:
+            raise ValueError(f'invalid time format: {mtime} {self.path}') from err
 
         if init_unescape and self.linkdest is not None:
             self.linkdest = unescape(self.linkdest)
@@ -132,8 +132,8 @@ class IndexEntry:
         if init_mode:
             try:
                 mode = self.parse_mode(self.mode)
-            except IndexError:
-                raise ValueError(f"{self.path}: invalid mode '{self.mode}' in index")
+            except IndexError as err:
+                raise ValueError(f"{self.path}: invalid mode '{self.mode}' in index") from err
 
             self.imode = stat.S_IMODE(mode)
             self.ifmt = stat.S_IFMT(mode)
@@ -150,13 +150,13 @@ class IndexEntry:
 
         try:
             mode, owner, size, date, mtime, path = line.split(None, 5)
-        except ValueError:
-            raise ValueError('invalid line format')
+        except ValueError as err:
+            raise ValueError('invalid line format') from err
 
         try:
             owner, group = owner.split('/', 1)
-        except ValueError:
-            raise ValueError(f'parse error for owner: {owner} {path}')
+        except ValueError as err:
+            raise ValueError(f'parse error for owner: {owner} {path}') from err
 
         mtime = date + ' ' + mtime
 
@@ -166,8 +166,8 @@ class IndexEntry:
             # it's a symbolic link
             try:
                 path, linkdest = path.split(' -> ', 1)
-            except ValueError:
-                raise ValueError(f'parse error for symbolic link: {path}')
+            except ValueError as err:
+                raise ValueError(f'parse error for symbolic link: {path}') from err
 
             if ' -> ' in linkdest:
                 warning(f'unable to reliably parse symbolic link: {path} -> {linkdest}')
@@ -176,8 +176,8 @@ class IndexEntry:
             # it's a hard link
             try:
                 path, linkdest = path.split(' link to ', 1)
-            except ValueError:
-                raise ValueError(f'parse error for hard link: {path}')
+            except ValueError as err:
+                raise ValueError(f'parse error for hard link: {path}') from err
 
             if ' link to ' in linkdest:
                 warning(f'unable to reliably parse hard link: {path} link to {linkdest}')

@@ -87,7 +87,7 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
                     try:
                         entry.parse(line, init_unescape=True, init_mode=True)
                     except ValueError as err:
-                        raise ValueError(f'{index_filename}:{lineno}: {err}')
+                        raise ValueError(f'{index_filename}:{lineno}: {err}') from err
 
                     if first_volume and lineno == 1 and entry.isdir():
                         first_volume = False
@@ -131,7 +131,7 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
                     curr_set.add(entry)
 
         except OSError as err:
-            raise OSError(err.errno, err.strerror, index_filename)
+            raise OSError(err.errno, err.strerror, index_filename) from err
 
         volnum += 1
 

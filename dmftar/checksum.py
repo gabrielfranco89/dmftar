@@ -109,8 +109,8 @@ class Checksum:
         assert self.algorithm is not None
         try:
             chksum = hashlib.new(self.algorithm)
-        except ValueError:
-            raise ValueError(f'unsupported checksum algorithm: {self.algorithm}')
+        except ValueError as err:
+            raise ValueError(f'unsupported checksum algorithm: {self.algorithm}') from err
 
         self.sum = None
 
@@ -164,8 +164,8 @@ class Checksum:
             # check if the algorithm is known
             try:
                 _ = hashlib.new(algorithm)
-            except ValueError:
-                raise ValueError(f'unsupported checksum algorithm: {algorithm}')
+            except ValueError as err:
+                raise ValueError(f'unsupported checksum algorithm: {algorithm}') from err
             else:
                 self.algorithm = algorithm
 

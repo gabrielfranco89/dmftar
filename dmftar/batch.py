@@ -213,7 +213,7 @@ class Batch:
                     f.write(data)
 
         except OSError as err:
-            raise OSError(err.errno, f'write failed: {err.strerror}', filename)
+            raise OSError(err.errno, f'write failed: {err.strerror}', filename) from err
 
         # no need to keep this in memory
         self.filelist = []
@@ -287,7 +287,7 @@ class Batch:
         try:
             f = open(filename, 'rb')
         except OSError as err:
-            raise OSError(err.errno, f'read failed: {err.strerror}', filename)
+            raise OSError(err.errno, f'read failed: {err.strerror}', filename) from err
 
         with f:
             # go run pipe dmget -0
@@ -313,7 +313,7 @@ class Batch:
                 try:
                     data = f.read(4096)
                 except OSError as err:
-                    raise OSError(err.errno, f'read failed: {err.strerror}', filename)
+                    raise OSError(err.errno, f'read failed: {err.strerror}', filename) from err
 
                 if not data:
                     break

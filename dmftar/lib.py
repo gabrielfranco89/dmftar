@@ -104,7 +104,7 @@ def mkdir_p(dirname: str, mode: int = 0o750) -> None:
     try:
         os.makedirs(dirname, mode)
     except OSError as err:
-        raise RuntimeError(f'failed to make directory {dirname}: {err.strerror}')
+        raise RuntimeError(f'failed to make directory {dirname}: {err.strerror}') from err
 
 
 def search_path(cmd: str) -> str:

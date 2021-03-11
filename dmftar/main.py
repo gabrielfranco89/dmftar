@@ -374,7 +374,7 @@ def require_gnu_tar(tar_program: str) -> None:
         proc = subprocess.Popen([tar_program, '--version'], bufsize=-1, shell=False,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except OSError as err:
-        raise ExecError(f'failed to run {tar_program}: {err.strerror}')
+        raise ExecError(f'failed to run {tar_program}: {err.strerror}') from err
 
     output_data, _ = proc.communicate()
     output = output_data.decode()
