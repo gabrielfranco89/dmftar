@@ -29,7 +29,7 @@ class LRUCache:
         '''initialize instance'''
 
         self.maxsize = maxsize
-        self.contents = OrderedDict()   # type: OrderedDict[Any, Any]
+        self.contents = OrderedDict()       # type: OrderedDict[Any, Any]
 
     def __str__(self) -> str:
         '''Returns string value'''

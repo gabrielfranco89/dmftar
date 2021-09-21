@@ -64,10 +64,10 @@ class Args:
     def __init__(self) -> None:
         '''initialise instance'''
 
-        self.tar_subcommand = None  # type: Optional[str]
-        self.remote = None          # type: Optional[str]
-        self.archive_dir = None     # type: Optional[str]
-        self.patterns = []          # type: List[str]
+        self.tar_subcommand = None      # type: Optional[str]
+        self.remote = None              # type: Optional[str]
+        self.archive_dir = None         # type: Optional[str]
+        self.patterns = []              # type: List[str]
         self.force_local = False
         self.opt_null = False
         self.regen_index = False

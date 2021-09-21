@@ -49,7 +49,7 @@ class Batch:
         self.config = conf
         self.volnum = 1
         self.size = Batch.TAR_HEADER_SIZE
-        self.filelist = []  # type: List[str]
+        self.filelist = []              # type: List[str]
 
     def __str__(self) -> str:
         '''Returns string object; the filename'''

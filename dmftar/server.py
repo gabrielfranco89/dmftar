@@ -35,7 +35,7 @@ Command arguments are URI encoded
 import sys
 import os
 import argparse
-import urllib
+import urllib.parse
 import errno
 import signal
 import stat

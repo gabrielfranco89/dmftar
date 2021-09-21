@@ -90,7 +90,7 @@ class ArgsParser(argparse.ArgumentParser):
         # pass it on
         super().add_argument(*args, **kwargs)
 
-    def add_title(self, title):
+    def add_title(self, title: str):
         '''add a special line to the help text'''
 
         if title:

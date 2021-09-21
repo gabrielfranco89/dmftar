@@ -19,11 +19,13 @@
 
 import os
 
+from typing import Set, Optional
+
 from dmftar.stdio import error, debug
 
 # set([]) of device numbers of filesystems that are DMF capable
 # use 'dmf_capable(filename)' to determine whether DMF can be used
-DMF_CAPABLE = None  # type: ignore  # type: Optional[Set[int]]
+DMF_CAPABLE = None                      # type: Optional[Set[int]]
 
 
 def _init() -> None:
@@ -99,6 +101,7 @@ def dmf_capable(path: str) -> bool:
         #debug(f'{path}: False')
         return False
 
+    assert DMF_CAPABLE is not None          # this helps mypy
     if statbuf.st_dev in DMF_CAPABLE:
         #debug(f'{path}: True')
         return True
