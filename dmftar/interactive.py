@@ -91,10 +91,10 @@ class DirEntry(IndexEntry):
         self.offset = offset
 
         # reference to .. DirEntry
-        self.parent = None      # type: Optional[DirEntry]
+        self.parent = None                  # type: Optional[DirEntry]
 
         # directory contents; list of fnames
-        self.dirlist = None     # type: Optional[List[str]]
+        self.dirlist = None                 # type: Optional[List[str]]
 
         # fullpath is just an alias for path
         # because all the interactive code uses "fullpath"

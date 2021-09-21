@@ -186,7 +186,7 @@ class Config:
 
         debug(f'reading config {filename}')
         try:
-            f = open(filename)
+            f = open(filename, encoding='utf-8')
         except OSError as err:
             if hard_fail:
                 # re-raise the OSError
@@ -383,6 +383,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid rsh command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             self.cmd_rsh = val
             debug(f'config.cmd_rsh = {self.cmd_rsh}')
             remote.init_cmd_rsh(self.cmd_rsh)
@@ -395,6 +396,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid rcp command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             remote.CMD_RCP = self.cmd_rcp = val
             debug(f'config.cmd_rcp = {self.cmd_rcp}')
             remote.init_cmd_rcp(self.cmd_rcp)
@@ -407,6 +409,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid dmget command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             self.cmd_dmget = val
             debug(f'config.cmd_dmget = {self.cmd_dmget}')
 
@@ -418,6 +421,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid dmput command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             self.cmd_dmput = val
             debug(f'config.cmd_dmput = {self.cmd_dmput}')
 
@@ -429,6 +433,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid pipe command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             self.pipe_cmd_dmget_batch = val
             debug(f'config.pipe_cmd_dmget_batch = {self.pipe_cmd_dmget_batch}')
 
@@ -440,7 +445,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid find command: {val}; {err}') from err
 
-            assert self.cmd_find_batch is not None  # this helps mypy
+            assert isinstance(val, str)
             self.cmd_find_batch = val
             debug(f'config.cmd_find_batch = {self.cmd_find_batch}')
 

@@ -72,8 +72,7 @@ class Batch:
             debug('running ' + ' '.join(cmd_arr))
             sys.stdout.flush()
             try:
-                proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
-                                        stdout=subprocess.PIPE)
+                proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False, stdout=subprocess.PIPE)           # pylint: disable=consider-using-with
             except OSError as err:
                 raise lib.ExecError(f'failed to run command: {cmd_arr[0]}: {err.strerror}')
 
@@ -117,7 +116,8 @@ class Batch:
                 prog = os.path.basename(cmd_arr[0])
                 raise lib.ExecError(f'{prog} exited with return code {proc.returncode}')
 
-    def check_access(self, filename: str) -> None:
+    @staticmethod
+    def check_access(filename: str) -> None:
         '''check access to file or directory
         May raise OSError
         '''
@@ -270,11 +270,7 @@ class Batch:
             debug(f'getsize({filename}): {err.strerror}')
 
         # is this file on a DMF filesystem?
-        if not dmf_capable(filename):
-            # can not use dmget here
-            return False
-
-        return True
+        return dmf_capable(filename)
 
     def _do_dmget(self) -> None:
         '''dmget a batch of files
@@ -303,8 +299,7 @@ class Batch:
             debug('running ' + ' '.join(cmd_pipe_dmget))
             sys.stdout.flush()
             try:
-                proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
-                                        stdin=subprocess.PIPE)
+                proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False, stdin=subprocess.PIPE)         # pylint: disable=consider-using-with
             except OSError as err:
                 raise lib.ExecError(f'failed to run {cmd_pipe_dmget[0]}: {err.strerror}')
 

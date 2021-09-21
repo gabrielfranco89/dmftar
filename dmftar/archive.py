@@ -886,7 +886,8 @@ class Archive:
         if output:
             stdout(output)
 
-    def cleanup_environment(self) -> None:
+    @staticmethod
+    def cleanup_environment() -> None:
         '''unset TAR_xxx environment variables'''
 
         for var in ('TAR_SUBCOMMAND', 'TAR_ARCHIVE', 'TAR_VOLUME', 'TAR_FD'):
@@ -950,8 +951,7 @@ class Archive:
         while idx <= self.num_volumes:
             vol = self.volume_bynumber(idx)
             size = vol.getsize()
-            if (batch_size > 0 and
-                    batch_size + size > self.config.volbatch_size):
+            if batch_size > 0 and batch_size + size > self.config.volbatch_size:
                 break
 
             batch_size += size
@@ -1017,14 +1017,13 @@ class Archive:
         debug('running ' + ' '.join(cmd_pipe_dmget))
         sys.stdout.flush()
         try:
-            proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
-                                    stdin=subprocess.PIPE)
+            with subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False, stdin=subprocess.PIPE) as proc:
+                # any output from dmget will appear on stdout/stderr
+                # because we didn't redirect those
+                proc.communicate(input_str.encode())
+                proc.wait()
+
         except OSError as err:
             raise lib.ExecError(f'failed to run {cmd_pipe_dmget[0]}: {err.strerror}')
-
-        # any output from dmget will appear on stdout/stderr
-        # because we didn't redirect those
-        proc.communicate(input_str.encode())
-        proc.wait()
 
 # EOB

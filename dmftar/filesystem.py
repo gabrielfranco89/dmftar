@@ -35,7 +35,7 @@ def _init() -> None:
     DMF_CAPABLE = set([])
 
     try:
-        f = open('/etc/mtab')
+        f = open('/etc/mtab', encoding='utf-8')
     except OSError as err:
         # some OS (e.g. macOS) do not have mtab
         # since these systems are typically not dmf-capable,
@@ -96,16 +96,15 @@ def dmf_capable(path: str) -> bool:
         statbuf = os.stat(path)
     except OSError as err:
         debug(f'stat({path}): {err.strerror}')
-#        debug(f'{path}: False')
+        #debug(f'{path}: False')
         return False
 
     if statbuf.st_dev in DMF_CAPABLE:
-#        debug(f'{path}: True')
+        #debug(f'{path}: True')
         return True
 
-#    debug(f'{path}: False')
+    #debug(f'{path}: False')
     return False
-
 
 
 # unit test
