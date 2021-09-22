@@ -67,8 +67,7 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
         index_filename = f'{vol}.idx'
         debug('index_filename == ' + index_filename)
         try:
-            f = open(index_filename)
-            with f:
+            with open(index_filename, encoding='utf-8') as f:
                 lineno = 0
                 for line in f:
                     lineno += 1
@@ -99,8 +98,8 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
 
                         continue
 
-                    if (not first_volume and lineno == 1 and
-                            entry.isfile() and is_gnu_fileparts(entry.path)):
+                    if (not first_volume and lineno == 1
+                            and entry.isfile() and is_gnu_fileparts(entry.path)):
                         # continued multi-volume (new style GNU tar header)
                         # may have a continued file with a "virtual" subdir
                         # named 'GNUFileParts.<pid>'
@@ -198,6 +197,8 @@ def compare_entry(entry: IndexEntry) -> bool:
     Returns True if OK (but mind that it may report a warning)
     '''
 
+    # pylint: disable=too-many-return-statements
+
     try:
         statbuf = os.lstat(entry.path)
     except OSError as err:
@@ -217,8 +218,8 @@ def compare_entry(entry: IndexEntry) -> bool:
         # check size, but do not check for links because
         # GNU tar index will always report size == 0 for symlinks
         # and hard links
-        if (entry.size != statbuf.st_size and
-                not stat.S_ISLNK(entry.ifmt) and not entry.ishardlink()):
+        if (entry.size != statbuf.st_size
+                and not stat.S_ISLNK(entry.ifmt) and not entry.ishardlink()):
             if statbuf.st_size > entry.size:
                 error(f'{entry.path}: size mismatch: file is larger')
             else:
