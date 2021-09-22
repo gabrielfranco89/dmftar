@@ -373,13 +373,13 @@ def require_gnu_tar(tar_program: str) -> None:
     debug(f'running {tar_program} --version')
     sys.stdout.flush()
     try:
-        with subprocess.Popen([tar_program, '--version'], bufsize=-1, shell=False,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              universal_newlines=True) as proc:
-            output, _ = proc.communicate()
-            for line in output.split('\n'):
-                if 'GNU ' in line:
-                    return
+        result = subprocess.run([tar_program, '--version'], shell=False,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                universal_newlines=True, check=False)
+        output = result.stdout
+        for line in output.split('\n'):
+            if 'GNU ' in line:
+                return
 
     except OSError as err:
         raise ExecError(f'failed to run {tar_program}: {err.strerror}') from err
