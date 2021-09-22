@@ -43,6 +43,7 @@ disable=too-many-lines,global-statement,line-too-long,blacklisted-name,invalid-n
     duplicate-string-formatting-argument,
 #   no-self-use
     fixme,
+#   consider-using-f-string
 #   consider-using-dict-items
 #   too-many-instance-attributes
     import-error,

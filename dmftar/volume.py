@@ -274,7 +274,7 @@ class Volume:
             else:
                 error(str(err))
 
-            warning('unable to verify checksum: %s' % self)
+            warning(f'unable to verify checksum: {self}')
             # ignore error; return here
             return
 

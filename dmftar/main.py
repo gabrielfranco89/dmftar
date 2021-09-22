@@ -328,11 +328,13 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
                 sys.exit(1)
 
             self.patterns = args
-            debug('args.patterns = {}'.format(' '.join(self.patterns)))
+            s_patterns = ' '.join(self.patterns)
+            debug(f'args.patterns = {s_patterns}')
 
         elif self.tar_subcommand == '-x':
             self.patterns = args
-            debug('args.patterns = {}'.format(' '.join(self.patterns)))
+            s_patterns = ' '.join(self.patterns)
+            debug(f'args.patterns = {s_patterns}')
 
         # check given patterns
         for pattern in self.patterns:

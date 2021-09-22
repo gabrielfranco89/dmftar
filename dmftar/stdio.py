@@ -79,9 +79,9 @@ def debug(msg: str) -> None:
             output.append('\x1b[32m')
 
         if classname:
-            output.append('% {} {}.{}(): '.format(PROG, classname, frame_info.function))
+            output.append(f'% {PROG} {classname}.{frame_info.function}(): ')
         else:
-            output.append('% {} {}(): '.format(PROG, frame_info.function))
+            output.append(f'% {PROG} {frame_info.function}(): ')
 
         if DEBUG_COLORS:
             output.append('\x1b[0m')
