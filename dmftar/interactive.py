@@ -1563,7 +1563,7 @@ def do_pipe(pipe_cmd: str) -> None:
 
     try:
         input_str = '\n'.join(OUTPUT) + '\n'
-        subprocess.run(pipe_cmd, shell=False, input=input_str, universal_newlines=True, check=True)
+        subprocess.run(pipe_cmd, shell=False, input=input_str, universal_newlines=True, check=False)
 
     except FileNotFoundError as err:
         raise ExecError(f'failed to run {pipe_cmd}: {err.strerror}') from err
