@@ -21,6 +21,8 @@ import os
 import sys
 import inspect
 
+from typing import List
+
 # set program name
 PROG = os.path.splitext(os.path.basename(sys.argv[0]))[0]
 
@@ -58,31 +60,34 @@ def error(msg: str) -> None:
 
 
 def debug(msg: str) -> None:
-    '''print debug message'''
+    '''print debug message (if in debug mode)'''
 
-    if DEBUG:
-        frames = inspect.stack()
-#        context = frames[1][0]
-        try:
-            if DEBUG_COLORS:
-                sys.stdout.write('\x1b[32m')
-            sys.stdout.write(f'% {PROG} {frames[1][3]}(): ')
-            if DEBUG_COLORS:
-                sys.stdout.write('\x1b[0m')
-            print(msg)
+    if not DEBUG:
+        return
 
-            # dump local vars
-#            for local_var in context.f_locals:
-#                if DEBUG_COLORS:
-#                    sys.stdout.write('\x1b[32m')
-#                print(f'% {local_var:16} = ', end='')
-#                if DEBUG_COLORS:
-#                    sys.stdout.write('\x1b[0m')
-#                print(context.f_locals[local_var])
-        finally:
-            # break reference cycles in Python interpreter
-#            del context
-            del frames
+    stack = inspect.stack()
+    frame_info = stack[1]
+    try:
+        classname = frame_info.frame.f_locals['self'].__class__.__name__
+    except KeyError:
+        # no 'self' defined
+        classname = ''
+
+    for line in msg.splitlines(keepends=False):
+        output = []                     # type: List[str]
+        if DEBUG_COLORS:
+            output.append('\x1b[32m')
+
+        if classname:
+            output.append('% {} {}.{}(): '.format(PROG, classname, frame_info.function))
+        else:
+            output.append('% {} {}(): '.format(PROG, frame_info.function))
+
+        if DEBUG_COLORS:
+            output.append('\x1b[0m')
+
+        output.append(line)
+        print(''.join(output))
 
 
 # EOB
