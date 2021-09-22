@@ -1,7 +1,5 @@
 #! /bin/bash
 
-set -e
-
 if [ ! -f dmftar_main.py ]
 then
 	echo "error: please chdir to the dmftar/ toplevel source directory"
