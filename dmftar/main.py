@@ -447,17 +447,21 @@ def run() -> None:
     except (RuntimeError, ValueError, ChecksumError, remote.RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
+
     except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
             error(f'{_err.filename}: {_err.strerror}')
         else:
             error(_err.strerror)
         sys.exit(-1)
+
     except OptionError as _err:
         error(str(_err))
         sys.exit(1)
+
     except SilentError:
         sys.exit(-1)
+
     except KeyboardInterrupt:   # user hit Ctrl-C
         print()
         sys.exit(127)

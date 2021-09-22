@@ -223,7 +223,7 @@ class Batch:
         May raise ExecError, OSError
         '''
 
-#        debug(f'dmgetting batch #{volnum}')
+        #debug(f'dmgetting batch #{volnum}')
         self.volnum = volnum
 
         if self._prepare_dmget():
