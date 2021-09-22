@@ -115,8 +115,7 @@ class Checksum:
         self.sum = None
 
         # open file
-        f = open(self.filename, 'rb')
-        with f:
+        with open(self.filename, 'rb') as f:
             # read file data
             while True:
                 data = f.read(Checksum.IOSIZE)
