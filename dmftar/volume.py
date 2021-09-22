@@ -547,12 +547,16 @@ class RemoteVolume(Volume):
 
         # calc number of volumes to stage
         try:
-            num = (self.archive.config.volbatch_size /
-                   self.archive.config.volume_size)
+            # integer divide with rounding up
+            # usually volbatch_size: 1 TB // volume_size: 10 GB
+            # which gives: num == 100
+            num = (self.archive.config.volbatch_size + (self.archive.config.volume_size - 1)) // self.archive.config.volume_size
+
+            # num should not be less than 1
+            num = max(1, num)
         except ZeroDivisionError:
+            # just do something; try stage next 10 volumes
             num = 10
-        if num < 1:
-            num = 1
 
         if self.number > 1 and self.number % num != 0:
             # only issue in multiples of 'num'
