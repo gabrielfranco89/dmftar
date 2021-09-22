@@ -273,54 +273,36 @@ class Batch:
 
     def _do_dmget(self) -> None:
         '''dmget a batch of files
-        May raise ExecError, OSError
+        May raise OSError
         '''
 
         stdout(f'dmgetting batch #{self.volnum}')
-
-        filename = str(self)
-        # open the batch data file
         try:
-            f = open(filename, 'rb')
-        except OSError as err:
-            raise OSError(err.errno, f'read failed: {err.strerror}', filename) from err
+            cmdname = 'dmget'
+            batch_filename = str(self)
+            with open(batch_filename, 'rb') as f:
+                # go run pipe dmget -0
+                # the input to dmget are nul-terminated strings from the batch data file
 
-        with f:
-            # go run pipe dmget -0
-            # the input to dmget are nul-terminated strings from
-            # the batch data file
+                # this was already checked in _prepare_dmget()
+                # this helps mypy
+                assert self.config.pipe_cmd_dmget_batch is not None
 
-            # this was already checked in _prepare_dmget()
-            # this helps mypy
-            assert self.config.pipe_cmd_dmget_batch is not None
+                cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
+                cmdname = cmd_pipe_dmget[0]
+                debug('running ' + ' '.join(cmd_pipe_dmget))
+                sys.stdout.flush()
 
-            cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
-            debug('running ' + ' '.join(cmd_pipe_dmget))
-            sys.stdout.flush()
-            try:
-                proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False, stdin=subprocess.PIPE)         # pylint: disable=consider-using-with
-            except OSError as err:
-                raise lib.ExecError(f'failed to run {cmd_pipe_dmget[0]}: {err.strerror}')
-
-            assert proc.stdin is not None           # this helps mypy
-
-            while True:
-                # copy data from batch file to xargs -0
-                # note that self.filelist is never used
                 try:
-                    data = f.read(4096)
-                except OSError as err:
-                    raise OSError(err.errno, f'read failed: {err.strerror}', filename) from err
+                    subprocess.run(cmd_pipe_dmget, shell=False, stdin=f, check=True)
 
-                if not data:
-                    break
+                except subprocess.CalledProcessError:
+                    # ignore the returncode of dmget
+                    # dmget does not have a well-documented return value
+                    pass
 
-                proc.stdin.write(data)
-
-            proc.stdin.close()
-            proc.wait()
-            # Note: returncode of dmget is ignored
-            # Also, dmget does not have a well-documented return code
+        except OSError as err:
+            raise OSError(err.errno, f'{cmdname} {batch_filename} failed: {err.strerror}') from err
 
     def cleanup(self) -> None:
         '''delete batch file'''
