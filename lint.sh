@@ -26,7 +26,8 @@ if [ -z "$GITLAB_CI" ]
 then
 	set -x
 else
-	set -x -e
+	###set -x -e
+	set -x
 fi
 
 for f in dmftar/*.py
