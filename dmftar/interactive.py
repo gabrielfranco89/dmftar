@@ -154,7 +154,6 @@ class Completer:
         '''initialize instance'''
 
         self.archive = archive
-        self.filelist = []                  # type: List[str]
         self.matches = []                   # type: List[str]
 
     def complete(self, text: str, state: int) -> Optional[str]:
@@ -182,10 +181,8 @@ class Completer:
                 error(f'{err.filename}: {err.strerror}')
                 return None
 
-            dirlist = listdir_archive(self.archive, d)
-            self.filelist = [x.name for x in dirlist]
-
             self.matches = []
+            dirlist = listdir_archive(self.archive, d)
             for entry in dirlist:
                 if entry.name == '.' or entry.name == '..':
                     continue
