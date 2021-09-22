@@ -94,8 +94,8 @@ class Volume:
         '''
 
         self.make_readonly()
-        self.create_index()
-        self.create_chksum()
+        self._create_index()
+        self._create_chksum()
         self.dmput()
 
     def dmget(self) -> None:
@@ -203,7 +203,7 @@ class Volume:
         # this is a no-op for local volumes
         #pass
 
-    def create_index(self) -> None:
+    def _create_index(self) -> None:
         '''create an index file for volume
         May raise OSError, ValueError, ExecError
         '''
@@ -212,39 +212,34 @@ class Volume:
         index_filename = volume_filename + '.idx'
         debug(f'create index: {index_filename}')
         try:
-            f = open(index_filename, 'w+b')
-            with f:
+            with open(index_filename, 'w+b') as f:
                 stdout(f'indexing volume #{self.number}')
 
-                f_devnull = open(os.devnull, 'w')
-                with f_devnull:
-                    cmd_arr = [self.archive.config.tar_binary, '-t', '-v', '-f', volume_filename]
-
-                    if self.archive.config.force_local:
-                        cmd_arr.append('--force-local')
-
-                    debug('running ' + ' '.join(cmd_arr))
-                    sys.stdout.flush()
-                    try:
-                        # redirect output of tar tvf into the index file
-                        # redirect stderr to /dev/null; we ignore errors
-                        # because tar always prints errors for multi-volumes
-                        subprocess.call(cmd_arr, shell=False, stdout=f, stderr=f_devnull)
-                    except OSError as err:
-                        raise ExecError(f'failed to run {cmd_arr[0]} tvf: {err.strerror}') from err
+                cmd_arr = [self.archive.config.tar_binary, '-t', '-v', '-f', volume_filename]
+                if self.archive.config.force_local:
+                    cmd_arr.append('--force-local')
+                debug('running ' + ' '.join(cmd_arr))
+                sys.stdout.flush()
+                try:
+                    # redirect output of tar tvf into the index file
+                    # redirect stderr to /dev/null; we ignore errors
+                    # because tar always prints errors for multi-volumes
+                    subprocess.call(cmd_arr, shell=False, stdout=f, stderr=subprocess.DEVNULL)
+                except OSError as err:
+                    raise ExecError(f'failed to run {cmd_arr[0]} tvf: {err.strerror}') from err
 
         except OSError as err:
             raise OSError(err.errno, f'write error: {err.strerror}', index_filename) from err
 
-        self.make_index_readonly()
+        self._make_index_readonly()
 
-    def create_chksum(self) -> None:
+    def _create_chksum(self) -> None:
         '''create a checksum file for volume
         May raise OSError, ValueError
         '''
 
-        if (not self.archive.config.checksumming and
-                not self.archive.config.regen_checksum):
+        if (not self.archive.config.checksumming
+                and not self.archive.config.regen_checksum):
             # skip checksumming because cmd-line option --no-chksum
             return
 
@@ -253,7 +248,7 @@ class Volume:
         chksum = Checksum(str(self), self.archive.config.algorithm)
         chksum.calc()
         chksum.save()
-        self.make_checksum_readonly()
+        self._make_checksum_readonly()
 
     def verify_chksum(self, missing_is_error: bool = False) -> None:
         '''verify volume data against .chksum file
@@ -302,7 +297,7 @@ class Volume:
         except OSError as err:
             warning(f'failed to make volume #{self.number} read-only: {err.strerror}')
 
-    def make_index_readonly(self) -> None:
+    def _make_index_readonly(self) -> None:
         '''remove write access bit from index file'''
 
         filename = f'{self}.idx'
@@ -316,7 +311,7 @@ class Volume:
         except OSError as err:
             warning(f'failed to make volume index #{self.number} read-only: {err.strerror}')
 
-    def make_checksum_readonly(self) -> None:
+    def _make_checksum_readonly(self) -> None:
         '''remove write access bit from checksum file'''
 
         filename = f'{self}.chksum'
@@ -333,10 +328,10 @@ class Volume:
     def recreate_index(self) -> None:
         '''re-create the volume index file'''
 
-        self.make_index_writeable()
-        self.create_index()
+        self._make_index_writeable()
+        self._create_index()
 
-    def make_index_writeable(self) -> None:
+    def _make_index_writeable(self) -> None:
         '''set write access bit on index file
         (so that it can be rewritten, regenerated)
         '''
@@ -356,10 +351,10 @@ class Volume:
     def recreate_chksum(self) -> None:
         '''re-create the volume checksum file'''
 
-        self.make_checksum_writeable()
-        self.create_chksum()
+        self._make_checksum_writeable()
+        self._create_chksum()
 
-    def make_checksum_writeable(self) -> None:
+    def _make_checksum_writeable(self) -> None:
         '''set write access bit on checksum file
         (so that it can be rewritten, regenerated)
         '''
@@ -508,8 +503,8 @@ class RemoteVolume(Volume):
         '''
 
         self.make_readonly()
-        self.create_index()
-        self.create_chksum()
+        self._create_index()
+        self._create_chksum()
         # copy files to server
         self.remote_copy_store()
         # issue remote dmput
