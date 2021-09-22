@@ -82,6 +82,8 @@ class DirEntryError(Exception):
 class DirEntry(IndexEntry):
     '''represents a single entry in a dmftar index'''
 
+    # pylint: disable=attribute-defined-outside-init
+
     def __init__(self, index_number: int, offset: int) -> None:
         '''initialize'''
 
@@ -152,8 +154,8 @@ class Completer:
         '''initialize instance'''
 
         self.archive = archive
-        self.filelist = []  # type: List[str]
-        self.matches = []   # type: List[str]
+        self.filelist = []                  # type: List[str]
+        self.matches = []                   # type: List[str]
 
     def complete(self, text: str, state: int) -> Optional[str]:
         '''complete given text'''
@@ -271,8 +273,7 @@ def open_archive(archive: dmftar.archive.Archive) -> None:
     debug('index_filename == ' + index_filename)
     offset = 0
     try:
-        f = open(index_filename)
-        with f:
+        with open(index_filename, encoding='utf-8') as f:
             # root dir is the first entry, really
             line = f.readline()
             offset = f.tell()
@@ -402,8 +403,7 @@ def listdir_archive(archive: dmftar.archive.Archive, entry: DirEntry) -> List[Di
         index_filename = f'{vol}.idx'
         debug(f'index_filename == {index_filename}')
         try:
-            f = open(index_filename)
-            with f:
+            with open(index_filename, encoding='utf-8') as f:
                 if offset:
                     # only for first volume encountered
                     f.seek(offset, os.SEEK_SET)
@@ -531,8 +531,7 @@ def find_dentry(archive: dmftar.archive.Archive, parent: DirEntry, name: str) ->
         index_filename = f'{vol}.idx'
         debug(f'index_filename == {index_filename}')
         try:
-            f = open(index_filename)
-            with f:
+            with open(index_filename, encoding='utf-8') as f:
                 if offset:
                     # only for first volume encountered
                     f.seek(offset, os.SEEK_SET)
@@ -926,8 +925,7 @@ def listdir_files_long(files: List[DirEntry], _options: int) -> None:
 
     # max width of size
     w_size = max([len(f'{x.size}') for x in files]) + 2
-    if w_size < 7:
-        w_size = 7
+    w_size = max(7, w_size)
 
     for entry in files:
         name = display_name(entry)
@@ -1106,13 +1104,13 @@ def cmd_add(archive: dmftar.archive.Archive, argv: List[str]) -> None:
         # extraction list is a dict by directory (path)
         # each dict member is a list of dir entries (only names)
         try:
-            arr = EXTRACT[path]
+            dir_contents = EXTRACT[path]
         except KeyError:
-            arr = []
-            EXTRACT[path] = arr
+            dir_contents = []
+            EXTRACT[path] = dir_contents
 
-        if entry.name not in arr:
-            arr.append(entry.name)
+        if entry.name not in dir_contents:
+            dir_contents.append(entry.name)
 
 
 def usage_remove() -> None:
@@ -1277,10 +1275,9 @@ def cmd_extract(arch: dmftar.archive.Archive, argv: List[str]) -> None:
 
     # write filenames to extract to a tempfile
     # the filenames end with a null byte
-    f = tempfile.NamedTemporaryFile(prefix='dmftar_', suffix='.tmp')
-    with f:
-        for dirname in EXTRACT:
-            for name in EXTRACT[dirname]:
+    with tempfile.NamedTemporaryFile(prefix='dmftar_', suffix='.tmp') as f:
+        for dirname, dir_contents in EXTRACT.items():
+            for name in dir_contents:
                 fullpath = os.path.join(dirname, name)
                 if fullpath[0] == '/':
                     # strip leading slash
@@ -1568,21 +1565,22 @@ def do_pipe(pipe_cmd: str) -> None:
     global OUTPUT
 
     try:
-        proc = subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE)
+        with subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE) as proc:
+            try:
+                input_str = '\n'.join(OUTPUT) + '\n'
+                proc.communicate(input=input_str.encode())
+                proc.wait()
+
+            except OSError as err:
+                if err.errno == errno.EPIPE:
+                    # Broken pipe
+                    # this is not an interesting error; ignore
+                    pass
+                else:
+                    error(f'dmftar pipe error: {err.strerror}')
+
     except OSError as err:
         raise ExecError(f'failed to run {pipe_cmd}: {err.strerror}') from err
-
-    try:
-        input_str = '\n'.join(OUTPUT) + '\n'
-        proc.communicate(input=input_str.encode())
-        proc.wait()
-    except OSError as err:
-        if err.errno == errno.EPIPE:
-            # Broken pipe
-            # this is not an interesting error; ignore
-            pass
-        else:
-            error(f'dmftar pipe error: {err.strerror}')
 
     OUTPUT = []
 
