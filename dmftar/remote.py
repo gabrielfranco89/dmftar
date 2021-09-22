@@ -88,7 +88,8 @@ def command(remote_addr: Optional[str], cmd: str) -> str:
     sys.stdout.flush()
     try:
         debug('URI encoded remote cmd = ' + input_str)
-        proc = subprocess.run(cmd_arr, shell=False, input=input_str, stdout=subprocess.PIPE, universal_newlines=True, check=True)
+        proc = subprocess.run(cmd_arr, shell=False, input=input_str, stdout=subprocess.PIPE,
+                              universal_newlines=True, check=True)
         output = proc.stdout
         if not output:
             raise RemoteError('no response from server')
