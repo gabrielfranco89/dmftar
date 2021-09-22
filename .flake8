@@ -1,4 +1,4 @@
 [flake8]
-ignore = E303, E265
+ignore = E303, E265, W503
 max-line-length = 160
 
