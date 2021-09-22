@@ -243,12 +243,12 @@ def compare_entry(entry: IndexEntry) -> bool:
 
     owner = owner_for_uid(statbuf.st_uid)
     num_owner = f'{statbuf.st_uid}'
-    if entry.owner != owner and entry.owner != num_owner:
+    if entry.owner not in (owner, num_owner):
         warning(f'{entry.path}: owner has changed from {entry.owner} to {owner}')
 
     group = group_for_gid(statbuf.st_gid)
     num_group = f'{statbuf.st_gid}'
-    if entry.group != group and entry.group != num_group:
+    if entry.group not in (group, num_group):
         warning(f'{entry.path}: group has changed from {entry.group} to {group}')
 
     # compare linkdest if symlink
@@ -261,7 +261,7 @@ def compare_entry(entry: IndexEntry) -> bool:
 
         # be lenient about any trailing slashes
         linkdest_slash = linkdest + '/'
-        if linkdest != entry.linkdest and linkdest_slash != entry.linkdest:
+        if entry.linkdest not in (linkdest, linkdest_slash):
             error(f'{entry.path}: symbolic link destination has changed from {entry.linkdest} to {linkdest}')
             return False
 
