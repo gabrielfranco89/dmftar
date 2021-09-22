@@ -57,54 +57,44 @@ class Batch:
         return os.path.join(self.path, 'tmp', f'{self.volnum // 1000:04}',
                             f'batch-{self.volnum}.tmp')
 
-    def make(self, patterns: List[str]) -> None:
+    def make(self, pattern: str) -> None:
         '''make set of 'batch' files
-        These are file lists, needed for dmget to get to work
+        Pattern is a directory or file globbing pattern
+        Batch files contain file lists, needed for dmget to get to work
         May raise ExecError, OSError
         '''
 
-        stdout('analyzing fileset')
+        # exec find -print0
+        cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch, {'$SRCDIR': pattern})
+        debug('running ' + ' '.join(cmd_arr))
+        sys.stdout.flush()
 
-        for pattern in patterns:
-            # exec find -print0
-            cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch,
-                                       {'$SRCDIR': pattern})
-            debug('running ' + ' '.join(cmd_arr))
-            sys.stdout.flush()
-            try:
-                proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False, stdout=subprocess.PIPE)           # pylint: disable=consider-using-with
-            except OSError as err:
-                raise lib.ExecError(f'failed to run command: {cmd_arr[0]}: {err.strerror}')
-
-            num_errors = 0
-
-            # type of f is really 'file'
-            # but type of proc.stdout is Optional[IO[Any]]
-            # so we have a bunch of type:ignore annotations here
+        num_errors = 0
+        with subprocess.Popen(cmd_arr, bufsize=-1, shell=False, stdout=subprocess.PIPE) as proc:
             f = proc.stdout
             assert f is not None                    # this helps mypy
-            with f:
-                # read nul-terminated filenames
-                # add them to this batch
-                # sync the batch to disk (temp file)
 
-                for filename in lib.read_nul_strings(f):
-                    if not filename:
-                        continue
+            # read nul-terminated filenames
+            # add them to this batch
 
-                    try:
-                        self.check_access(filename)
-                    except OSError as err:
-                        # print error message and continue for now
-                        if hasattr(err, 'filename') and err.filename is not None:
-                            error(f'{err.filename}: {err.strerror}')
-                        else:
-                            error(err.strerror)
-                        num_errors += 1
+            for filename in lib.read_nul_strings(f):
+                if not filename:
+                    continue
 
-                    self.add(filename)
+                try:
+                    self.check_access(filename)
+                except OSError as err:
+                    # print error message and continue for now
+                    if hasattr(err, 'filename') and err.filename is not None:
+                        error(f'{err.filename}: {err.strerror}')
+                    else:
+                        error(err.strerror)
+                    num_errors += 1
 
-                self.sync()
+                self.add(filename)
+
+            # sync the batch to disk (write to temp file)
+            self.sync()
 
             proc.wait()
 
@@ -278,7 +268,7 @@ class Batch:
 
         stdout(f'dmgetting batch #{self.volnum}')
         try:
-            cmdname = 'dmget'
+            prog = 'dmget'
             batch_filename = str(self)
             with open(batch_filename, 'rb') as f:
                 # go run pipe dmget -0
@@ -289,7 +279,7 @@ class Batch:
                 assert self.config.pipe_cmd_dmget_batch is not None
 
                 cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
-                cmdname = cmd_pipe_dmget[0]
+                prog = os.path.basename(cmd_pipe_dmget[0])
                 debug('running ' + ' '.join(cmd_pipe_dmget))
                 sys.stdout.flush()
 
@@ -302,7 +292,7 @@ class Batch:
                     pass
 
         except OSError as err:
-            raise OSError(err.errno, f'{cmdname} {batch_filename} failed: {err.strerror}') from err
+            raise OSError(err.errno, f'{prog} {batch_filename} failed: {err.strerror}') from err
 
     def cleanup(self) -> None:
         '''delete batch file'''

@@ -394,7 +394,9 @@ class Archive:
         # make a batch of files and dmget them
         batch = Batch(archive_dir, self.config)
         try:
-            batch.make(patterns)
+            stdout('analyzing fileset')
+            for pattern in patterns:
+                batch.make(pattern)
         except (ExecError, OSError) as err:
             _cleanup_broken_archive(archive_dir)
             raise err
