@@ -375,14 +375,17 @@ def require_gnu_tar(tar_program: str) -> None:
     try:
         result = subprocess.run([tar_program, '--version'], shell=False,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                universal_newlines=True, check=False)
+                                universal_newlines=True, check=True)
         output = result.stdout
         for line in output.split('\n'):
             if 'GNU ' in line:
                 return
 
     except OSError as err:
-        raise ExecError(f'failed to run {tar_program}: {err.strerror}') from err
+        raise ExecError(f'{tar_program}: {err.strerror}') from err
+
+    except subprocess.CalledProcessError as err:
+        debug(f'{tar_program} exited with returncode {err.returncode}')
 
     raise RuntimeError(f'{stdio.PROG} requires GNU tar')
 
