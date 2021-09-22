@@ -184,7 +184,7 @@ class Completer:
             self.matches = []
             dirlist = listdir_archive(self.archive, d)
             for entry in dirlist:
-                if entry.name == '.' or entry.name == '..':
+                if entry.name in ('.',  '..'):
                     continue
 
                 match = None
