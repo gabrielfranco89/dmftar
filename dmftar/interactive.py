@@ -61,7 +61,7 @@ TERM_WIDTH = 80
 
 # output buffer
 # particularly used for piping output through an external command
-OUTPUT = []     # type: List[str]
+OUTPUT = []                                 # type: List[str]
 REDIRECTED = False
 
 # dict {path:[filenames, ..],} of files to extract
@@ -1562,22 +1562,19 @@ def do_pipe(pipe_cmd: str) -> None:
     global OUTPUT
 
     try:
-        with subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE, universal_newlines=True) as proc:
-            try:
-                input_str = '\n'.join(OUTPUT) + '\n'
-                proc.communicate(input=input_str)
-                proc.wait()
+        input_str = '\n'.join(OUTPUT) + '\n'
+        subprocess.run(pipe_cmd, shell=False, input=input_str, universal_newlines=True, check=True)
 
-            except OSError as err:
-                if err.errno == errno.EPIPE:
-                    # Broken pipe
-                    # this is not an interesting error; ignore
-                    pass
-                else:
-                    error(f'dmftar pipe error: {err.strerror}')
+    except FileNotFoundError as err:
+        raise ExecError(f'failed to run {pipe_cmd}: {err.strerror}') from err
 
     except OSError as err:
-        raise ExecError(f'failed to run {pipe_cmd}: {err.strerror}') from err
+        if err.errno == errno.EPIPE:
+            # Broken pipe
+            # this is not an interesting error; ignore
+            pass
+        else:
+            error(f'dmftar pipe error: {err.strerror}')
 
     OUTPUT = []
 
