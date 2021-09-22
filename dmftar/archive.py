@@ -1017,10 +1017,11 @@ class Archive:
         debug('running ' + ' '.join(cmd_pipe_dmget))
         sys.stdout.flush()
         try:
-            with subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False, stdin=subprocess.PIPE) as proc:
+            with subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False, stdin=subprocess.PIPE,
+                                  universal_newlines=True) as proc:
                 # any output from dmget will appear on stdout/stderr
                 # because we didn't redirect those
-                proc.communicate(input_str.encode())
+                proc.communicate(input_str)
                 proc.wait()
 
         except OSError as err:

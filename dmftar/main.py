@@ -372,9 +372,9 @@ def require_gnu_tar(tar_program: str) -> None:
     sys.stdout.flush()
     try:
         with subprocess.Popen([tar_program, '--version'], bufsize=-1, shell=False,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
-            output_data, _ = proc.communicate()
-            output = output_data.decode()
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              universal_newlines=True) as proc:
+            output, _ = proc.communicate()
             for line in output.split('\n'):
                 if 'GNU ' in line:
                     return

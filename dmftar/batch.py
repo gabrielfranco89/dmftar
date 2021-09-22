@@ -201,8 +201,7 @@ class Batch:
 
         # write the file
         try:
-            f = open(filename, 'w+b')
-            with f:
+            with open(filename, 'w+b') as f:
                 for line in self.filelist:
                     if not dmf_capable(line):
                         # no need to run dmget for this file

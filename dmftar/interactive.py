@@ -1562,10 +1562,10 @@ def do_pipe(pipe_cmd: str) -> None:
     global OUTPUT
 
     try:
-        with subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE) as proc:
+        with subprocess.Popen(pipe_cmd, bufsize=-1, shell=True, stdin=subprocess.PIPE, universal_newlines=True) as proc:
             try:
                 input_str = '\n'.join(OUTPUT) + '\n'
-                proc.communicate(input=input_str.encode())
+                proc.communicate(input=input_str)
                 proc.wait()
 
             except OSError as err:
