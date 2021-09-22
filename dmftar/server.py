@@ -249,7 +249,7 @@ def do_command(cmd: str, arg: str) -> bool:
     return True
 
 
-### command functions
+# command functions
 
 def cmd_help(_arg: str) -> None:
     '''display all commands'''

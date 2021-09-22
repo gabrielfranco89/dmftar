@@ -68,6 +68,13 @@ def command(remote_addr: Optional[str], cmd: str) -> str:
     '''
 
     debug('issue remote cmd: ' + cmd)
+    # URI encode the command argument (if any)
+    arr = cmd.split(' ', 1)
+    if len(arr) > 1:
+        input_str = arr[0] + ' ' + urllib.parse.quote(arr[1])
+    else:
+        input_str = arr[0]
+
     if remote_addr is None:
         raise ValueError('remote_addr is None')
     assert remote_addr is not None  # this helps mypy
@@ -83,45 +90,40 @@ def command(remote_addr: Optional[str], cmd: str) -> str:
     debug('running ' + ' '.join(cmd_arr))
     sys.stdout.flush()
     try:
-        proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
-                                stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE)
+        with subprocess.Popen(cmd_arr, bufsize=-1, shell=False, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              universal_newlines=True) as proc:
+            debug('URI encoded remote cmd = ' + input_str)
+            output, _ = proc.communicate(input_str)
+
+            if not output:
+                raise RemoteError('no response from server')
+
+            # server greeted us with a line; strip it
+            arr = output.split('\n')
+
+            #if stdio.DEBUG:
+            #    # filter out debug messages from server
+            #    arr = [x for x in arr if x[:2] != '% ']
+
+            greeting = arr[0]
+            if len(arr) == 1:
+                output = ''
+            else:
+                output = '\n'.join(arr[1:])
+
+            # greeting must be "dmftar-server <version>"
+            arr = greeting.split(' ', 1)
+            if arr[0] != SERVER_IDENT:
+                debug('server responded: ' + greeting)
+                raise RemoteError('invalid server response')
+
+            if proc.returncode != 0:
+                # error message will have been printed
+                prog = os.path.basename(cmd_arr[0])
+                raise RemoteError(f'{prog} exited with return code {proc.returncode}')
+
     except OSError as err:
         raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
-
-    # URI encode the command argument (if any)
-    arr = cmd.split(' ', 1)
-    if len(arr) > 1:
-        input_str = arr[0] + ' ' + urllib.parse.quote(arr[1])
-    else:
-        input_str = arr[0]
-
-    debug('URI encoded remote cmd = ' + input_str)
-    output_data, _ = proc.communicate(input_str.encode())
-    output = output_data.decode()
-    # server greeted us with a line; strip it
-    arr = output.split('\n')
-
-#    if stdio.DEBUG:
-#        # filter out debug messages from server
-#        arr = [x for x in arr if x[:2] != '% ']
-
-    greeting = arr[0]
-    if len(arr) == 1:
-        output = ''
-    else:
-        output = '\n'.join(arr[1:])
-
-    # greeting must be "dmftar-server <version>"
-    arr = greeting.split(' ', 1)
-    if arr[0] != SERVER_IDENT:
-        debug('server responded: ' + greeting)
-        raise RemoteError('invalid server response')
-
-    if proc.returncode != 0:
-        # error message will have been printed
-        prog = os.path.basename(cmd_arr[0])
-        raise RemoteError(f'{prog} exited with return code {proc.returncode}')
 
     return output
 
@@ -142,27 +144,20 @@ def test_rsh(remote_addr: str) -> None:
     cmd_arr = cmd.split()
     sys.stdout.flush()
     try:
-        proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
-                                stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE)
+        with subprocess.Popen(cmd_arr, bufsize=-1, shell=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              universal_newlines=True) as proc:
+            output, errput = proc.communicate()
+            output = output.rstrip()
+            errput = errput.rstrip()
+            debug('test_rsh output: ' + output)
+            debug('test_rsh errput: ' + errput)
+            proc.wait()
+            if proc.returncode != 0:
+                prog = os.path.basename(cmd_arr[0])
+                raise RemoteError(f'{prog} exited with return code {proc.returncode}')
+
     except OSError as err:
         raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
-
-    output_data, errput_data = proc.communicate()
-    output = output_data.decode()
-    errput = errput_data.decode()
-
-    output = output.rstrip()
-    errput = errput.rstrip()
-
-    debug('test_rsh output: ' + output)
-    debug('test_rsh errput: ' + errput)
-
-    proc.wait()
-
-    if proc.returncode != 0:
-        prog = os.path.basename(cmd_arr[0])
-        raise RemoteError(f'{prog} exited with return code {proc.returncode}')
 
     if output != RSH_TEST_MSG:
         raise RemoteError('remote shell is not clean')

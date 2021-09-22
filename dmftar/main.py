@@ -267,8 +267,8 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
 
         # check that an action was given
         if self.tar_subcommand is None:
-#            raise OptionError('you must select an action, such as '
-#                              '--create, --list, --extract')
+            #raise OptionError('you must select an action, such as '
+            #                  '--create, --list, --extract')
             parser.print_usage()
             sys.exit(1)
 
@@ -371,16 +371,16 @@ def require_gnu_tar(tar_program: str) -> None:
     debug(f'running {tar_program} --version')
     sys.stdout.flush()
     try:
-        proc = subprocess.Popen([tar_program, '--version'], bufsize=-1, shell=False,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        with subprocess.Popen([tar_program, '--version'], bufsize=-1, shell=False,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
+            output_data, _ = proc.communicate()
+            output = output_data.decode()
+            for line in output.split('\n'):
+                if 'GNU ' in line:
+                    return
+
     except OSError as err:
         raise ExecError(f'failed to run {tar_program}: {err.strerror}') from err
-
-    output_data, _ = proc.communicate()
-    output = output_data.decode()
-    for line in output.split('\n'):
-        if 'GNU ' in line:
-            return
 
     raise RuntimeError(f'{stdio.PROG} requires GNU tar')
 
