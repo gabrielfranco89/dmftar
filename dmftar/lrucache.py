@@ -53,7 +53,7 @@ class LRUCache:
             self.contents[key] = item
             return item
 
-        raise KeyError("'{}'".format(key))
+        raise KeyError(f'{key!r}')
 
     def __setitem__(self, key: str, item: Any) -> None:
         '''add item to the cache'''
