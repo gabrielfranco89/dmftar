@@ -1563,10 +1563,13 @@ def do_pipe(pipe_cmd: str) -> None:
 
     try:
         input_str = '\n'.join(OUTPUT) + '\n'
-        subprocess.run(pipe_cmd, shell=False, input=input_str, universal_newlines=True, check=True)
+        cmd_arr = shlex.split(pipe_cmd)
+        s_cmd = ' '.join(cmd_arr)
+        debug(f'running pipe_cmd: {s_cmd}')
+        subprocess.run(cmd_arr, shell=False, input=input_str, universal_newlines=True, check=True)
 
     except FileNotFoundError as err:
-        raise ExecError(f'failed to run {pipe_cmd}: {err.strerror}') from err
+        raise ExecError(f'failed to run {cmd_arr[0]}: {err.strerror}') from err
 
     except OSError as err:
         if err.errno == errno.EPIPE:
@@ -1577,7 +1580,7 @@ def do_pipe(pipe_cmd: str) -> None:
             error(f'dmftar pipe error: {err.strerror}')
 
     except subprocess.CalledProcessError as err:
-        debug(f'pipe command {pipe_cmd[0]} exited with returncode {err.returncode}')
+        debug(f'pipe command {err.cmd[0]} exited with returncode {err.returncode}')
 
     OUTPUT = []
 
