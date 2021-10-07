@@ -115,8 +115,7 @@ class Checksum:
         self.sum = None
 
         # open file
-        f = open(self.filename, 'rb')
-        with f:
+        with open(self.filename, 'rb') as f:
             # read file data
             while True:
                 data = f.read(Checksum.IOSIZE)
@@ -137,8 +136,7 @@ class Checksum:
         checksum_file = self.filename + '.chksum'
         debug(f'loading checksum from {checksum_file}')
 
-        f = open(checksum_file)
-        with f:
+        with open(checksum_file, encoding='utf-8') as f:
             line = f.readline()
             if not line:
                 raise ValueError(f'no data in checksum file: {checksum_file}')
@@ -182,8 +180,7 @@ class Checksum:
         if self.sum is None:
             raise ValueError('checksum is None, not saving it')
 
-        f = open(checksum_filename, 'w')
-        with f:
+        with open(checksum_filename, 'w', encoding='utf-8') as f:
             f.write(f'{self}\n')
 
 # EOB

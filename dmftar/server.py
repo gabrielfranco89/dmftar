@@ -35,7 +35,7 @@ Command arguments are URI encoded
 import sys
 import os
 import argparse
-import urllib
+import urllib.parse
 import errno
 import signal
 import stat
@@ -249,7 +249,7 @@ def do_command(cmd: str, arg: str) -> bool:
     return True
 
 
-### command functions
+# command functions
 
 def cmd_help(_arg: str) -> None:
     '''display all commands'''
@@ -754,17 +754,21 @@ def run() -> None:
         _ = Config()        # only to initialize the Config class
         init_cmd_table()
         server()
+
     except (RuntimeError, ValueError) as _err:
         error(str(_err))
         sys.exit(20)
+
     except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
             error(f'{_err.filename}: {_err.strerror}')
         else:
             error(_err.strerror)
         sys.exit(21)
+
     except lib.SilentError:
         sys.exit(22)
+
     except KeyboardInterrupt:   # user hit Ctrl-C
         print()
         sys.exit(127)

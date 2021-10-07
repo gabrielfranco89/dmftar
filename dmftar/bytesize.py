@@ -110,7 +110,7 @@ def sprint(value: int, factor: int = 1000) -> str:
         else:
             suffix = 'iB'
     else:
-        raise RuntimeError('invalid factor: %d' % factor)
+        raise RuntimeError(f'invalid factor: {factor}')
     return sprint_prefix(value, factor) + suffix
 
 

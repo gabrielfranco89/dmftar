@@ -67,7 +67,7 @@ class IndexEntry:
         # call parse(init_unescape=True) to unescape them
         self.path = 'path/name'
         # linkdest is set only for symlinks, hardlinks
-        self.linkdest = None    # type: Optional[str]
+        self.linkdest = None                # type: Optional[str]
         # redundant info, but nice to have
         self.name = 'name'
 

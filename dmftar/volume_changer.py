@@ -66,12 +66,11 @@ def tell_tar(tar_fd: int, vol: Volume) -> None:
     # (which never goes wrong really, but hey)
     tarfile = str(vol)
     try:
-        f = os.fdopen(tar_fd, 'wb')
-    except OSError as err:
-        raise RuntimeError(f'failed to open TAR_FD {tar_fd}: {err.strerror}') from err
+        with os.fdopen(tar_fd, 'wb') as f:
+            f.write(tarfile.encode())
 
-    with f:
-        f.write(tarfile.encode())
+    except OSError as err:
+        raise RuntimeError(f'error on TAR_FD {tar_fd}: {err.strerror}') from err
 
 
 # main program
@@ -169,14 +168,17 @@ def run() -> None:
     except (RuntimeError, ValueError, ChecksumError, RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
+
     except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
             error(f'{_err.filename}: {_err.strerror}')
         else:
             error(_err.strerror)
         sys.exit(-1)
+
     except SilentError:
         sys.exit(-1)
+
     except KeyboardInterrupt:   # user hit Ctrl-C
         print()
         sys.exit(127)

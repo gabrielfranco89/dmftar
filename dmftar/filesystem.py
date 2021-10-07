@@ -19,11 +19,13 @@
 
 import os
 
+from typing import Set, Optional
+
 from dmftar.stdio import error, debug
 
 # set([]) of device numbers of filesystems that are DMF capable
 # use 'dmf_capable(filename)' to determine whether DMF can be used
-DMF_CAPABLE = None  # type: ignore  # type: Optional[Set[int]]
+DMF_CAPABLE = None                      # type: Optional[Set[int]]
 
 
 def _init() -> None:
@@ -34,17 +36,9 @@ def _init() -> None:
     # set of device numbers
     DMF_CAPABLE = set([])
 
+    mtab = '/etc/mtab'
     try:
-        f = open('/etc/mtab')
-    except OSError as err:
-        # some OS (e.g. macOS) do not have mtab
-        # since these systems are typically not dmf-capable,
-        # do not bother the user with any error/warning
-        debug(f'failed to open /etc/mtab: {err.strerror}')
-        return
-
-    try:
-        with f:
+        with open(mtab, encoding='utf-8') as f:
             for line in f:
                 line = line.strip()
                 if not line:
@@ -52,7 +46,7 @@ def _init() -> None:
 
                 arr = line.split()
                 if len(arr) < 4:
-                    error(f'invalid line in /etc/mtab: {line}')
+                    error(f'invalid line in {mtab}: {line}')
                     return
 
                 device = arr[0]
@@ -82,8 +76,16 @@ def _init() -> None:
                     else:
                         debug(f'DMF_CAPABLE.add({statbuf.st_dev})')
                         DMF_CAPABLE.add(statbuf.st_dev)
+
+    except FileNotFoundError as err:
+        # some OS (e.g. macOS) do not have mtab
+        # since these systems are typically not dmf-capable,
+        # do not bother the user with any error/warning
+        debug(f'failed to open {mtab}: {err.strerror}')
+        return
+
     except OSError as err:
-        error(f'read error: /etc/mtab: {err.strerror}')
+        error(f'read error: {mtab}: {err.strerror}')
 
 
 def dmf_capable(path: str) -> bool:
@@ -96,16 +98,16 @@ def dmf_capable(path: str) -> bool:
         statbuf = os.stat(path)
     except OSError as err:
         debug(f'stat({path}): {err.strerror}')
-#        debug(f'{path}: False')
+        #debug(f'{path}: False')
         return False
 
+    assert DMF_CAPABLE is not None          # this helps mypy
     if statbuf.st_dev in DMF_CAPABLE:
-#        debug(f'{path}: True')
+        #debug(f'{path}: True')
         return True
 
-#    debug(f'{path}: False')
+    #debug(f'{path}: False')
     return False
-
 
 
 # unit test

@@ -67,8 +67,7 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
         index_filename = f'{vol}.idx'
         debug('index_filename == ' + index_filename)
         try:
-            f = open(index_filename)
-            with f:
+            with open(index_filename, encoding='utf-8') as f:
                 lineno = 0
                 for line in f:
                     lineno += 1
@@ -99,8 +98,8 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
 
                         continue
 
-                    if (not first_volume and lineno == 1 and
-                            entry.isfile() and is_gnu_fileparts(entry.path)):
+                    if (not first_volume and lineno == 1
+                            and entry.isfile() and is_gnu_fileparts(entry.path)):
                         # continued multi-volume (new style GNU tar header)
                         # may have a continued file with a "virtual" subdir
                         # named 'GNUFileParts.<pid>'
@@ -198,6 +197,8 @@ def compare_entry(entry: IndexEntry) -> bool:
     Returns True if OK (but mind that it may report a warning)
     '''
 
+    # pylint: disable=too-many-return-statements
+
     try:
         statbuf = os.lstat(entry.path)
     except OSError as err:
@@ -217,8 +218,8 @@ def compare_entry(entry: IndexEntry) -> bool:
         # check size, but do not check for links because
         # GNU tar index will always report size == 0 for symlinks
         # and hard links
-        if (entry.size != statbuf.st_size and
-                not stat.S_ISLNK(entry.ifmt) and not entry.ishardlink()):
+        if (entry.size != statbuf.st_size
+                and not stat.S_ISLNK(entry.ifmt) and not entry.ishardlink()):
             if statbuf.st_size > entry.size:
                 error(f'{entry.path}: size mismatch: file is larger')
             else:
@@ -242,12 +243,12 @@ def compare_entry(entry: IndexEntry) -> bool:
 
     owner = owner_for_uid(statbuf.st_uid)
     num_owner = f'{statbuf.st_uid}'
-    if entry.owner != owner and entry.owner != num_owner:
+    if entry.owner not in (owner, num_owner):
         warning(f'{entry.path}: owner has changed from {entry.owner} to {owner}')
 
     group = group_for_gid(statbuf.st_gid)
     num_group = f'{statbuf.st_gid}'
-    if entry.group != group and entry.group != num_group:
+    if entry.group not in (group, num_group):
         warning(f'{entry.path}: group has changed from {entry.group} to {group}')
 
     # compare linkdest if symlink
@@ -260,7 +261,7 @@ def compare_entry(entry: IndexEntry) -> bool:
 
         # be lenient about any trailing slashes
         linkdest_slash = linkdest + '/'
-        if linkdest != entry.linkdest and linkdest_slash != entry.linkdest:
+        if entry.linkdest not in (linkdest, linkdest_slash):
             error(f'{entry.path}: symbolic link destination has changed from {entry.linkdest} to {linkdest}')
             return False
 

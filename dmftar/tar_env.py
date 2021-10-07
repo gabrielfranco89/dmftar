@@ -38,7 +38,8 @@ class TarEnv:
         self.tar_volume = volume
         self.tar_fd = fd
 
-    def check(self) -> None:
+    @staticmethod
+    def check() -> None:
         '''only checks if the environment vars are present at all
         May raise EnvironmentError
         '''

@@ -7,11 +7,24 @@ variables:
   GIT_STRATEGY: clone
 
 stages:
+  - linting
   - unittest
   - buildtest
   - functest
   - rpmbuild
   - deploy
+
+linting:
+  stage: linting
+  only:
+    - tags
+  tags:
+    - docker
+  image: python:3.7-buster
+  script:
+    - |
+      pip3 install pylint mypy flake8 vulture
+      ./lint.sh
 
 unittest:
   stage: unittest

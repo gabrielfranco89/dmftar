@@ -49,7 +49,7 @@ class Batch:
         self.config = conf
         self.volnum = 1
         self.size = Batch.TAR_HEADER_SIZE
-        self.filelist = []  # type: List[str]
+        self.filelist = []              # type: List[str]
 
     def __str__(self) -> str:
         '''Returns string object; the filename'''
@@ -57,55 +57,44 @@ class Batch:
         return os.path.join(self.path, 'tmp', f'{self.volnum // 1000:04}',
                             f'batch-{self.volnum}.tmp')
 
-    def make(self, patterns: List[str]) -> None:
+    def make(self, pattern: str) -> None:
         '''make set of 'batch' files
-        These are file lists, needed for dmget to get to work
+        Pattern is a directory or file globbing pattern
+        Batch files contain file lists, needed for dmget to get to work
         May raise ExecError, OSError
         '''
 
-        stdout('analyzing fileset')
+        # exec find -print0
+        cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch, {'$SRCDIR': pattern})
+        debug('running ' + ' '.join(cmd_arr))
+        sys.stdout.flush()
 
-        for pattern in patterns:
-            # exec find -print0
-            cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch,
-                                       {'$SRCDIR': pattern})
-            debug('running ' + ' '.join(cmd_arr))
-            sys.stdout.flush()
-            try:
-                proc = subprocess.Popen(cmd_arr, bufsize=-1, shell=False,
-                                        stdout=subprocess.PIPE)
-            except OSError as err:
-                raise lib.ExecError(f'failed to run command: {cmd_arr[0]}: {err.strerror}')
-
-            num_errors = 0
-
-            # type of f is really 'file'
-            # but type of proc.stdout is Optional[IO[Any]]
-            # so we have a bunch of type:ignore annotations here
+        num_errors = 0
+        with subprocess.Popen(cmd_arr, bufsize=-1, shell=False, stdout=subprocess.PIPE) as proc:
             f = proc.stdout
             assert f is not None                    # this helps mypy
-            with f:
-                # read nul-terminated filenames
-                # add them to this batch
-                # sync the batch to disk (temp file)
 
-                for filename in lib.read_nul_strings(f):
-                    if not filename:
-                        continue
+            # read nul-terminated filenames
+            # add them to this batch
 
-                    try:
-                        self.check_access(filename)
-                    except OSError as err:
-                        # print error message and continue for now
-                        if hasattr(err, 'filename') and err.filename is not None:
-                            error(f'{err.filename}: {err.strerror}')
-                        else:
-                            error(err.strerror)
-                        num_errors += 1
+            for filename in lib.read_nul_strings(f):
+                if not filename:
+                    continue
 
-                    self.add(filename)
+                try:
+                    self.check_access(filename)
+                except OSError as err:
+                    # print error message and continue for now
+                    if hasattr(err, 'filename') and err.filename is not None:
+                        error(f'{err.filename}: {err.strerror}')
+                    else:
+                        error(err.strerror)
+                    num_errors += 1
 
-                self.sync()
+                self.add(filename)
+
+            # sync the batch to disk (write to temp file)
+            self.sync()
 
             proc.wait()
 
@@ -117,7 +106,8 @@ class Batch:
                 prog = os.path.basename(cmd_arr[0])
                 raise lib.ExecError(f'{prog} exited with return code {proc.returncode}')
 
-    def check_access(self, filename: str) -> None:
+    @staticmethod
+    def check_access(filename: str) -> None:
         '''check access to file or directory
         May raise OSError
         '''
@@ -201,8 +191,7 @@ class Batch:
 
         # write the file
         try:
-            f = open(filename, 'w+b')
-            with f:
+            with open(filename, 'w+b') as f:
                 for line in self.filelist:
                     if not dmf_capable(line):
                         # no need to run dmget for this file
@@ -224,7 +213,7 @@ class Batch:
         May raise ExecError, OSError
         '''
 
-#        debug(f'dmgetting batch #{volnum}')
+        #debug(f'dmgetting batch #{volnum}')
         self.volnum = volnum
 
         if self._prepare_dmget():
@@ -270,63 +259,40 @@ class Batch:
             debug(f'getsize({filename}): {err.strerror}')
 
         # is this file on a DMF filesystem?
-        if not dmf_capable(filename):
-            # can not use dmget here
-            return False
-
-        return True
+        return dmf_capable(filename)
 
     def _do_dmget(self) -> None:
         '''dmget a batch of files
-        May raise ExecError, OSError
+        May raise OSError
         '''
 
         stdout(f'dmgetting batch #{self.volnum}')
-
-        filename = str(self)
-        # open the batch data file
         try:
-            f = open(filename, 'rb')
-        except OSError as err:
-            raise OSError(err.errno, f'read failed: {err.strerror}', filename) from err
+            prog = 'dmget'
+            batch_filename = str(self)
+            with open(batch_filename, 'rb') as f:
+                # go run pipe dmget -0
+                # the input to dmget are nul-terminated strings from the batch data file
 
-        with f:
-            # go run pipe dmget -0
-            # the input to dmget are nul-terminated strings from
-            # the batch data file
+                # this was already checked in _prepare_dmget()
+                # this helps mypy
+                assert self.config.pipe_cmd_dmget_batch is not None
 
-            # this was already checked in _prepare_dmget()
-            # this helps mypy
-            assert self.config.pipe_cmd_dmget_batch is not None
+                cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
+                prog = os.path.basename(cmd_pipe_dmget[0])
+                debug('running ' + ' '.join(cmd_pipe_dmget))
+                sys.stdout.flush()
 
-            cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
-            debug('running ' + ' '.join(cmd_pipe_dmget))
-            sys.stdout.flush()
-            try:
-                proc = subprocess.Popen(cmd_pipe_dmget, bufsize=-1, shell=False,
-                                        stdin=subprocess.PIPE)
-            except OSError as err:
-                raise lib.ExecError(f'failed to run {cmd_pipe_dmget[0]}: {err.strerror}')
-
-            assert proc.stdin is not None           # this helps mypy
-
-            while True:
-                # copy data from batch file to xargs -0
-                # note that self.filelist is never used
                 try:
-                    data = f.read(4096)
-                except OSError as err:
-                    raise OSError(err.errno, f'read failed: {err.strerror}', filename) from err
+                    subprocess.run(cmd_pipe_dmget, shell=False, stdin=f, check=True)
 
-                if not data:
-                    break
+                except subprocess.CalledProcessError:
+                    # ignore the returncode of dmget
+                    # dmget does not have a well-documented return value
+                    pass
 
-                proc.stdin.write(data)
-
-            proc.stdin.close()
-            proc.wait()
-            # Note: returncode of dmget is ignored
-            # Also, dmget does not have a well-documented return code
+        except OSError as err:
+            raise OSError(err.errno, f'{prog} {batch_filename} failed: {err.strerror}') from err
 
     def cleanup(self) -> None:
         '''delete batch file'''

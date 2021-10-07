@@ -64,10 +64,10 @@ class Args:
     def __init__(self) -> None:
         '''initialise instance'''
 
-        self.tar_subcommand = None  # type: Optional[str]
-        self.remote = None          # type: Optional[str]
-        self.archive_dir = None     # type: Optional[str]
-        self.patterns = []          # type: List[str]
+        self.tar_subcommand = None      # type: Optional[str]
+        self.remote = None              # type: Optional[str]
+        self.archive_dir = None         # type: Optional[str]
+        self.patterns = []              # type: List[str]
         self.force_local = False
         self.opt_null = False
         self.regen_index = False
@@ -267,8 +267,8 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
 
         # check that an action was given
         if self.tar_subcommand is None:
-#            raise OptionError('you must select an action, such as '
-#                              '--create, --list, --extract')
+            #raise OptionError('you must select an action, such as '
+            #                  '--create, --list, --extract')
             parser.print_usage()
             sys.exit(1)
 
@@ -328,11 +328,13 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
                 sys.exit(1)
 
             self.patterns = args
-            debug('args.patterns = {}'.format(' '.join(self.patterns)))
+            s_patterns = ' '.join(self.patterns)
+            debug(f'args.patterns = {s_patterns}')
 
         elif self.tar_subcommand == '-x':
             self.patterns = args
-            debug('args.patterns = {}'.format(' '.join(self.patterns)))
+            s_patterns = ' '.join(self.patterns)
+            debug(f'args.patterns = {s_patterns}')
 
         # check given patterns
         for pattern in self.patterns:
@@ -371,16 +373,19 @@ def require_gnu_tar(tar_program: str) -> None:
     debug(f'running {tar_program} --version')
     sys.stdout.flush()
     try:
-        proc = subprocess.Popen([tar_program, '--version'], bufsize=-1, shell=False,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    except OSError as err:
-        raise ExecError(f'failed to run {tar_program}: {err.strerror}') from err
+        result = subprocess.run([tar_program, '--version'], shell=False,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                universal_newlines=True, check=True)
+        output = result.stdout
+        for line in output.split('\n'):
+            if 'GNU ' in line:
+                return
 
-    output_data, _ = proc.communicate()
-    output = output_data.decode()
-    for line in output.split('\n'):
-        if 'GNU ' in line:
-            return
+    except OSError as err:
+        raise ExecError(f'{tar_program}: {err.strerror}') from err
+
+    except subprocess.CalledProcessError as err:
+        debug(f'{tar_program} exited with returncode {err.returncode}')
 
     raise RuntimeError(f'{stdio.PROG} requires GNU tar')
 
@@ -447,17 +452,21 @@ def run() -> None:
     except (RuntimeError, ValueError, ChecksumError, remote.RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
+
     except OSError as _err:
         if hasattr(_err, 'filename') and _err.filename is not None:
             error(f'{_err.filename}: {_err.strerror}')
         else:
             error(_err.strerror)
         sys.exit(-1)
+
     except OptionError as _err:
         error(str(_err))
         sys.exit(1)
+
     except SilentError:
         sys.exit(-1)
+
     except KeyboardInterrupt:   # user hit Ctrl-C
         print()
         sys.exit(127)

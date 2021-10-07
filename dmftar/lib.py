@@ -161,10 +161,9 @@ def cat_file(filename: str) -> None:
     if not os.path.isfile(filename):
         raise OSError(errno.ENOENT, 'No such file', filename)
 
-    f = open(filename, 'rb')
-    with f:
+    with open(filename, 'rb') as f:
         while True:
-            data = f.read(64 * 1024)
+            data = f.read(256 * 1024)
             if not data:
                 break
 

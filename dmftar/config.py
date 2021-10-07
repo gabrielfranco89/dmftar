@@ -184,50 +184,49 @@ class Config:
             self.load(os.path.join(home, Config.DEFAULT_RC))
             return
 
+        errors = 0
         debug(f'reading config {filename}')
         try:
-            f = open(filename)
+            with open(filename, encoding='utf-8') as f:
+                lineno = 0
+                for line in f:
+                    lineno += 1
+                    line = line.strip()
+                    if not line:
+                        continue
+
+                    if line[0] == '#':
+                        # skip comments
+                        continue
+
+                    try:
+                        key, value = line.split('=', 1)
+                    except ValueError:
+                        error(f'{filename}:{lineno}: syntax error')
+                        errors += 1
+                        continue
+
+                    key = key.strip()
+                    if not key:
+                        error(f'{filename}:{lineno}: syntax error')
+                        errors += 1
+                        continue
+
+                    value = value.strip()
+                    try:
+                        self.set_value(key, value, pure)
+                    except ValueError as err:
+                        error(f'{filename}:{lineno}: {err}')
+                        errors += 1
+
         except OSError as err:
             if hard_fail:
                 # re-raise the OSError
                 raise err
 
             # it is not a hard error
-            debug(f'failed to open {filename}: {err.strerror}')
+            debug(f'failed to read {filename}: {err.strerror}')
             return
-
-        errors = 0
-        with f:
-            lineno = 0
-            for line in f:
-                lineno += 1
-                line = line.strip()
-                if not line:
-                    continue
-
-                if line[0] == '#':
-                    # skip comments
-                    continue
-
-                try:
-                    key, value = line.split('=', 1)
-                except ValueError:
-                    error(f'{filename}:{lineno}: syntax error')
-                    errors += 1
-                    continue
-
-                key = key.strip()
-                if not key:
-                    error(f'{filename}:{lineno}: syntax error')
-                    errors += 1
-                    continue
-
-                value = value.strip()
-                try:
-                    self.set_value(key, value, pure)
-                except ValueError as err:
-                    error(f'{filename}:{lineno}: {err}')
-                    errors += 1
 
         if errors:
             raise RuntimeError(f'failed to load config {filename}')
@@ -383,6 +382,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid rsh command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             self.cmd_rsh = val
             debug(f'config.cmd_rsh = {self.cmd_rsh}')
             remote.init_cmd_rsh(self.cmd_rsh)
@@ -395,6 +395,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid rcp command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             remote.CMD_RCP = self.cmd_rcp = val
             debug(f'config.cmd_rcp = {self.cmd_rcp}')
             remote.init_cmd_rcp(self.cmd_rcp)
@@ -407,6 +408,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid dmget command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             self.cmd_dmget = val
             debug(f'config.cmd_dmget = {self.cmd_dmget}')
 
@@ -418,6 +420,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid dmput command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             self.cmd_dmput = val
             debug(f'config.cmd_dmput = {self.cmd_dmput}')
 
@@ -429,6 +432,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid pipe command: {val}; {err}') from err
 
+            assert isinstance(val, str)
             self.pipe_cmd_dmget_batch = val
             debug(f'config.pipe_cmd_dmget_batch = {self.pipe_cmd_dmget_batch}')
 
@@ -440,7 +444,7 @@ class Config:
                 except ValueError as err:
                     raise ValueError(f'invalid find command: {val}; {err}') from err
 
-            assert self.cmd_find_batch is not None  # this helps mypy
+            assert isinstance(val, str)
             self.cmd_find_batch = val
             debug(f'config.cmd_find_batch = {self.cmd_find_batch}')
 
