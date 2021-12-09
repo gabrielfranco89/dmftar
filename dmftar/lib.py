@@ -58,9 +58,11 @@ def read_nul_strings(f: IO) -> Generator[str, None, None]:
         buf = lines.pop()
 
         for line in lines:
-            yield line
+            if line:
+                yield line
 
-    yield buf
+    if buf:
+        yield buf
 
 
 def make_cmd_arr(cmd: str, symbols: Dict[str, str]) -> List[str]:

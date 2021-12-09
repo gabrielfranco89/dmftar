@@ -79,6 +79,7 @@ class Batch:
 
             for filename in lib.read_nul_strings(f):
                 if not filename:
+                    # (this should not happen, but hey)
                     continue
 
                 try:
