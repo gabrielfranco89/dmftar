@@ -22,7 +22,7 @@ import sys
 import errno
 import re
 
-from typing import IO, Iterator, Dict, List
+from typing import Dict, List, IO, Generator
 
 # matches "${cmd}" syntax
 REGEX_EXPAND_CMD = re.compile(r'\$\{([a-zA-Z0-9_+-]+)\}')
@@ -40,7 +40,7 @@ class ExecError(Exception):
 
 
 
-def read_nul_strings(f: IO) -> Iterator[str]:
+def read_nul_strings(f: IO) -> Generator[str, None, None]:
     '''yields nul terminated strings, read from input file f
     May raise OSError
     '''
