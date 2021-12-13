@@ -22,8 +22,9 @@ import sys
 import errno
 import tempfile
 import hashlib
+import shlex
 
-from typing import Union, Optional
+from typing import List, Union, Optional
 
 from dmftar import bytesize, lib, remote, stdio
 from dmftar.stdio import error, debug
@@ -91,7 +92,7 @@ class Config:
         self.quiet = False
         self.debug = False
 
-        self.tar_options = ''
+        self.tar_options = []           # type: List[str]
         self.volume_size = Config.DEFAULT_VOLUME_SIZE
         self.volbatch_size = Config.DEFAULT_VOLBATCH_SIZE
         self.checksumming = True
@@ -236,7 +237,7 @@ class Config:
 
         self.load(filename, hard_fail=True, pure=False)
 
-    def set_value(self, var: str, val: Union[str, bool], pure: bool = True) -> None:
+    def set_value(self, var: str, val: Union[str, bool, List[str]], pure: bool = True) -> None:
         '''set value
         May raise ValueError
         '''
@@ -245,7 +246,7 @@ class Config:
         # the different default in argument 'pure'
         self.set(var, val, pure)
 
-    def set(self, var: str, val: Union[str, bool], pure: bool = False) -> None:
+    def set(self, var: str, val: Union[str, bool, List[str]], pure: bool = False) -> None:
         '''set config setting or parameter
         May raise ValueError
         '''
@@ -284,12 +285,7 @@ class Config:
             debug(f'config.tar_binary = {self.tar_binary}')
 
         elif var == 'tar_options':
-            assert isinstance(val, str)
-            if not val:
-                self.tar_options = ''
-            else:
-                self.tar_options = val
-
+            self.tar_options = Config.set_stringlist(var, val)
             debug(f'config.tar_options = {self.tar_options}')
 
         elif var == 'volume_size':
@@ -504,10 +500,9 @@ class Config:
             raise ValueError(f'unknown config parameter: {var}')
 
     @staticmethod
-    def set_boolean(var: str, value: Union[str, bool]) -> bool:
-        '''Interpret string value as boolean parameter
+    def set_boolean(var: str, value: Union[str, bool, List[str]]) -> bool:
+        '''interpret string value as boolean parameter
         Returns boolean value
-
         May raise ValueError
         '''
 
@@ -528,6 +523,23 @@ class Config:
             return False
 
         raise ValueError(f'invalid boolean value: {var} = {value}')
+
+    @staticmethod
+    def set_stringlist(_var: str, value: Union[str, bool, List[str]]) -> List[str]:
+        '''interpret string value as list-of-strings value
+        Returns list of strings
+        May raise ValueError
+        '''
+
+        if value is None or not value:
+            return []
+
+        if isinstance(value, list):
+            # value already is a list (assume: list of strings)
+            return value
+
+        assert isinstance(value, str)
+        return shlex.split(value.strip())
 
     @staticmethod
     def error(filename: Optional[str], lineno: int, msg: str) -> None:
@@ -590,6 +602,8 @@ class Config:
             filename = self.tmpfile
             f = open(filename, 'w+b')           # type: ignore
 
+        tar_options = lib.shlex_join(self.tar_options)
+
         remote_addr = self.remote
         if remote_addr is None:
             remote_addr = ''
@@ -609,7 +623,7 @@ verbose = {self.verbose}
 quiet = {self.quiet}
 debug = {self.debug}
 tar_binary = {self.tar_binary}
-tar_options = {self.tar_options}
+tar_options = {tar_options}
 volume_size = {self.volume_size}
 volbatch_size = {self.volbatch_size}
 volume_changer = {self.volume_changer}
