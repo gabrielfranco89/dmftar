@@ -79,6 +79,9 @@ def make_cmd_arr(cmd: str, symbols: Dict[str, Union[str, List[str]]]) -> List[st
         if part and part[0] == '$' and part in symbols:
             value = symbols[part]
             assert value is not None
+            if not value:
+                continue
+
             if isinstance(value, list):
                 cmd_arr.extend(value)
             else:
