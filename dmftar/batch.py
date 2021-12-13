@@ -66,6 +66,7 @@ class Batch:
 
         # exec find -print0
         cmd_arr = lib.make_cmd_arr(self.config.cmd_find_batch, {'$SRCDIR': pattern})
+        debug('cmd_arr == {!r}'.format(cmd_arr))
         debug('running ' + ' '.join(cmd_arr))
         sys.stdout.flush()
 

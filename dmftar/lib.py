@@ -21,8 +21,9 @@ import os
 import sys
 import errno
 import re
+import shlex
 
-from typing import Dict, List, IO, Generator
+from typing import Dict, List, Union, IO, Generator
 
 # matches "${cmd}" syntax
 REGEX_EXPAND_CMD = re.compile(r'\$\{([a-zA-Z0-9_+-]+)\}')
@@ -65,7 +66,7 @@ def read_nul_strings(f: IO) -> Generator[str, None, None]:
         yield buf
 
 
-def make_cmd_arr(cmd: str, symbols: Dict[str, str]) -> List[str]:
+def make_cmd_arr(cmd: str, symbols: Dict[str, Union[str, List[str]]]) -> List[str]:
     '''make array with command + arguments for subprocess calls
     Symbols is a dict like: symbols[var] => value
     Substitutes value in place of variable
@@ -75,17 +76,36 @@ def make_cmd_arr(cmd: str, symbols: Dict[str, str]) -> List[str]:
     # subst symbols in command line
     cmd_arr = []
     for part in cmd.split():
-        for symbol in symbols:
-            if symbol in part:
-                assert symbols[symbol] is not None
-                part = part.replace(symbol, symbols[symbol])
+        if part and part[0] == '$' and part in symbols:
+            value = symbols[part]
+            assert value is not None
+            if not value:
+                continue
 
-        if not part:
-            continue
+            if isinstance(value, list):
+                cmd_arr.extend(value)
+            else:
+                cmd_arr.append(value)
 
-        cmd_arr.append(part)
+        else:
+            cmd_arr.append(part)
 
     return cmd_arr
+
+
+def shlex_join(list_value: List[str]) -> str:
+    '''join stringlist with quotes (as needed)
+    Returns string
+    '''
+
+    # this is like what shlex.join() does
+    # shlex.join() first appeared in Python 3.8
+    s = ''
+    for elem in list_value:
+        if s:
+            s += ' '
+        s += shlex.quote(elem)
+    return s
 
 
 def mkdir_p(dirname: str, mode: int = 0o750) -> None:
