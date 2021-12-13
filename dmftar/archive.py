@@ -447,6 +447,7 @@ class Archive:
                                 '$TAR_OPTIONS': self.config.tar_options})
         # append files/directories to tar command
         cmd_arr.extend(patterns)
+        debug('cmd_arr == {!r}'.format(cmd_arr))
         debug('running ' + ' '.join(cmd_arr))
         sys.stdout.flush()
         try:
@@ -620,6 +621,7 @@ class Archive:
         if patterns:
             cmd_arr.extend(patterns)
 
+        debug('cmd_arr == {!r}'.format(cmd_arr))
         debug('running ' + ' '.join(cmd_arr))
         sys.stdout.flush()
         try:
@@ -1016,6 +1018,7 @@ class Archive:
         assert self.config.pipe_cmd_dmget_batch is not None
 
         cmd_pipe_dmget = self.config.pipe_cmd_dmget_batch.split()
+        debug('cmd_pipe_dmget == {!r}'.format(cmd_pipe_dmget))
         debug('running ' + ' '.join(cmd_pipe_dmget))
         sys.stdout.flush()
         try:
