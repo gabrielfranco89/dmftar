@@ -35,8 +35,7 @@ from distutils.util import change_root, convert_path
 def get_version_number(filename='dmftar/main.py'):
     '''Returns version number as string'''
 
-    f = open(filename)
-    with f:
+    with open(filename, encoding='utf-8') as f:
         while True:
             line = f.readline()
             if not line:
@@ -237,8 +236,7 @@ class MyInstall(Install):
             return
 
         # print 'TD appending record to %s: %s' % (self.record, filename)
-        f = open(self.record, 'a+')
-        with f:
+        with open(self.record, 'a+', encoding='utf-8') as f:
             f.write(filename + '\n')
 
     @staticmethod
@@ -289,8 +287,7 @@ class MyInstallScripts(install_scripts):
         if not prefix:
             prefix = '/usr'
 
-        f = open(filename)
-        with f:
+        with open(filename, encoding='utf-8') as f:
             data = f.read()
 
 #        print 'TD patching %s: prefix ==' % filename, prefix
@@ -300,8 +297,7 @@ class MyInstallScripts(install_scripts):
             data = data.replace('PYTHONPATH=$PREFIX/lib/python',
                                 'PYTHONPATH=' + INSTALL_PYTHONPATH)
         try:
-            f = open(filename, 'w+')
-            with f:
+            with open(filename, 'w+', encoding='utf-8') as f:
                 f.write(data)
         except IOError as err:
             print('error: failed to write %s: %s' % (filename, err.strerror))
