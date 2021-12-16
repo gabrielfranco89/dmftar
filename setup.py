@@ -78,6 +78,7 @@ class MyInstall(Install):
         Install.finalize_options(self)
 
         # debug stuff
+        # pylint: disable=pointless-string-statement
         '''
         print
         print 'TD self.prefix ==', self.prefix
@@ -94,7 +95,7 @@ class MyInstall(Install):
             print 'TD self.record_rpm ==', self.record_rpm
         if hasattr(self, 'record_deb'):
             print 'TD self.record_deb ==', self.record_deb
-        '''     # pylint: disable=I0011,W0105
+        '''
 
         INSTALL_PREFIX = self.prefix
         if self.root is not None:
@@ -103,12 +104,13 @@ class MyInstall(Install):
             INSTALL_PYTHONPATH = self.install_libbase
 
         # debug stuff
+        # pylint: disable=pointless-string-statement
         '''
         print
         print 'TD INSTALL_PREFIX ==', INSTALL_PREFIX
         print 'TD INSTALL_PYTHONPATH ==', INSTALL_PYTHONPATH
         print
-        '''     # pylint: disable=I0011,W0105
+        '''
 
     def run(self):
         '''run the install'''
