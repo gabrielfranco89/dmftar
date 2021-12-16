@@ -41,7 +41,7 @@ class Config:
     GB = 1000 * MB
     TB = 1000 * GB
     # default volume size
-    DEFAULT_VOLUME_SIZE = 10 * GB
+    DEFAULT_VOLUME_SIZE = 100 * GB
     MINIMUM_SIZE = 200 * MB
     MAXIMUM_SIZE = 50 * TB
     DEFAULT_VOLBATCH_SIZE = 1 * TB
