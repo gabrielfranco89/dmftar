@@ -19,13 +19,13 @@
 \fBdmftar\fR \-i \-f DIR/
 .
 .SH "DESCRIPTION"
-\fBdmftar\fR is a tool for archiving large datasets in SURFsara\'s archiving facility\. dmftar uses GNU \fBtar\fR to pack files together, and splitting the total dataset into multiple volumes, allowing for easier transfers\.
+\fBdmftar\fR is a tool for archiving large datasets in SURF\'s archiving facility\. dmftar uses GNU \fBtar\fR to pack files together, and splitting the total dataset into multiple volumes, allowing for easier transfers\.
 .
 .P
 \fBdmftar\fR has builtin checksumming to verify the integrity of the archive\. Separate index files allow for quick searches of specific files\.
 .
 .P
-SURFsara\'s long term archive uses HPE DMF (Data Management Framework), and is backed by tape\. \fBdmftar\fR detects DMF and takes care of staging files from tape, if needed\.
+SURF\'s long term archive uses HPE DMF (Data Management Framework), and is backed by tape\. \fBdmftar\fR detects DMF and takes care of staging files from tape, if needed\.
 .
 .SH "ACTIONS"
 .
@@ -155,6 +155,9 @@ $ dmftar \-\-delete\-archive \-f project\.dmftar
 .
 .SH "COPYRIGHT"
 Copyright 2014 by SURFsara B\.V\.
+.
+.br
+Copyright 2021 by SURF bv
 .
 .P
 You may use the \fBdmftar\fR software under terms described in the Apache License Version 2\.0 ("the License")\.

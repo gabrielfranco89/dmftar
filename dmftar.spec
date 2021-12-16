@@ -1,6 +1,7 @@
 #
 #	dmftar.spec
 #	Copyright 2014 SURFsara B.V.
+#	Copyright 2021 SURF bv
 #
 #   Licensed under the Apache License, Version 2.0 (the "License");
 #   you may not use this file except in compliance with the License.
@@ -19,12 +20,12 @@ Summary: dmftar DMF aware tar utility
 Name: dmftar
 Version: %{tag_version}
 Release: %{tag_release}
-License: SURFsara
+License: ASL 2.0
 Group: Development/Libraries
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-buildroot
 Prefix: %{_prefix}
 BuildArch: noarch
-Vendor: SURF Data Services <helpdesk@surf.nl>
+Vendor: SURF Data Preservation Services <helpdesk@surf.nl>
 Url: %{project_url}
 AutoReqProv: no
 %if 0%{?rhel}

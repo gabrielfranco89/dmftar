@@ -1,6 +1,7 @@
 #
 #   dmftar server.py   WJ114
 #   Copyright 2014 SURFsara
+#   Copyright 2021 SURF bv
 #
 #   Licensed under the Apache License, Version 2.0 (the "License");
 #   you may not use this file except in compliance with the License.

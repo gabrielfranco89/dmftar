@@ -18,6 +18,7 @@ Copyright and license
 ---------------------
 
 Copyright 2014 by SURFsara B.V.
+Copyright 2021 by SURF bv
 
 You may use the `dmftar` software under terms described in the Apache
 License Version 2.0 ("the License").

@@ -1,6 +1,7 @@
 #
 #   dmftar main.py   WJ119
 #   Copyright 2019 SURFsara
+#   Copyright 2021 SURF bv
 #
 #   Licensed under the Apache License, Version 2.0 (the "License");
 #   you may not use this file except in compliance with the License.
@@ -135,6 +136,7 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
         if opts.version:
             print(f'{PROG} version {VERSION}')
             print('Copyright 2014 SURFsara B.V.')
+            print('Copyright 2021 SURF bv')
             sys.exit(0)
 
         if opts.verbose:

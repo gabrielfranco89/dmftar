@@ -13,15 +13,14 @@ dmftar(1) -- DMF-aware archival utility
 
 ## DESCRIPTION
 
-`dmftar` is a tool for archiving large datasets in SURFsara's
-archiving facility. dmftar uses GNU `tar` to pack files together, and
-splitting the total dataset into multiple volumes, allowing for easier
-transfers.
+`dmftar` is a tool for archiving large datasets in SURF's archiving facility.
+dmftar uses GNU `tar` to pack files together, and splitting the total dataset
+into multiple volumes, allowing for easier transfers.
 
 `dmftar` has builtin checksumming to verify the integrity of the archive.
 Separate index files allow for quick searches of specific files.
 
-SURFsara's long term archive uses HPE DMF (Data Management Framework), and
+SURF's long term archive uses HPE DMF (Data Management Framework), and
 is backed by tape. `dmftar` detects DMF and takes care of staging files
 from tape, if needed.
 
@@ -131,7 +130,8 @@ from tape, if needed.
 
 ## COPYRIGHT
 
-Copyright 2014 by SURFsara B.V.
+Copyright 2014 by SURFsara B.V.  
+Copyright 2021 by SURF bv
 
 You may use the `dmftar` software under terms described in the Apache
 License Version 2.0 ("the License").
