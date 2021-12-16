@@ -299,7 +299,7 @@ class MyInstallScripts(install_scripts):
         try:
             with open(filename, 'w+', encoding='utf-8') as f:
                 f.write(data)
-        except IOError as err:
+        except OSError as err:
             print('error: failed to write %s: %s' % (filename, err.strerror))
             sys.exit(-1)
 
