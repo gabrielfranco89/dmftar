@@ -44,7 +44,7 @@ class Config:
     DEFAULT_VOLUME_SIZE = 100 * GB
     MINIMUM_SIZE = 200 * MB
     MAXIMUM_SIZE = 50 * TB
-    DEFAULT_VOLBATCH_SIZE = 1 * TB
+    DEFAULT_VOLBATCH_SIZE = 2 * TB
 
     # Note: This must be a GNU tar command
     DEFAULT_TAR_BINARY = '${tar}'
