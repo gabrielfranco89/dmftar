@@ -280,7 +280,8 @@ class MyInstallScripts(install_scripts):
         for script in self.get_outputs():
             self.patch_script(script)
 
-    def patch_script(self, filename):
+    @staticmethod
+    def patch_script(filename):
         '''shell scripts contain fullpaths, that have to be patched'''
 
         prefix = INSTALL_PREFIX
