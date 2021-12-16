@@ -72,8 +72,8 @@ from tape, if needed.
   Archive dir is local even if it has a colon
 
 * `-L, --tape-length=SIZE`:
-  Set volume size (default is `10 GB`). Recommended size is between `10 GB`
-  and `1 TB`
+  Set volume size (default is `"100 GB"`). Recommended size is between
+  `"10 GB"` and `"1 TB"`
 
 * `-o, --options=OPTIONS`:
   Pass extra options to `tar`. See `man tar` what options are available
