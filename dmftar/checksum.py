@@ -46,7 +46,7 @@ class Checksum:
         # Note that algorithm can be None
         self.algorithm = algorithm
         # 'sum' is the hex digest string
-        self.sum = None     # type: Optional[str]
+        self.sum = None                 # type: Optional[str]
 
     def __str__(self) -> str:
         '''Returns string object'''

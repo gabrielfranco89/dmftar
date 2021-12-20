@@ -84,7 +84,7 @@ class Args:
 
         epilog_text = 'Supported checksum algorithms are:\n'
         # print list of supported checksumming algorithms
-        for algo in Checksum.algorithms():
+        for algo in sorted(list(Checksum.algorithms())):
             epilog_text += ' ' + algo
 
         parser = ArgsParser(prog=PROG, usage=f'''{PROG} -c       [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
