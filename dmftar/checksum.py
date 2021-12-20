@@ -20,10 +20,88 @@
 
 import os
 import hashlib
+import subprocess
 
-from typing import Set, Optional
+try:
+    import xxhash                                                       # type: ignore # mypy doesn't like this
+    HAVE_XXHASH_LIB = True
+except ImportError:
+    HAVE_XXHASH_LIB = False
+
+from typing import Set, Optional, Any
 
 from dmftar.stdio import warning, debug
+from dmftar import lib
+
+# map xxhash algorithms to external commands
+# this map is used when the xxhash module is not available
+# the xxh3_64 algorithm has no proper CLI interface
+# that we can easily support across many versions of xxhash
+XXHASH_CMD_MAP = {'xxh32': 'xxh32sum',
+                  'xxh64': 'xxh64sum',
+                  'xxh3_64': '',
+                  'xxh128': 'xxh128sum'}
+
+
+def algorithms() -> Set[str]:
+    '''Returns set of available algorithms
+    We support hashlib and xxhash (if available)
+    '''
+
+    supported = set([])
+
+    # hashlib offers .algorithms_guaranteed
+    # however it includes variable length digests
+    # which is an additional issue because the digest requires a length
+    # so for simplicity we don't support variable length checksums;
+    # they are filtered out
+    for algo in hashlib.algorithms_guaranteed:
+        if ' ' in algo:
+            # our .chksum save-file format does not support spaces in algorithm names
+            continue
+        try:
+            _ = hashlib.new(algo).hexdigest()
+            supported.add(algo)
+        except (TypeError, ValueError):
+            pass
+
+    if HAVE_XXHASH_LIB:
+        # xxhash support via module
+        for algo in XXHASH_CMD_MAP:
+            if hasattr(xxhash, algo):
+                supported.add(algo)
+    else:
+        # module xxhash is not available;
+        # xxhash support via external commands
+        for algo, cmd in XXHASH_CMD_MAP.items():
+            try:
+                if cmd:
+                    _ = lib.search_path(cmd)
+                    supported.add(algo)
+            except ValueError:
+                pass
+
+    return supported
+
+
+def xxhash_new(algo: str) -> Any:
+    '''create hashing/checksumming instance
+    Returns a hashlib-like instance
+    May raise ValueError
+
+    This method works only if module xxhash is available
+    '''
+
+    # module xxhash has no .new() method
+    # so we implement our own
+
+    assert HAVE_XXHASH_LIB
+
+    try:
+        classname = getattr(xxhash, algo)
+        return classname()
+    except AttributeError as err:
+        raise ValueError(f'unavailable checksum algorithm: {algo}') from err
 
 
 class ChecksumError(Exception):
@@ -80,25 +158,6 @@ class Checksum:
 
         return not self.__eq__(other)
 
-    @staticmethod
-    def algorithms() -> Set[str]:
-        '''Returns set of supported algorithms'''
-
-        # hashlib offers .algorithms_guaranteed
-        # however it includes variable length digests
-        # which is an additional issue because the digest requires a length
-        # so for simplicity we don't support variable length checksums;
-        # they are filtered out
-
-        supported = set([])
-        for algo in hashlib.algorithms_guaranteed:
-            try:
-                _ = hashlib.new(algo).hexdigest()
-                supported.add(algo)
-            except (TypeError, ValueError):
-                pass
-        return supported
-
     def calc(self) -> None:
         '''Calculate checksum of file data
         May raise OSError, ValueError
@@ -106,14 +165,30 @@ class Checksum:
 
         debug(f'checksumming {self.filename}')
 
-        # make hashlib checksum object
         assert self.algorithm is not None
         try:
-            chksum = hashlib.new(self.algorithm)
+            if self.algorithm in XXHASH_CMD_MAP:
+                if HAVE_XXHASH_LIB:
+                    chksum = xxhash_new(self.algorithm)
+                else:
+                    self.sum = self.calc_xxhash_external()
+                    return
+            else:
+                # make hashlib checksum object
+                chksum = hashlib.new(self.algorithm)
+
         except ValueError as err:
             raise ValueError(f'unsupported checksum algorithm: {self.algorithm}') from err
 
-        self.sum = None
+        self.sum = self.calc_internal(chksum)
+
+    def calc_internal(self, chksum_instance: Any) -> str:
+        '''calculate checksum of self.filename
+        using the supplied checksumming engine instance
+        The chksum_instance is a hashlib-compatible hashing/checksumming object
+        Returns hexdigest string
+        May raise OSError
+        '''
 
         # open file
         with open(self.filename, 'rb') as f:
@@ -124,10 +199,40 @@ class Checksum:
                     break
 
                 # compute checksum
-                chksum.update(data)
+                chksum_instance.update(data)
 
-        # get the hex digest
-        self.sum = chksum.hexdigest()
+        return chksum_instance.hexdigest()
+
+    def calc_xxhash_external(self) -> str:
+        '''compute xxhash checksum value using an external command
+        Returns the hexdigest string
+        May raise ValueError, OSError
+        '''
+
+        assert self.algorithm                                               # this helps mypy
+        try:
+            cmd = XXHASH_CMD_MAP[self.algorithm]
+            if not cmd:
+                raise ValueError(f'unavailable checksum algorithm: {self.algorithm}')
+
+        except KeyError as err:
+            raise ValueError(f'no such checksum algorithm: {self.algorithm}') from err
+
+        cmdpath = lib.search_path(cmd)
+        try:
+            debug(f'running {cmdpath} {self.filename}')
+            result = subprocess.run([cmdpath, self.filename], shell=False,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    universal_newlines=True, check=True)
+            debug('output == {!r}'.format(result.stdout.strip()))
+            lines = result.stdout.split('\n')
+            hexdigest, _ = lines[0].split(maxsplit=1)
+            # check that it's indeed a hex string
+            _ = int(hexdigest, 16)
+            return hexdigest
+
+        except (subprocess.CalledProcessError, IndexError, ValueError) as err:
+            raise ValueError(f'invalid output from {cmdpath}') from err
 
     def load(self) -> None:
         '''load checksum file
@@ -151,24 +256,27 @@ class Checksum:
                 raise ValueError(f'invalid checksum file format: {checksum_file}')
 
             # line should be like "md5 abcdef00 volume"
-            arr = line.split(' ', 2)
+            arr = line.split(' ', maxsplit=2)
             if len(arr) != 3:
                 raise ValueError(f'invalid checksum file format: {checksum_file}')
+
+            algorithm = arr[0]
+            # check if the algorithm is known
+            if algorithm not in algorithms():
+                raise ValueError(f'unsupported checksum algorithm: {algorithm}')
+
+            try:
+                chksum = arr[1]
+                _ = int(chksum, 16)
+            except ValueError as err:
+                raise ValueError(f'invalid hexdigest in checksum file: {checksum_file}') from err
 
             logged_filename = os.path.basename(arr[2])
             if logged_filename != os.path.basename(self.filename):
                 warning(f'filename mismatch in checksum file: {checksum_file}')
 
-            algorithm = arr[0]
-            # check if the algorithm is known
-            try:
-                _ = hashlib.new(algorithm)
-            except ValueError as err:
-                raise ValueError(f'unsupported checksum algorithm: {algorithm}') from err
-            else:
-                self.algorithm = algorithm
-
-            self.sum = arr[1]
+            self.algorithm = algorithm
+            self.sum = chksum
 
     def save(self) -> None:
         '''save checksum file
