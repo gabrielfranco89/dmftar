@@ -61,6 +61,10 @@ Requirements:
 * for remote functionality to work correctly, the `dmftar-volume-changer`
   and `dmftar-server` must be available in the user's default PATH
 
+* xxhash is suggested (but not required).
+  Either install the `xxhash` Python module or the `xxhash` package
+  containing the external commands
+
 
 Running the test-suite
 ----------------------
