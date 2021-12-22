@@ -90,7 +90,6 @@ def algorithms() -> Set[str]:
                 pass
 
     CACHED_ALGORITHMS = available
-    debug('available == {!r}'.format(available))
     return available
 
 
