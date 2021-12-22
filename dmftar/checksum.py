@@ -190,6 +190,7 @@ class Checksum:
             raise ValueError(f'unsupported checksum algorithm: {self.algorithm}') from err
 
         self.sum = self.calc_internal(chksum)
+        debug(f'{self.algorithm} {self.sum} {self.filename}')
 
     def calc_internal(self, chksum_instance: Any) -> str:
         '''calculate checksum of self.filename
