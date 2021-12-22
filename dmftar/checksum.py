@@ -33,6 +33,7 @@ from typing import Set, Optional, Any
 from dmftar.stdio import warning, debug
 from dmftar import lib
 
+
 # map xxhash algorithms to external commands
 # this map is used when the xxhash module is not available
 # the xxh3_64 algorithm has no proper CLI interface
@@ -42,11 +43,18 @@ XXHASH_CMD_MAP = {'xxh32': 'xxh32sum',
                   'xxh3_64': '',
                   'xxh128': 'xxh128sum'}
 
+CACHED_ALGORITHMS = set([])             # type: Set[str]
+
 
 def algorithms() -> Set[str]:
     '''Returns set of available algorithms
     We support hashlib and xxhash (if available)
     '''
+
+    global CACHED_ALGORITHMS
+
+    if CACHED_ALGORITHMS:
+        return CACHED_ALGORITHMS
 
     supported = set([])
 
@@ -81,6 +89,7 @@ def algorithms() -> Set[str]:
             except ValueError:
                 pass
 
+    CACHED_ALGORITHMS = supported
     return supported
 
 
