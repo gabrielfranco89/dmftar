@@ -82,9 +82,9 @@ from tape, if needed.
   for instance BSD tar will not work; dmftar requires GNU tar
 
 * `--checksum=CHECKSUM`:
-  Set checksumming algorithm. Supported checksum algorithms are: `md5`,
-  `sha1`, `sha224`, `sha256`, `sha384`, `sha512`. The default is `md5`,
-  which works well and is faster to compute than the SHA variants
+  Set checksumming algorithm. Supported checksum algorithms are MD5,
+  the SHA family, BLAKE2, and xxhash if it is available on the system.
+  See `dmftar --help` for the exact list of available checksum algorithms
 
 * `--no-checksum`:
   Skip all checksumming
@@ -130,7 +130,7 @@ from tape, if needed.
 
 ## COPYRIGHT
 
-Copyright 2014 by SURFsara B.V.  
+Copyright 2014 by SURFsara B.V.
 Copyright 2021 by SURF bv
 
 You may use the `dmftar` software under terms described in the Apache

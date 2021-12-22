@@ -93,7 +93,7 @@ Set path to GNU tar binary\. Note that other tar implementations like for instan
 .
 .TP
 \fB\-\-checksum=CHECKSUM\fR
-Set checksumming algorithm\. Supported checksum algorithms are: \fBmd5\fR, \fBsha1\fR, \fBsha224\fR, \fBsha256\fR, \fBsha384\fR, \fBsha512\fR\. The default is \fBmd5\fR, which works well and is faster to compute than the SHA variants
+Set checksumming algorithm\. Supported checksum algorithms are MD5, the SHA family, BLAKE2, and xxhash if it is available on the system\. See \fBdmftar \-\-help\fR for the exact list of available checksum algorithms
 .
 .TP
 \fB\-\-no\-checksum\fR
@@ -154,10 +154,7 @@ $ dmftar \-\-delete\-archive \-f project\.dmftar
 .IP "" 0
 .
 .SH "COPYRIGHT"
-Copyright 2014 by SURFsara B\.V\.
-.
-.br
-Copyright 2021 by SURF bv
+Copyright 2014 by SURFsara B\.V\. Copyright 2021 by SURF bv
 .
 .P
 You may use the \fBdmftar\fR software under terms described in the Apache License Version 2\.0 ("the License")\.

@@ -41,12 +41,11 @@ import subprocess
 
 from typing import List, Optional
 
-from dmftar import stdio, bytesize, remote, verify_content, interactive
+from dmftar import stdio, bytesize, checksum, interactive, remote, verify_content
 from dmftar.stdio import warning, error, debug
 from dmftar.lib import ExecError, SilentError
 from dmftar.archive import Archive
 from dmftar.argsparser import ArgsParser
-from dmftar.checksum import Checksum, ChecksumError
 from dmftar.config import Config
 
 # set program name
@@ -82,9 +81,9 @@ class Args:
 
         default_volume_size = bytesize.sprint(conf.volume_size)
 
-        epilog_text = 'Supported checksum algorithms are:\n'
-        # print list of supported checksumming algorithms
-        for algo in Checksum.algorithms():
+        epilog_text = 'Available checksum algorithms are:\n'
+        # print list of available checksumming algorithms
+        for algo in sorted(list(checksum.algorithms())):
             epilog_text += ' ' + algo
 
         parser = ArgsParser(prog=PROG, usage=f'''{PROG} -c       [options] -f [[USER@]REMOTE:]DEST/ [FILE|DIR ..]
@@ -451,7 +450,7 @@ def run() -> None:
 
     try:
         scoped_main()
-    except (RuntimeError, ValueError, ChecksumError, remote.RemoteError, ExecError) as _err:
+    except (RuntimeError, ValueError, checksum.ChecksumError, remote.RemoteError, ExecError) as _err:
         error(str(_err))
         sys.exit(-1)
 
