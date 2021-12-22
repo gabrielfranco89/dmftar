@@ -81,8 +81,8 @@ class Args:
 
         default_volume_size = bytesize.sprint(conf.volume_size)
 
-        epilog_text = 'Supported checksum algorithms are:\n'
-        # print list of supported checksumming algorithms
+        epilog_text = 'Available checksum algorithms are:\n'
+        # print list of available checksumming algorithms
         for algo in sorted(list(checksum.algorithms())):
             epilog_text += ' ' + algo
 

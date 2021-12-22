@@ -56,7 +56,7 @@ def algorithms() -> Set[str]:
     if CACHED_ALGORITHMS:
         return CACHED_ALGORITHMS
 
-    supported = set([])
+    available = set([])
 
     # hashlib offers .algorithms_guaranteed
     # however it includes variable length digests
@@ -69,7 +69,7 @@ def algorithms() -> Set[str]:
             continue
         try:
             _ = hashlib.new(algo).hexdigest()
-            supported.add(algo)
+            available.add(algo)
         except (TypeError, ValueError):
             pass
 
@@ -77,7 +77,7 @@ def algorithms() -> Set[str]:
         # xxhash support via module
         for algo in XXHASH_CMD_MAP:
             if hasattr(xxhash, algo):
-                supported.add(algo)
+                available.add(algo)
     else:
         # module xxhash is not available;
         # xxhash support via external commands
@@ -85,13 +85,13 @@ def algorithms() -> Set[str]:
             try:
                 if cmd:
                     _ = lib.search_path(cmd)
-                    supported.add(algo)
+                    available.add(algo)
             except ValueError:
                 pass
 
-    CACHED_ALGORITHMS = supported
-    debug('algorithms() == {!r}'.format(supported))
-    return supported
+    CACHED_ALGORITHMS = available
+    debug('available == {!r}'.format(available))
+    return available
 
 
 def xxhash_new(algo: str) -> Any:
