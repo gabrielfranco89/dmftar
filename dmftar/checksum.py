@@ -90,6 +90,7 @@ def algorithms() -> Set[str]:
                 pass
 
     CACHED_ALGORITHMS = supported
+    debug('algorithms() == {!r}'.format(supported))
     return supported
 
 
