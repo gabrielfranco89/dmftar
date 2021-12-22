@@ -181,6 +181,7 @@ class Checksum:
                     chksum = xxhash_new(self.algorithm)
                 else:
                     self.sum = self.calc_xxhash_external()
+                    debug(f'{self.algorithm} {self.sum} {self.filename}')
                     return
             else:
                 # make hashlib checksum object
