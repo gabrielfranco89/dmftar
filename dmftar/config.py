@@ -22,12 +22,12 @@ import os
 import sys
 import errno
 import tempfile
-import hashlib
 import shlex
+import struct
 
 from typing import List, Union, Optional
 
-from dmftar import bytesize, lib, remote, stdio
+from dmftar import bytesize, checksum, lib, remote, stdio
 from dmftar.stdio import error, debug
 
 
@@ -50,7 +50,6 @@ class Config:
     # Note: This must be a GNU tar command
     DEFAULT_TAR_BINARY = '${tar}'
     DEFAULT_VOLUME_CHANGER = '${dmftar-volume-changer}'
-    DEFAULT_ALGORITHM = 'md5'
     DEFAULT_CMD_RSH = ('${ssh} -o ConnectTimeout=10 '
                        '-o BatchMode=yes -q --')
     DEFAULT_CMD_RCP = ('${scp} -o ConnectTimeout=10 '
@@ -84,6 +83,27 @@ class Config:
         # but Python is a dynamic language, so we can
         Config.DEFAULT_CONFIG = filename.replace('$PREFIX', prefix)
 
+    @staticmethod
+    def get_default_algorithm() -> str:
+        '''Returns default algorithm'''
+
+        available = checksum.algorithms()
+
+        # use blake2b on 64-bit architecture
+        # use blake2s on 32-bit architecture
+        is_64bit = 8 * struct.calcsize('P') == 64
+        if is_64bit and 'blake2b' in available:
+            return 'blake2b'
+        if 'blake2s' in available:
+            return 'blake2s'
+
+        # blake2 is in hashlib.algorithms_guaranteed
+        # so we should never get here
+
+        # md5 is in hashlib.algorithms_guaranteed
+        # so no worries about it not being available
+        return 'md5'
+
     def __init__(self) -> None:
         '''initialise instance
         May raise ValueError
@@ -97,7 +117,7 @@ class Config:
         self.volume_size = Config.DEFAULT_VOLUME_SIZE
         self.volbatch_size = Config.DEFAULT_VOLBATCH_SIZE
         self.checksumming = True
-        self.algorithm = Config.DEFAULT_ALGORITHM
+        self.algorithm = self.get_default_algorithm()
 
         # these command must be present on PATH
         # May raise ValueError
@@ -361,12 +381,10 @@ class Config:
         elif var == 'algorithm':
             assert isinstance(val, str)
             if not val:
-                val = Config.DEFAULT_ALGORITHM
+                val = self.get_default_algorithm()
 
-            try:
-                _ = hashlib.new(val)
-            except ValueError as err:
-                raise ValueError(f'unsupported checksumming algorithm: {val}') from err
+            if val not in checksum.algorithms():
+                raise ValueError(f'unsupported checksumming algorithm: {val}')
 
             self.algorithm = val
             debug(f'config.algorithm = {self.algorithm}')
