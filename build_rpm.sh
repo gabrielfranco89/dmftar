@@ -31,6 +31,6 @@ rpmbuild -ba dmftar.spec \
 	--define "_sourcedir $(pwd)" \
 	--define "_topdir $(pwd)"
 
-git checkout master
+git checkout main
 
 # EOB

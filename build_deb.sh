@@ -35,6 +35,6 @@ fakeroot debian/rules clean
 PATH=$(pwd)/debian:$PATH fakeroot debian/rules binary
 fakeroot debian/rules clean
 
-git checkout master
+git checkout main
 
 # EOB
