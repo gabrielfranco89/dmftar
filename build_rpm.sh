@@ -25,9 +25,11 @@ git checkout tags/$CI_COMMIT_TAG
 VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
 RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
 rpmbuild -ba dmftar.spec \
-	--define "my_version $VERSION" \
-	--define "my_release $RELEASE" \
-	--define "_sourcedir $(pwd)"
+	--define "tag_version $VERSION" \
+	--define "tag_release $RELEASE" \
+	--define "project_url https://gitlab.com/surfsara/dmftar/" \
+	--define "_sourcedir $(pwd)" \
+	--define "_topdir $(pwd)"
 
 git checkout master
 
