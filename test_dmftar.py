@@ -22,9 +22,8 @@ import unittest
 import hashlib
 import os
 
-from dmftar import bytesize
+from dmftar import bytesize, checksum
 
-from dmftar.checksum import Checksum
 from dmftar.index import IndexEntry, is_gnu_fileparts
 from dmftar.lrucache import LRUCache
 from dmftar.volume import Volume
@@ -96,13 +95,18 @@ class TestBytesize(unittest.TestCase):
 class TestChecksum(unittest.TestCase):
     '''test checksum'''
 
+    def test_blake2b_aa_present(self):
+        '''only check that blake2b is present on this system'''
+
+        self.assertEqual('blake2b' in checksum.algorithms(), True)
+
     def test_md5_aa_present(self):
         '''only check that md5 is present on this system'''
 
         # although dmftar can work without md5, it is plausible that
         # there will be existing archives stored with md5 checksum
 
-        self.assertEqual('md5' in Checksum.algorithms(), True)
+        self.assertEqual('md5' in checksum.algorithms(), True)
 
     def test_md5_correctness(self):
         '''verify md5 correctness'''
