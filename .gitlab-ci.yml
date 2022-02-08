@@ -195,6 +195,21 @@ rpmbuild CentOS-7:
     - DIST=el7.
     - echo PACKAGE_DIR=packages/el7/ >after_script.env
 
+rpmbuild CentOS-8:
+  extends: .rpmbuild
+  tags:
+    - docker
+  image: quay.io/centos/centos:stream8
+  before_script:
+    - yum -y install python3 bash rpm-build
+    - DIST=el8.
+  after_script:
+    - echo
+  artifacts:
+    paths:
+      - RPMS/noarch/dmftar*.noarch.rpm
+    expire_in: 1 week
+
 debpkg debian_10:
   stage: rpmbuild
   only:
