@@ -91,7 +91,7 @@ functest CentOS8:
   extends: .functest
   tags:
     - docker
-  image: centos:centos8
+  image: quay.io/centos/centos:stream8
   before_script:
     - yum -y install python3 tar diffutils
 
