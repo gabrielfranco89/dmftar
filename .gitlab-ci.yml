@@ -16,8 +16,10 @@ stages:
 
 linting:
   stage: linting
-  only:
-    - tags
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_TAG
   tags:
     - docker
   image: python:3.7-buster
@@ -28,8 +30,10 @@ linting:
 
 unittest:
   stage: unittest
-  only:
-    - tags
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_TAG
   tags:
     - docker
   image: python:3.6-alpine
@@ -38,8 +42,10 @@ unittest:
 
 buildtest:
   stage: buildtest
-  only:
-    - tags
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_TAG
   tags:
     - docker
   image: python:3.6-alpine
@@ -48,8 +54,10 @@ buildtest:
 
 .functest:
   stage: functest
-  only:
-    - /^(test.*|release-.+)$/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
   script:
     - |
       echo =======================================
@@ -152,8 +160,10 @@ functest OpenSuSE_leap:
 
 .rpmbuild:
   stage: rpmbuild
-  only:
-    - /^(test)?release-.*$/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
   script:
     - PATH=/opt/python3/bin:$PATH
     - cd $CI_PROJECT_DIR
@@ -212,8 +222,10 @@ rpmbuild CentOS-8:
 
 debpkg debian_10:
   stage: rpmbuild
-  only:
-    - /^(test)?release-.*$/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
   tags:
     - docker
   image: debian:buster
@@ -237,8 +249,8 @@ package:
   stage: deploy
   tags:
     - repository
-  only:
-    - /^release-.*$/
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^release-.+$/
   script:
     - sudo /usr/bin/rsync --verbose --recursive packages/* /data/repository/surfsara
 
