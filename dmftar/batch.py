@@ -270,9 +270,9 @@ class Batch:
         '''
 
         stdout(f'dmgetting batch #{self.volnum}')
+        prog = 'dmget'
+        batch_filename = str(self)
         try:
-            prog = 'dmget'
-            batch_filename = str(self)
             with open(batch_filename, 'rb') as f:
                 # go run pipe dmget -0
                 # the input to dmget are nul-terminated strings from the batch data file
