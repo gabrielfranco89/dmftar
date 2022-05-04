@@ -5,6 +5,7 @@
 # CentOS git does not do fetch-pack right ... workaround:
 variables:
   GIT_STRATEGY: clone
+  BUILD_VERSION: release-2.2
 
 stages:
   - linting
@@ -167,6 +168,8 @@ functest OpenSuSE_leap:
   script:
     - PATH=/opt/python3/bin:$PATH
     - cd $CI_PROJECT_DIR
+    - CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
+    - git checkout $CI_COMMIT_TAG
     - TAG_VERSION=$(echo $CI_COMMIT_TAG |awk -F- '{ print $2 }')
     - TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- -v dist="$DIST" '{ if ($3) { print dist $3 } else { print dist 1 } }')
     - rpmbuild -ba $CI_PROJECT_NAME.spec
@@ -236,6 +239,8 @@ debpkg debian_10:
 # we use dpkg-deb wrapper to change the output directory to '.'
 # otherwise it would output outside the source tree, which is a no-no
   script:
+    - CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
+    - git checkout $CI_COMMIT_TAG
     - TAG_VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
     - TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
     - if ! grep -q "${TAG_VERSION}-$TAG_RELEASE" debian/changelog; then dch -v "${TAG_VERSION}-$TAG_RELEASE" --distribution buster --package dmftar "changes unknown; packaged by gitlab-ci"; fi
