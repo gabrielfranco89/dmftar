@@ -56,8 +56,8 @@ buildtest:
   stage: functest
   rules:
     - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
-    - if: ($TASKNAME == "testbuild") && $BUILD_VERSION
-    - if: ($TASKNAME == "functest") && $BUILD_VERSION
+    - if: $TASKNAME == "testbuild"
+    - if: $TASKNAME == "functest"
   script:
     - |
       echo =======================================
@@ -66,7 +66,7 @@ buildtest:
       echo =======================================
       SRCDIR=$CI_PROJECT_DIR
       CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
-      git checkout $CI_COMMIT_TAG
+      if [ ! -z "$CI_COMMIT_TAG" ]; then git checkout $CI_COMMIT_TAG; fi
       TESTDIR=$HOME/dmftar-testing
       mkdir -p $TESTDIR
       if [ ! -d $TESTDIR/dataset1 ]
@@ -164,11 +164,12 @@ functest OpenSuSE_leap:
   stage: rpmbuild
   rules:
     - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
-    - if: ($TASKNAME == "testbuild") && $BUILD_VERSION
+    - if: $TASKNAME == "testbuild"
   script:
     - PATH=/opt/python3/bin:$PATH
     - cd $CI_PROJECT_DIR
     - CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
+    - if [ -z "$CI_COMMIT_TAG" ]; then exit 1; fi
     - git checkout $CI_COMMIT_TAG
     - TAG_VERSION=$(echo $CI_COMMIT_TAG |awk -F- '{ print $2 }')
     - TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- -v dist="$DIST" '{ if ($3) { print dist $3 } else { print dist 1 } }')
@@ -227,7 +228,7 @@ debpkg debian_10:
   stage: rpmbuild
   rules:
     - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
-    - if: ($TASKNAME == "testbuild") && $BUILD_VERSION
+    - if: $TASKNAME == "testbuild"
   tags:
     - docker
   image: debian:buster
@@ -239,6 +240,7 @@ debpkg debian_10:
 # otherwise it would output outside the source tree, which is a no-no
   script:
     - CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
+    - if [ -z "$CI_COMMIT_TAG" ]; then exit 1; fi
     - git checkout $CI_COMMIT_TAG
     - TAG_VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
     - TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
