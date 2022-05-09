@@ -46,7 +46,7 @@ test_content() {
 
 		if [ $entry -eq 1 ]
 		then
-			if [[ $T_FILE =~ .*/GNUFileParts\.[[:digit:]]+/.* ]]
+			if [[ $T_FILE =~ .*/GNUFileParts\.[[:digit:]]+/.* || $T_FILE =~ .*/GNUFileParts/.* ]]
 			then
 #				echo "TD continued multi-volume file: $T_FILE"
 				continue
