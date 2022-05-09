@@ -76,10 +76,8 @@ buildtest:
       fi
       rm -rf $TESTDIR/sw
       mkdir -p $TESTDIR/sw
-      cd $SRCDIR
-      ./setup.py install --prefix=$TESTDIR/sw
-      cd $TESTDIR
-      PATH=$TESTDIR/sw/bin:$PATH $SRCDIR/testing/runtests.sh
+      cd $SRCDIR && ./setup.py install --prefix=$TESTDIR/sw
+      cd $TESTDIR && PATH=$TESTDIR/sw/bin:$PATH $SRCDIR/testing/runtests.sh
 
 functest SLES12:
   extends: .functest
