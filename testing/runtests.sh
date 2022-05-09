@@ -30,6 +30,8 @@ then
 fi
 export LIBDIR
 
+USER=${USER:-root}
+export USER
 TMPDIR=/tmp/dmftar-testing.$USER
 export TMPDIR
 mkdir -p -m 750 $TMPDIR
