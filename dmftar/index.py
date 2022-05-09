@@ -264,6 +264,8 @@ def is_gnu_fileparts(filename: str) -> bool:
         return False
 
     subdir = os.path.basename(path)
+    if subdir == 'GNUFileParts':
+        return True
     try:
         part, s_num = subdir.split('.')
         if part != 'GNUFileParts':
