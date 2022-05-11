@@ -29,10 +29,10 @@ Vendor: SURF Data Preservation Services <helpdesk@surf.nl>
 Url: %{project_url}
 AutoReqProv: no
 %if 0%{?rhel}
-BuildRequires: python3, bash, rpm-build
+BuildRequires: python3, bash, gzip, rpm-build
 PreReq: python3, bash, tar, openssh, openssh-clients
 %else
-BuildRequires: python3, bash, rpmbuild
+BuildRequires: python3, bash, gzip, rpmbuild
 PreReq: python3, bash, tar, openssh,
 %endif
 Packager: %{user_name} <%{user_email}>

@@ -165,7 +165,7 @@ functest OpenSuSE_leap:
   image: opensuse/leap:latest
   before_script:
     - zypper --non-interactive update
-    - zypper --non-interactive install -y python3 tar git
+    - zypper --non-interactive install -y python3 tar git gzip
 
 .rpmbuild:
   stage: rpmbuild

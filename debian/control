@@ -2,7 +2,7 @@ Source: dmftar
 Section: utils
 Priority: optional
 Maintainer: SURF Data Services <helpdesk@surfsara.nl>
-Build-Depends: debhelper (12.1.1), dh-python, python3
+Build-Depends: debhelper (12.1.1), dh-python, python3, gzip
 XS-Python-Version: >= 3.6
 
 Package: dmftar
