@@ -64,14 +64,18 @@ buildtest:
       cat /etc/os-release
       python3 --version
       tar --version
+      echo =======================================
       SRCDIR=$CI_PROJECT_DIR
+      echo ---------------------------------------
       CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
       if [ ! -z "$CI_COMMIT_TAG" ]
       then
           echo "testing $CI_COMMIT_TAG"
           git checkout $CI_COMMIT_TAG || exit 1
+      else
+          echo "testing HEAD : $(git describe)"
       fi
-      echo =======================================
+      echo ---------------------------------------
       TESTDIR=$HOME/dmftar-testing
       mkdir -p $TESTDIR
       if [ ! -d $TESTDIR/dataset1 ]
