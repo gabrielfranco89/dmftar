@@ -96,6 +96,35 @@ functest SLES12:
   before_script:
     - PATH=/opt/python3/bin:$PATH
 
+functest SLES15sp3:
+  extends: .functest
+  tags:
+    - docker
+    - dps
+  image: registry.suse.com/suse/sle15:15.3
+  before_script:
+    - zypper --non-interactive update
+    - zypper --non-interactive install -y python3 tar git gzip
+
+#functest SLES15:
+#  extends: .functest
+#  tags:
+#    - docker
+#    - dps
+#  image: registry.suse.com/suse/sle15:latest
+#  before_script:
+#    - zypper --non-interactive update
+#    - zypper --non-interactive install -y python3 tar git gzip
+
+functest OpenSuSE_leap:
+  extends: .functest
+  tags:
+    - docker
+  image: opensuse/leap:latest
+  before_script:
+    - zypper --non-interactive update
+    - zypper --non-interactive install -y python3 tar git gzip
+
 functest CentOS7:
   extends: .functest
   tags:
@@ -157,15 +186,6 @@ functest ubuntu_focal:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt update && apt install -y python3 tar python3-distutils git
-
-functest OpenSuSE_leap:
-  extends: .functest
-  tags:
-    - docker
-  image: opensuse/leap:latest
-  before_script:
-    - zypper --non-interactive update
-    - zypper --non-interactive install -y python3 tar git gzip
 
 .rpmbuild:
   stage: rpmbuild
