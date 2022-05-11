@@ -64,10 +64,14 @@ buildtest:
       cat /etc/os-release
       python3 --version
       tar --version
-      echo =======================================
       SRCDIR=$CI_PROJECT_DIR
       CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
-      if [ ! -z "$CI_COMMIT_TAG" ]; then git checkout $CI_COMMIT_TAG; fi
+      if [ ! -z "$CI_COMMIT_TAG" ]
+      then
+          echo "testing $CI_COMMIT_TAG"
+          git checkout $CI_COMMIT_TAG || exit 1
+      fi
+      echo =======================================
       TESTDIR=$HOME/dmftar-testing
       mkdir -p $TESTDIR
       if [ ! -d $TESTDIR/dataset1 ]
@@ -165,21 +169,25 @@ functest OpenSuSE_leap:
     - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
     - if: $TASKNAME == "testbuild"
   script:
-    - PATH=/opt/python3/bin:$PATH
-    - cd $CI_PROJECT_DIR
-    - CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
-    - if [ -z "$CI_COMMIT_TAG" ]; then exit 1; fi
-    - git checkout $CI_COMMIT_TAG
-    - TAG_VERSION=$(echo $CI_COMMIT_TAG |awk -F- '{ print $2 }')
-    - TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- -v dist="$DIST" '{ if ($3) { print dist $3 } else { print dist 1 } }')
-    - rpmbuild -ba $CI_PROJECT_NAME.spec
-      --define "tag_version $TAG_VERSION" 
-      --define "tag_release $TAG_RELEASE"
-      --define "project_url $CI_PROJECT_URL"
-      --define "user_name $GITLAB_USER_NAME"
-      --define "user_email $GITLAB_USER_EMAIL"
-      --define "_sourcedir $CI_PROJECT_DIR"
-      --define "_topdir $CI_PROJECT_DIR"
+    - |
+      PATH=/opt/python3/bin:$PATH
+      cd $CI_PROJECT_DIR
+      echo ---------------------------------------
+      CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
+      if [ -z "$CI_COMMIT_TAG" ]; then exit 1; fi
+      echo building $CI_COMMIT_TAG
+      git checkout $CI_COMMIT_TAG || exit 1
+      echo ---------------------------------------
+      TAG_VERSION=$(echo $CI_COMMIT_TAG |awk -F- '{ print $2 }')
+      TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- -v dist="$DIST" '{ if ($3) { print dist $3 } else { print dist 1 } }')
+      rpmbuild -ba $CI_PROJECT_NAME.spec \
+          --define "tag_version $TAG_VERSION" \
+          --define "tag_release $TAG_RELEASE" \
+          --define "project_url $CI_PROJECT_URL" \
+          --define "user_name $GITLAB_USER_NAME" \
+          --define "user_email $GITLAB_USER_EMAIL" \
+          --define "_sourcedir $CI_PROJECT_DIR" \
+          --define "_topdir $CI_PROJECT_DIR"
   after_script:
     - source after_script.env
     - mkdir -p $PACKAGE_DIR
@@ -238,13 +246,20 @@ debpkg debian_10:
 # we use dpkg-deb wrapper to change the output directory to '.'
 # otherwise it would output outside the source tree, which is a no-no
   script:
-    - CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
-    - if [ -z "$CI_COMMIT_TAG" ]; then exit 1; fi
-    - git checkout $CI_COMMIT_TAG
-    - TAG_VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
-    - TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
-    - if ! grep -q "${TAG_VERSION}-$TAG_RELEASE" debian/changelog; then dch -v "${TAG_VERSION}-$TAG_RELEASE" --distribution buster --package dmftar "changes unknown; packaged by gitlab-ci"; fi
-    - PATH=$(pwd)/debian:$PATH fakeroot debian/rules binary
+      |
+      echo ---------------------------------------
+      CI_COMMIT_TAG=${CI_COMMIT_TAG:-$BUILD_VERSION}
+      if [ -z "$CI_COMMIT_TAG" ]; then exit 1; fi
+      echo building $CI_COMMIT_TAG
+      git checkout $CI_COMMIT_TAG || exit 1
+      echo ---------------------------------------
+      TAG_VERSION=$(echo $CI_COMMIT_TAG | awk -F- '{ print $2 }')
+      TAG_RELEASE=$(echo $CI_COMMIT_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
+      if ! grep -q "${TAG_VERSION}-$TAG_RELEASE" debian/changelog
+      then
+          dch -v "${TAG_VERSION}-$TAG_RELEASE" --distribution buster --package dmftar "changes unknown; packaged by gitlab-ci"
+      fi
+      PATH=$(pwd)/debian:$PATH fakeroot debian/rules binary
   artifacts:
     paths:
       - ./dmftar_*.deb
