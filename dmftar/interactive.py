@@ -83,7 +83,7 @@ class DirEntryError(Exception):
 class DirEntry(IndexEntry):
     '''represents a single entry in a dmftar index'''
 
-    # pylint: disable=attribute-defined-outside-init
+    # pylint: disable=no-member,attribute-defined-outside-init
 
     def __init__(self, index_number: int, offset: int) -> None:
         '''initialize'''
