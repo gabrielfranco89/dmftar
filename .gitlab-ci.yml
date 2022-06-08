@@ -104,7 +104,7 @@ functest SLES15sp3:
   image: registry.suse.com/suse/sle15:15.3
   before_script:
     - zypper --non-interactive update
-    - zypper --non-interactive install -y python3 tar git gzip
+    - zypper --non-interactive install -y python3 tar git gzip gawk
 
 #functest SLES15:
 #  extends: .functest
@@ -123,7 +123,7 @@ functest OpenSuSE_leap:
   image: opensuse/leap:latest
   before_script:
     - zypper --non-interactive update
-    - zypper --non-interactive install -y python3 tar git gzip
+    - zypper --non-interactive install -y python3 tar git gzip gawk
 
 functest CentOS7:
   extends: .functest
