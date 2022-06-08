@@ -919,10 +919,10 @@ def listdir_files_long(files: List[DirEntry], _options: int) -> None:
     '''Show long listing for individual files'''
 
     # max width of owner/group
-    w_owner = max([(len(x.owner) + len(x.group)) for x in files]) + 2
+    w_owner = max((len(x.owner) + len(x.group)) for x in files) + 2
 
     # max width of size
-    w_size = max([len(f'{x.size}') for x in files]) + 2
+    w_size = max(len(f'{x.size}') for x in files) + 2
     w_size = max(7, w_size)
 
     for entry in files:
@@ -1219,7 +1219,7 @@ def cmd_show(argv: List[str]) -> None:
             # empty list
             continue
 
-        max_width = max([len(x) for x in fullpaths])
+        max_width = max(len(x) for x in fullpaths)
         if max_width < TERM_WIDTH:
             for fullpath in sorted(fullpaths):
                 out(fullpath)
