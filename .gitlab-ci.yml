@@ -246,12 +246,7 @@ rpmbuild CentOS-8:
   before_script:
     - yum -y install python3 bash rpm-build git
     - DIST=el8.
-  after_script:
-    - echo
-  artifacts:
-    paths:
-      - RPMS/noarch/dmftar*.noarch.rpm
-    expire_in: 1 week
+    - echo PACKAGE_DIR=packages/el8/ >after_script.env
 
 debpkg debian_10:
   stage: rpmbuild
