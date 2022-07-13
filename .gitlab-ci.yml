@@ -244,7 +244,7 @@ rpmbuild CentOS-8:
     - docker
   image: quay.io/centos/centos:stream8
   before_script:
-    - yum -y install python3 bash rpm-build git
+    - yum -y install python3 bash rpm-build git rsync
     - DIST=el8.
     - echo PACKAGE_DIR=packages/el8/ >after_script.env
 
