@@ -40,16 +40,54 @@ Requirements:
 * Python >= 3.6 is required
 * GNU tar is required
 
+
+Building dmftar by hand
+-----------------------
+
+Build requirements:
+
+* pip
+* build
+* flit
+* wheel
+* xxhash (optional)
+
+The recommended way to build Python software is to use a virtual environment.
+Create and activate a virtual environment:
+
+```
+    $ cd $HOME
+    $ python3 -m venv dmftar
+    $ source dmftar/bin/activate
+```
+
+Install the build requirements from the source dir:
+
+```
+    $ pip install -r requirements.txt
+```
+
+Build the software:
+
+```
+    $ python3 -m build
+```
+
+The output should end with `Successfully built dmftar-...`.
+
+Install:
+
+```
+    $ pip install .
+```
+
+
+
+
 * recreating the man page `dmftar.1`:
 
 ```
     $ ronn --organization SURFsara -r dmftar.1.ronn
-```
-
-* use `setup.py` to install
-
-```
-    # ./setup.py install --prefix=/usr/local
 ```
 
 * or use `build_rpm.sh` to make an RPM package
