@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dmftar"
+version = "2.3"
+authors = [
+    { name="SURF Data Services", email="helpdesk@surf.nl" },
+]
+summary = "DMF aware tar utility"
+description = """dmftar creates and extracts data archives.
+A dmftar archive may consists of multiple tar volumes.
+Each volume is checksummed to validate its integrity.
+dmftar is DMF aware, meaning that it takes into account the tape subsystem,
+and will invoke the dmget/dmput utilities if found on the system.
+The scp file transfer command is used when working with remote archives.
+dmftar relies on GNU tar for its multi-volume feature.
+"""
+readme = "README.md"
+license = { file="LICENSE.txt" }
+requires-python = ">=3.6"
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "License :: OSI Approved :: Apache Software License",
+    "Natural Language :: English",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Archiving",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: System Administrators",
+]
+
+[project.urls]
+"Homepage" = "https://gitlab.com/surfsara/dmftar"
+"Bug Tracker" = "https://servicedesk.surf.nl"
