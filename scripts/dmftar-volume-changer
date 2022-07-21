@@ -17,9 +17,10 @@
 #   limitations under the License.
 #
 
-PREFIX=/usr/local
-PYTHONPATH=$PREFIX/lib/python
-export PYTHONPATH
+PYTHON="PYTHON_XXX"
+VIRTUALENV="VIRTUALENV_XXX"
+PREFIX="PREFIX_XXX"
 
-exec $PREFIX/sbin/dmftar-volume-changer.py "$@"
+source "$VIRTUALENV/bin/activate"
 
+exec $PYTHON "$PREFIX/sbin/dmftar-volume-changer.py" "$@"
