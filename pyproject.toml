@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
 
 [project]
 name = "dmftar"
@@ -31,6 +31,7 @@ classifiers = [
     "Intended Audience :: End Users/Desktop",
     "Intended Audience :: System Administrators",
 ]
+url = "https://gitlab.com/surfsara/dmftar"
 
 [project.urls]
 "Homepage" = "https://gitlab.com/surfsara/dmftar"
