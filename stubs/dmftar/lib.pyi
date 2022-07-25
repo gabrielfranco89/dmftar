@@ -1,5 +1,4 @@
-from typing import Dict, List, Union, IO, Generator
-from re import Pattern
+from typing import Dict, List, Union, IO, Generator, Pattern
 
 REGEX_EXPAND_CMD: Pattern
 
