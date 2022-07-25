@@ -34,11 +34,11 @@ classifiers = [
     "Intended Audience :: End Users/Desktop",
     "Intended Audience :: System Administrators",
 ]
-homepage = "https://gitlab.com/surfsara/dmftar"
 dependencies = [
     "xxhash",
 ]
 
 [project.urls]
 "Homepage" = "https://gitlab.com/surfsara/dmftar"
+"Source" = "https://gitlab.com/surfsara/dmftar"
 "Bug Tracker" = "https://servicedesk.surf.nl"
