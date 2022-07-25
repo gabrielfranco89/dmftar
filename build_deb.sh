@@ -3,6 +3,12 @@
 #	build_deb.sh
 #
 
+echo
+echo "sorry, but the build_deb.sh script is broken at the moment"
+echo "please see the README.md on how to install dmftar"
+echo
+exit 2
+
 if [[ -z $1 ]]
 then
 	echo "usage: build_deb.sh <release-tag>"

@@ -1,0 +1,53 @@
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "dmftar"
+version = "2.3"
+authors = [
+    { name="SURF Data Services", email="helpdesk@surf.nl" },
+]
+description = "DMF aware tar utility"
+readme = { text="""dmftar is a tool for archiving large datasets in SURF's
+archiving facility. dmftar uses GNU tar to pack files together, and
+splitting the total dataset into multiple volumes, allowing for easier
+transfers.
+
+dmftar has builtin checksumming to verify the integrity of the archive.
+Separate index files allow for quick searches of specific files.
+
+SURF's long term archive uses HPE DMF (Data Management Framework), and
+is backed by tape. dmftar detects DMF and takes care of staging files
+from tape, if needed.
+""", content-type="text/plain" }
+license = { file="LICENSE.txt" }
+requires-python = ">=3.6"
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "License :: OSI Approved :: Apache Software License",
+    "Natural Language :: English",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Archiving",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: System Administrators",
+]
+dependencies = [
+]
+[project.optional-dependencies]
+algorithms = [
+    "xxhash",
+]
+
+[project.urls]
+"Homepage" = "https://gitlab.com/surfsara/dmftar"
+"Source" = "https://gitlab.com/surfsara/dmftar"
+"Bug Tracker" = "https://servicedesk.surf.nl"
+
+[project.scripts]
+dmftar = "dmftar.main:run"
+dmftar-server = "dmftar.server:run"
+dmftar-volume-changer = "dmftar.volume_changer:run"
+
