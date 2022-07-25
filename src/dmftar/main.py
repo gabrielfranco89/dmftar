@@ -132,6 +132,7 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
             sys.exit(1)
 
         if opts.version:
+            # pylint: disable=import-outside-toplevel
             import dmftar
             print(f'{PROG} version {dmftar.__version__}')
             print('Copyright 2014 SURFsara B.V.')
