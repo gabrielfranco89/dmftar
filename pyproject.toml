@@ -51,6 +51,6 @@ dmftar = "dmftar.main:run"
 dmftar-server = "dmftar.server:run"
 dmftar-volume-changer = "dmftar.volume_changer:run"
 
-[dmftar.flit.external-data]
+[tool.flit.external-data]
 directory = "data"
 
