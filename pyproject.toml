@@ -42,3 +42,9 @@ dependencies = [
 "Homepage" = "https://gitlab.com/surfsara/dmftar"
 "Source" = "https://gitlab.com/surfsara/dmftar"
 "Bug Tracker" = "https://servicedesk.surf.nl"
+
+[project.scripts]
+dmftar = "dmftar.main:run"
+dmftar-server = "dmftar.server:run"
+dmftar-volume-changer = "dmftar.volume_changer:run"
+
