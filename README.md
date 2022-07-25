@@ -51,7 +51,7 @@ Create and activate a virtual environment:
 
 Build requirements:
 
-* pip
+* pip3
 * build
 * flit
 * wheel
@@ -60,7 +60,7 @@ Build requirements:
 Install the build requirements from the source dir:
 
 ```
-    $ pip install -r requirements.txt
+    $ pip3 install -r requirements.txt
 ```
 
 Build the software:
