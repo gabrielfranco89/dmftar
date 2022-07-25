@@ -40,18 +40,6 @@ Requirements:
 * Python >= 3.6 is required
 * GNU tar is required
 
-
-Building dmftar by hand
------------------------
-
-Build requirements:
-
-* pip
-* build
-* flit
-* wheel
-* xxhash (optional)
-
 The recommended way to build Python software is to use a virtual environment.
 Create and activate a virtual environment:
 
@@ -60,6 +48,14 @@ Create and activate a virtual environment:
     $ python3 -m venv dmftar
     $ source dmftar/bin/activate
 ```
+
+Build requirements:
+
+* pip
+* build
+* flit
+* wheel
+* xxhash (optional)
 
 Install the build requirements from the source dir:
 
@@ -70,19 +66,10 @@ Install the build requirements from the source dir:
 Build the software:
 
 ```
-    $ python3 -m build
+    $ flit build
 ```
 
-The output should end with `Successfully built dmftar-...`.
-
-Install:
-
-```
-    $ pip install .
-```
-
-
-
+The output should end with `Built wheel: dist/dmftar-...`.
 
 * recreating the man page `dmftar.1`:
 
@@ -90,18 +77,41 @@ Install:
     $ ronn --organization SURF -r dmftar.1.ronn
 ```
 
-* or use `build_rpm.sh` to make an RPM package
+Installation:
+
+There are different ways to install Python software depending on your
+situation. You may install into a virtual environment, directly onto
+the system, or into your user (HOME) directory.
 
 ```
-    $ ./build_rpm.sh release-2.0
+    $ flit install
 ```
+
+Example of a user install using a specific Python interpreter:
+
+```
+    $ flit install --user --python /usr/bin/python3.6
+```
+
+* if the installation breaks with an ugly stack trace, that is usally a sign
+  that the (system) software is too old. Try installation into a new, fresh,
+  and updated virtual environment.
 
 * for remote functionality to work correctly, the `dmftar-volume-changer`
-  and `dmftar-server` must be available in the user's default PATH
+  and `dmftar-server` must be available in the user's default PATH.
+  Mind that using a virtualenv typically breaks this functionality,
+  and you may have to fix this "by hand". The fix is to make these commands
+  available in the user's default PATH, so that a command like
+
+    ssh user@remote dmftar-server
+
+  will correctly start the dmftar server-side process.
+  The same thing applies for the volume-changer.
 
 * xxhash is suggested (but not required).
-  Either install the `xxhash` Python module or the `xxhash` package
-  containing the external commands
+  Usually `flit` will automatically add it to the installation.
+  Otherwise, either install the `xxhash` Python module or the `xxhash` package
+  (from the OS distribution) containing the external commands
 
 
 Running the test-suite
@@ -144,13 +154,3 @@ $ cd $HOME/dmftar-testing && $SRCDIR/runtests.sh
 ```
 
 * set env var `DATASET` to pass an alternate dataset
-
-
-gitlab CI/CD
-------------
-
-gitlab CI/CD is supported;
-
-* runs build test and unittest on every tag
-* runs a functionality test on tag `test*` and/or `release-*`
-* builds a .rpm file on tag `release-*`
