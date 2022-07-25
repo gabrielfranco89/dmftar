@@ -35,6 +35,9 @@ classifiers = [
     "Intended Audience :: System Administrators",
 ]
 dependencies = [
+]
+[project.optional-dependencies]
+algorithms = [
     "xxhash",
 ]
 
