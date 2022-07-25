@@ -21,6 +21,9 @@ PYTHON="PYTHON_XXX"
 VIRTUALENV="VIRTUALENV_XXX"
 PREFIX="PREFIX_XXX"
 
-source "$VIRTUALENV/bin/activate"
+if [ ! -z "$VIRTUALENV" ]
+then
+    source "$VIRTUALENV/bin/activate"
+fi
 
-exec $PYTHON "$PREFIX/sbin/dmftar_main.py" "$@"
+exec "$PYTHON" "$PREFIX/sbin/dmftar_main.py" "$@"
