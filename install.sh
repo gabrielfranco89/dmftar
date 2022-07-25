@@ -79,7 +79,7 @@ then
     short_usage
 fi
 
-while getopts "hp:" opt
+while getopts "hp:v:" opt
 do
     case "$opt" in
         h)
