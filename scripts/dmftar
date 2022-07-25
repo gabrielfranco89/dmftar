@@ -23,4 +23,4 @@ PREFIX="PREFIX_XXX"
 
 source "$VIRTUALENV/bin/activate"
 
-exec $PYTHON "$PREFIX/sbin/dmftar.py" "$@"
+exec $PYTHON "$PREFIX/sbin/dmftar_main.py" "$@"

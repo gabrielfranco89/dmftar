@@ -49,7 +49,6 @@ build_script() {
 install_script() {
     local filename="$1"
 
-    # TODO FIXME this is an issue for dmftar_main.py
     install -m 755 -u root -g root -D "build/${filename}.py" "$BUILDROOT$PREFIX/sbin/${filename}.py" || exit 1
     install -m 755 -u root -g root -D "build/$filename" "$BUILDROOT$PREFIX/bin/$filename"
 }
