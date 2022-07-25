@@ -49,10 +49,10 @@ from dmftar.stdio import stdout, error, debug
 from dmftar.archive import Archive
 from dmftar.config import Config
 from dmftar.volume import Volume
+import dmftar
 
 PROG = stdio.PROG = 'dmftar-server'
-VERSION = '2.2'
-SERVER_HELLO = f'{PROG} {VERSION}'
+SERVER_HELLO = f'{PROG} {dmftar.__version__}'
 MAX_LINE = 32 * 1024
 
 # recognize a volume file
@@ -396,7 +396,7 @@ def cmd_unlock(volume_dir: str) -> None:
 def cmd_version(_arg: str) -> None:
     '''print version number'''
 
-    stdout(VERSION)
+    stdout(dmftar.__version__)
 
 
 def cmd_quit(_arg: str) -> None:

@@ -50,7 +50,6 @@ from dmftar.config import Config
 
 # set program name
 PROG = stdio.PROG = 'dmftar'
-VERSION = '2.3'
 
 
 class OptionError(Exception):
@@ -133,7 +132,8 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
             sys.exit(1)
 
         if opts.version:
-            print(f'{PROG} version {VERSION}')
+            import dmftar
+            print(f'{PROG} version {dmftar.__version__}')
             print('Copyright 2014 SURFsara B.V.')
             print('Copyright 2021 SURF bv')
             sys.exit(0)

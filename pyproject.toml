@@ -4,7 +4,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name = "dmftar"
-version = "2.3"
+dynamic = ["version"]
 authors = [
     { name="SURF Data Services", email="helpdesk@surf.nl" },
 ]
@@ -36,6 +36,7 @@ classifiers = [
 ]
 dependencies = [
 ]
+
 [project.optional-dependencies]
 algorithms = [
     "xxhash",
