@@ -1,7 +1,7 @@
 dmftar
 ======
 
-This software is a tool for archiving large datasets in SURFsara's
+This software is a tool for archiving large datasets in SURF's
 archiving facility. dmftar uses GNU `tar` to pack files together, and
 splitting the total dataset into multiple volumes, allowing for easier
 transfers.
@@ -9,7 +9,7 @@ transfers.
 `dmftar` has builtin checksumming to verify the integrity of the archive.
 Separate index files allow for quick searches of specific files.
 
-SURFsara's long term archive uses HPE DMF (Data Management Framework), and
+SURF's long term archive uses HPE DMF (Data Management Framework), and
 is backed by tape. `dmftar` detects DMF and takes care of staging files
 from tape, if needed.
 
@@ -87,7 +87,7 @@ Install:
 * recreating the man page `dmftar.1`:
 
 ```
-    $ ronn --organization SURFsara -r dmftar.1.ronn
+    $ ronn --organization SURF -r dmftar.1.ronn
 ```
 
 * or use `build_rpm.sh` to make an RPM package
