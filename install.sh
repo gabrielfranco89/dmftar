@@ -108,6 +108,8 @@ if [ ! -z "$VIRTUALENV" ]
 then
     "$PYTHON" -m venv "$VIRTUALENV"     || exit 1
     source "$VIRTUALENV/bin/activate"   || exit 1
+    # switch to default (virtualenv) python3
+    PYTHON="python3"
 fi
 
 pip3 install -r requirements.txt        || exit 1
