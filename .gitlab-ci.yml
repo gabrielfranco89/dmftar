@@ -9,10 +9,10 @@ variables:
 stages:
   - linting
   - unittest
-#  - buildtest
-#  - functest
-#  - rpmbuild
-#  - deploy
+  - buildtest
+  - functest
+  - rpmbuild
+  - deploy
 
 linting:
   stage: linting
