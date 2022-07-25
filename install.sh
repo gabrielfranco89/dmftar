@@ -98,6 +98,7 @@ do
 done
 shift $((OPTIND - 1))
 
+# check that we are currently in the source dir
 if [ ! -f dmftar.1.ronn ]
 then
     echo "cd: please change to the dmftar/ source directory"
@@ -106,6 +107,7 @@ fi
 
 if [ ! -z "$VIRTUALENV" ]
 then
+    # create virtualenv
     "$PYTHON" -m venv "$VIRTUALENV"     || exit 1
     source "$VIRTUALENV/bin/activate"   || exit 1
     # switch to default (virtualenv) python3
@@ -115,20 +117,16 @@ fi
 pip3 install -r requirements.txt        || exit 1
 
 "$PYTHON" -m build                      || exit 1
-
-pip3 install .                          || exit 1
-
 build_script dmftar                     || exit 1
 build_script dmftar-server              || exit 1
 build_script dmftar-volume-changer      || exit 1
+build_man dmftar.1                      || exit 1
 
+pip3 install .                          || exit 1
 install_script dmftar                   || exit 1
 install_script dmftar-server            || exit 1
 install_script dmftar-volume-changer    || exit 1
-
-build_man dmftar.1                      || exit 1
 install_man dmftar.1                    || exit 1
-
 install_doc LICENSE.txt                 || exit 1
 
 # EOB
