@@ -106,15 +106,15 @@ fi
 
 if [ ! -z "$VIRTUALENV" ]
 then
-    $PYTHON -m venv "$VIRTUALENV"       || exit 1
+    "$PYTHON" -m venv "$VIRTUALENV"     || exit 1
     source "$VIRTUALENV/bin/activate"   || exit 1
 fi
 
-pip install -r requirements.txt         || exit 1
+pip3 install -r requirements.txt        || exit 1
 
-$PYTHON -m build                        || exit 1
+"$PYTHON" -m build                      || exit 1
 
-pip install .                           || exit 1
+pip3 install .                          || exit 1
 
 build_script dmftar                     || exit 1
 build_script dmftar-server              || exit 1
