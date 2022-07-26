@@ -22,7 +22,7 @@ linting:
     - if: $TASKNAME
   tags:
     - docker
-  image: python:3.7-buster
+  image: python:3.7-slim-bullseye
   script:
     - |
       pip3 install pylint mypy flake8 vulture
@@ -36,7 +36,7 @@ unittest:
     - if: $TASKNAME
   tags:
     - docker
-  image: python:3.6-alpine
+  image: python:3.7-slim-bullseye
   script:
     - PYTHONPATH=$CI_PROJECT_DIR python3 -m unittest test_dmftar
 
@@ -48,7 +48,7 @@ buildtest:
     - if: $TASKNAME
   tags:
     - docker
-  image: python:3.6-alpine
+  image: python:3.7-slim-bullseye
   script:
     - ./setup.py build
 
