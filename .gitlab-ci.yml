@@ -7,10 +7,10 @@ variables:
   GIT_STRATEGY: clone
 
 stages:
-  - functest
   - linting
   - unittest
   - buildtest
+  - functest
   - rpmbuild
   - deploy
 
@@ -63,12 +63,7 @@ buildtest:
     - if: $TASKNAME == "functest"
   script:
     - |
-      set -x
-      echo "TD script"
-      echo "TD PATH=$PATH"
       . $HOME/venv-dmftar/bin/activate
-      echo "TD PATH=$PATH"
-      type python3
       echo =======================================
       cat /etc/os-release
       python3 --version
