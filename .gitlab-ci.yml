@@ -145,7 +145,7 @@ functest CentOS7:
     - docker
   image: centos:centos7
   before_script:
-    - yum -y install python3 tar git
+    - yum -y install python3 tar git gcc python3-devel glibc-devel
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
