@@ -63,7 +63,10 @@ buildtest:
     - if: $TASKNAME == "functest"
   script:
     - |
-      source $HOME/venv-dmftar/bin/activate
+      set -x
+      echo $PATH
+      . $HOME/venv-dmftar/bin/activate
+      echo $PATH
       echo =======================================
       cat /etc/os-release
       python3 --version
