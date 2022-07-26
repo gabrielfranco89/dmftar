@@ -89,7 +89,7 @@ buildtest:
       python3 -m venv $HOME/venv-dmftar
       source $HOME/venv-dmftar/bin/activate
       pip3 install -U -r requirements.txt
-      flit build && flit install
+      flit build && FLIT_ROOT_INSTALL=1 flit install
       cd $TESTDIR && $SRCDIR/testing/runtests.sh
 
 functest SLES12:
