@@ -51,11 +51,12 @@ Create and activate a virtual environment:
 
 Build requirements:
 
+* git
 * pip3
-* build
-* flit
-* wheel
-* xxhash (optional)
+  - build
+  - flit
+  - wheel
+  - xxhash (optional)
 
 Install the build requirements from the source dir:
 
