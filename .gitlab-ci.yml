@@ -146,7 +146,7 @@ functest CentOS7:
     - docker
   image: centos:centos7
   before_script:
-    - yum -y install python3 tar git gcc python3-devel glibc-devel
+    - yum -y install python3 tar git
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
@@ -156,7 +156,7 @@ functest CentOS8:
     - docker
   image: quay.io/centos/centos:stream8
   before_script:
-    - yum -y install python3 tar diffutils git gcc python3-devel glibc-devel
+    - yum -y install python3 tar diffutils git
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
@@ -195,7 +195,7 @@ functest ubuntu_bionic:
     - DEBIAN_FRONTEND=noninteractive
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
-    - apt update && apt install -y python3 tar python3-distutils git
+    - apt update && apt install -y python3 python3-venv tar git
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
@@ -208,7 +208,7 @@ functest ubuntu_focal:
     - DEBIAN_FRONTEND=noninteractive
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
-    - apt update && apt install -y python3 tar python3-distutils git
+    - apt update && apt install -y python3 python3-venv tar git
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
