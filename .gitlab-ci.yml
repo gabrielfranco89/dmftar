@@ -92,6 +92,7 @@ buildtest:
           cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh
       fi
       cd $SRCDIR
+      pip3 install --upgrade pip
       pip3 install -U -r requirements.txt
       flit build && FLIT_ROOT_INSTALL=1 flit install
       cd $TESTDIR && $SRCDIR/testing/runtests.sh
