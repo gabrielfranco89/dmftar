@@ -107,6 +107,7 @@ functest SLES12:
     - echo "TD before_script"
     - echo "TD PATH=$PATH"
     - which python3.6
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3.6 -m venv $HOME/venv-dmftar
 
 functest SLES15sp3:
@@ -118,6 +119,7 @@ functest SLES15sp3:
   before_script:
     - zypper --non-interactive update
     - zypper --non-interactive install -y python3 tar git gzip gawk
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
 #functest SLES15:
@@ -138,6 +140,7 @@ functest OpenSuSE_leap:
   before_script:
     - zypper --non-interactive update
     - zypper --non-interactive install -y python3 tar git gzip gawk
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
 functest CentOS7:
@@ -147,6 +150,7 @@ functest CentOS7:
   image: centos:centos7
   before_script:
     - yum -y install python3 tar git
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
 functest CentOS8:
@@ -156,6 +160,7 @@ functest CentOS8:
   image: quay.io/centos/centos:stream8
   before_script:
     - yum -y install python3 tar diffutils git
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
 functest debian_10:
@@ -168,6 +173,7 @@ functest debian_10:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt-get update && apt-get -y install python3 python3-venv tar git
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
 functest debian_11:
@@ -180,6 +186,7 @@ functest debian_11:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt-get update && apt-get -y install python3 python3-venv tar git
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
 functest ubuntu_bionic:
@@ -192,6 +199,7 @@ functest ubuntu_bionic:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt update && apt install -y python3 tar python3-distutils git
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
 functest ubuntu_focal:
@@ -204,6 +212,7 @@ functest ubuntu_focal:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt update && apt install -y python3 tar python3-distutils git
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
 .rpmbuild:
