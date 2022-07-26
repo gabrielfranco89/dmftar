@@ -106,7 +106,6 @@ Example of a user install using a specific Python interpreter:
     ssh user@remote dmftar-server
 
   will correctly start the dmftar server-side process.
-  The same thing applies for the volume-changer.
 
 * xxhash is suggested (but not required).
   Usually `flit` will automatically add it to the installation.
