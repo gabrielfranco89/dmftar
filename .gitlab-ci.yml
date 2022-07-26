@@ -51,6 +51,7 @@ buildtest:
   image: python:3.7-slim-bullseye
   script:
     - |
+      apt-get update && apt-get install -y git
       pip3 install -U -r requirements.txt
       flit build
 
