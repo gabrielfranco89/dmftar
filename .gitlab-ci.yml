@@ -63,6 +63,7 @@ buildtest:
     - if: $TASKNAME == "functest"
   script:
     - |
+      source $HOME/venv-dmftar/bin/activate
       echo =======================================
       cat /etc/os-release
       python3 --version
@@ -86,8 +87,6 @@ buildtest:
           cd $TESTDIR && $SRCDIR/testing/generate_dataset.sh
       fi
       cd $SRCDIR
-      python3 -m venv $HOME/venv-dmftar
-      source $HOME/venv-dmftar/bin/activate
       pip3 install -U -r requirements.txt
       flit build && FLIT_ROOT_INSTALL=1 flit install
       cd $TESTDIR && $SRCDIR/testing/runtests.sh
@@ -99,7 +98,7 @@ functest SLES12:
     - SLES-12
     - "12.5"
   before_script:
-    - PATH=/opt/python3/bin:$PATH
+    - python3.6 -m venv $HOME/venv-dmftar
 
 functest SLES15sp3:
   extends: .functest
@@ -110,6 +109,7 @@ functest SLES15sp3:
   before_script:
     - zypper --non-interactive update
     - zypper --non-interactive install -y python3 tar git gzip gawk
+    - python3 -m venv $HOME/venv-dmftar
 
 #functest SLES15:
 #  extends: .functest
@@ -129,6 +129,7 @@ functest OpenSuSE_leap:
   before_script:
     - zypper --non-interactive update
     - zypper --non-interactive install -y python3 tar git gzip gawk
+    - python3 -m venv $HOME/venv-dmftar
 
 functest CentOS7:
   extends: .functest
@@ -137,6 +138,7 @@ functest CentOS7:
   image: centos:centos7
   before_script:
     - yum -y install python3 tar git
+    - python3 -m venv $HOME/venv-dmftar
 
 functest CentOS8:
   extends: .functest
@@ -145,6 +147,7 @@ functest CentOS8:
   image: quay.io/centos/centos:stream8
   before_script:
     - yum -y install python3 tar diffutils git
+    - python3 -m venv $HOME/venv-dmftar
 
 functest debian_10:
   extends: .functest
@@ -156,6 +159,7 @@ functest debian_10:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt-get update && apt-get -y install python3 python3-venv tar git
+    - python3 -m venv $HOME/venv-dmftar
 
 functest debian_11:
   extends: .functest
@@ -167,6 +171,7 @@ functest debian_11:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt-get update && apt-get -y install python3 python3-venv tar git
+    - python3 -m venv $HOME/venv-dmftar
 
 functest ubuntu_bionic:
   extends: .functest
@@ -178,6 +183,7 @@ functest ubuntu_bionic:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt update && apt install -y python3 tar python3-distutils git
+    - python3 -m venv $HOME/venv-dmftar
 
 functest ubuntu_focal:
   extends: .functest
@@ -189,6 +195,7 @@ functest ubuntu_focal:
     - echo "Europe/Amsterdam" >/etc/timezone
     - ln -sf /usr/share/zoneinfo/Europe/Amsterdam /etc/localtime
     - apt update && apt install -y python3 tar python3-distutils git
+    - python3 -m venv $HOME/venv-dmftar
 
 .rpmbuild:
   stage: rpmbuild
