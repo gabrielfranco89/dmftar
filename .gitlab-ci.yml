@@ -64,9 +64,11 @@ buildtest:
   script:
     - |
       set -x
-      echo $PATH
+      echo "TD script"
+      echo "TD PATH=$PATH"
       . $HOME/venv-dmftar/bin/activate
-      echo $PATH
+      echo "TD PATH=$PATH"
+      which python3
       echo =======================================
       cat /etc/os-release
       python3 --version
@@ -101,6 +103,10 @@ functest SLES12:
     - SLES-12
     - "12.5"
   before_script:
+    - set -x
+    - echo "TD before_script"
+    - echo "TD PATH=$PATH"
+    - which python3.6
     - python3.6 -m venv $HOME/venv-dmftar
 
 functest SLES15sp3:
