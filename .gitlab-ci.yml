@@ -7,10 +7,10 @@ variables:
   GIT_STRATEGY: clone
 
 stages:
+  - functest
   - linting
   - unittest
   - buildtest
-  - functest
   - rpmbuild
   - deploy
 
