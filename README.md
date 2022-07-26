@@ -60,7 +60,7 @@ Build requirements:
 Install the build requirements from the source dir:
 
 ```
-    $ pip3 install -r requirements.txt
+    $ pip3 install -U -r requirements.txt
 ```
 
 Build the software:
