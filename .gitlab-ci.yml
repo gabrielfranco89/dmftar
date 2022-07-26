@@ -50,7 +50,9 @@ buildtest:
     - docker
   image: python:3.7-slim-bullseye
   script:
-    - ./setup.py build
+    - |
+      pip3 install -U -r requirements.txt
+      flit build
 
 .functest:
   stage: functest
