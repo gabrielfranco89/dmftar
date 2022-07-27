@@ -1,0 +1,11 @@
+dmftar is a tool for archiving large datasets in SURF's
+archiving facility. dmftar uses GNU tar to pack files together, and
+splitting the total dataset into multiple volumes, allowing for easier
+transfers.
+
+dmftar has builtin checksumming to verify the integrity of the archive.
+Separate index files allow for quick searches of specific files.
+
+SURF's long term archive uses HPE DMF (Data Management Framework), and
+is backed by tape. dmftar detects DMF and takes care of staging files
+from tape, if needed.
