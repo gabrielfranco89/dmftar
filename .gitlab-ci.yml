@@ -86,12 +86,15 @@ buildtest:
 functest SLES12:
   extends: .functest
   tags:
-    - devel
-    - SLES-12
-    - "12.5"
+    - docker
+    - dps
+  image: registry.suse.com/suse/sles12sp5
   before_script:
-    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
-    - python3.6 -m venv $HOME/venv-dmftar
+    - |
+      zypper -n update
+      zypper -n install python3 python36 tar git gzip gawk
+      if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
+      python3.6 -m venv $HOME/venv-dmftar
 
 functest SLES15sp3:
   extends: .functest
@@ -100,10 +103,11 @@ functest SLES15sp3:
     - dps
   image: registry.suse.com/suse/sle15:15.3
   before_script:
-    - zypper --non-interactive update
-    - zypper --non-interactive install -y python3 tar git gzip gawk
-    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
-    - python3 -m venv $HOME/venv-dmftar
+    - |
+      zypper -n update
+      zypper -n install -y python3 tar git gzip gawk
+      if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
+      python3 -m venv $HOME/venv-dmftar
 
 #functest SLES15:
 #  extends: .functest
@@ -121,10 +125,11 @@ functest OpenSuSE_leap:
     - docker
   image: opensuse/leap:latest
   before_script:
-    - zypper --non-interactive update
-    - zypper --non-interactive install -y python3 tar git gzip gawk
-    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
-    - python3 -m venv $HOME/venv-dmftar
+    - |
+      zypper -n update
+      zypper -n install -y python3 tar git gzip gawk
+      if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
+      python3 -m venv $HOME/venv-dmftar
 
 functest CentOS7:
   extends: .functest
@@ -206,22 +211,12 @@ functest ubuntu_focal:
     - if: $TASKNAME == "testbuild"
   script:
     - |
-      PATH=/opt/python3/bin:$PATH
       cd $CI_PROJECT_DIR
       echo ---------------------------------------
       GIT_DESCRIBE="$(git describe --tags)"
       echo "building $GIT_DESCRIBE"
       echo ---------------------------------------
-      TAG_VERSION=$(echo "$GIT_DESCRIBE" |awk -F- '{ print $2 }')
-      TAG_RELEASE=$(echo "$GIT_DESCRIBE" | awk -F- -v dist="$DIST" '{ if ($3) { print dist $3 } else { print dist 1 } }')
-      rpmbuild -ba $CI_PROJECT_NAME.spec \
-          --define "tag_version $TAG_VERSION" \
-          --define "tag_release $TAG_RELEASE" \
-          --define "project_url $CI_PROJECT_URL" \
-          --define "user_name $GITLAB_USER_NAME" \
-          --define "user_email $GITLAB_USER_EMAIL" \
-          --define "_sourcedir $CI_PROJECT_DIR" \
-          --define "_topdir $CI_PROJECT_DIR"
+      ./build_rpm.sh $GIT_DESCRIBE
   after_script:
     - source after_script.env
     - mkdir -p $PACKAGE_DIR
@@ -234,12 +229,15 @@ functest ubuntu_focal:
 rpmbuild SLES-12:
   extends: .rpmbuild
   tags:
-    - devel
-    - SLES-12
-    - "12.5"
+    - docker
+    - dps
+  image: registry.suse.com/suse/sles12sp5
   before_script:
-    - DIST=""
-    - echo PACKAGE_DIR=packages/sles12sp5/ >after_script.env
+    - |
+      zypper -n update
+      zypper -n install python3 python36 tar git gzip gawk
+      DIST=""
+      echo PACKAGE_DIR=packages/sles12sp5/ >after_script.env
 
 rpmbuild CentOS-7:
   extends: .rpmbuild
