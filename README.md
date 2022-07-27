@@ -52,11 +52,10 @@ Create and activate a virtual environment:
 Build requirements:
 
 * git
+* python3-venv
 * pip3
-  - build
   - flit
-  - wheel
-  - xxhash (optional)
+  - xxhash
 
 Install the build requirements from the source dir:
 
@@ -107,11 +106,6 @@ Example of a user install using a specific Python interpreter:
     ssh user@remote dmftar-server
 
   will correctly start the dmftar server-side process.
-
-* xxhash is suggested (but not required).
-  Usually `flit` will automatically add it to the installation.
-  Otherwise, either install the `xxhash` Python module or the `xxhash` package
-  (from the OS distribution) containing the external commands
 
 
 Running the test-suite
