@@ -218,9 +218,10 @@ functest ubuntu_focal:
       echo ---------------------------------------
       ./build_rpm.sh $GIT_DESCRIBE
   after_script:
-    - source after_script.env
+    - source /tmp/$CI_JOB_ID/after_script.env
     - mkdir -p $PACKAGE_DIR
     - rsync --verbose --recursive RPMS/* $PACKAGE_DIR
+    - rm /tmp/$CI_JOB_ID/after_script.env && rmdir /tmp/$CI_JOB_ID
   artifacts:
     paths:
       - packages/*
@@ -235,9 +236,10 @@ rpmbuild SLES-12:
   before_script:
     - |
       zypper -n update
-      zypper -n install python3 python36 tar git gzip gawk
+      zypper -n install python3 python36 python36-pip tar git gzip gawk sed rpm-build net-tools
       DIST=""
-      echo PACKAGE_DIR=packages/sles12sp5/ >after_script.env
+      mkdir -p /tmp/$CI_JOB_ID
+      echo PACKAGE_DIR=packages/sles12sp5/ >/tmp/$CI_JOB_ID/after_script.env
 
 rpmbuild CentOS-7:
   extends: .rpmbuild

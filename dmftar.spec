@@ -27,15 +27,15 @@ Prefix: %{_prefix}
 BuildArch: noarch
 Vendor: SURF Data Preservation Services <helpdesk@surf.nl>
 Url: %{project_url}
-AutoReqProv: no
-%if 0%{?rhel}
-BuildRequires: python3, bash, gzip, rpm-build
-PreReq: python3, bash, tar, openssh, openssh-clients
-%else
-BuildRequires: python3, bash, gzip, rpmbuild
-PreReq: python3, bash, tar, openssh,
-%endif
 Packager: %{user_name} <%{user_email}>
+AutoReqProv: no
+BuildRequires: %{python_pkg}, %{python_pkg}-pip, bash, tar, sed, rpm-build
+%if 0%{?rhel}
+PreReq: %{python_pkg}, bash, tar, openssh, openssh-clients
+%else
+PreReq: %{python_pkg}, bash, tar, openssh
+%endif
+Recommends: %{python_pkg}-xxhash
 
 %description
 dmftar creates and extracts data archives.
@@ -51,13 +51,23 @@ dmftar relies on GNU tar for its multi-volume feature.
 ###%setup -n dmftar-%{version}
 
 %build
-###python3 setup.py build
+rm -f %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
+%{python_cmd} -m venv %{_tmppath}/rpmbuild-dmftar-venv
+source %{_tmppath}/rpmbuild-dmftar-venv/bin/activate
+pip3 install -r %{_sourcedir}/requirements.txt
+cd %{_sourcedir}
+# debug this ... what is the current status?
+git status
+flit build
+deactivate
 
 %install
 cd %{_sourcedir}
 rm -f %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
 rm -rf %{buildroot}
-python3 setup.py install -O1 --root=%{buildroot} --prefix=%{_prefix} --record=%{_sourcedir}/INSTALLED_FILES
+mkdir -p %{buildroot}
+pip install --root %{buildroot} .
+( cd %{buildroot} && find . -type f |sed "s?^.??" ) >INSTALLED_FILES
 
 %clean
 rm -f %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
@@ -67,4 +77,3 @@ rm -rf %{buildroot}
 %defattr(-,root,root)
 
 %changelog
-
