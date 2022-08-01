@@ -56,8 +56,6 @@ rm -f %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
 source %{_tmppath}/rpmbuild-dmftar-venv/bin/activate
 pip3 install -r %{_sourcedir}/requirements.txt
 cd %{_sourcedir}
-# debug this ... what is the current status?
-git status
 flit build
 deactivate
 
