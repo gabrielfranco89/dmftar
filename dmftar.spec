@@ -54,6 +54,7 @@ dmftar relies on GNU tar for its multi-volume feature.
 rm -f %{_sourcedir}/INSTALLED_FILES %{_sourcedir}/MANIFEST
 %{python_cmd} -m venv %{_tmppath}/rpmbuild-dmftar-venv
 source %{_tmppath}/rpmbuild-dmftar-venv/bin/activate
+pip3 install --upgrade pip
 pip3 install -r %{_sourcedir}/requirements.txt
 cd %{_sourcedir}
 flit build
