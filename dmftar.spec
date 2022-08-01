@@ -31,11 +31,11 @@ Packager: %{user_name} <%{user_email}>
 AutoReqProv: no
 BuildRequires: %{python_pkg}, %{python_pkg}-pip, bash, tar, sed, rpm-build
 %if 0%{?rhel}
-PreReq: %{python_pkg}, bash, tar, openssh, openssh-clients
+Requires: %{python_pkg}, bash, tar, openssh, openssh-clients
 %else
-PreReq: %{python_pkg}, bash, tar, openssh
+Requires: %{python_pkg}, bash, tar, openssh
 %endif
-Recommends: %{python_pkg}-xxhash
+Suggests: %{python_pkg}-xxhash
 
 %description
 dmftar creates and extracts data archives.
