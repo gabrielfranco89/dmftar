@@ -158,7 +158,7 @@ functest CentOS8:
     - docker
   image: quay.io/centos/centos:stream8
   before_script:
-    - yum -y install python3 tar diffutils git
+    - dnf -y install python3 tar diffutils git
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
@@ -270,8 +270,8 @@ rpmbuild CentOS-8:
   image: quay.io/centos/centos:stream8
   before_script:
     - |
-      yum -y update
-      yum -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
+      dnf -y update
+      dnf -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
       mkdir -p /tmp/$CI_JOB_ID
       echo PACKAGE_DIR=packages/el8/ >/tmp/$CI_JOB_ID/after_script.env
 
