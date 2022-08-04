@@ -12,7 +12,17 @@ stages:
   - buildtest
   - functest
   - rpmbuild
-  - deploy
+#  - deploy
+
+#debug:
+#  stage: debug
+#  rules:
+#    - if: $CI_PIPELINE_SOURCE == "web"
+#  tags:
+#    - docker
+#  image: python:3.7-slim-bullseye
+#  script:
+#    - sleep 3600
 
 linting:
   stage: linting
@@ -218,10 +228,11 @@ functest ubuntu_focal:
       echo ---------------------------------------
       ./build_rpm.sh $GIT_DESCRIBE
   after_script:
-    - source /tmp/$CI_JOB_ID/after_script.env
-    - mkdir -p $PACKAGE_DIR
-    - rsync --verbose --recursive RPMS/* $PACKAGE_DIR
-    - rm /tmp/$CI_JOB_ID/after_script.env && rmdir /tmp/$CI_JOB_ID
+    - |
+      source /tmp/$CI_JOB_ID/after_script.env
+      mkdir -p $PACKAGE_DIR
+      rsync --verbose --recursive RPMS/* $PACKAGE_DIR
+      rm /tmp/$CI_JOB_ID/after_script.env && rmdir /tmp/$CI_JOB_ID
   artifacts:
     paths:
       - packages/*
@@ -237,18 +248,20 @@ rpmbuild SLES-12:
     - |
       zypper -n update
       zypper -n install python3 python36 python36-pip tar git gzip gawk sed rpm-build net-tools
-      DIST=""
       mkdir -p /tmp/$CI_JOB_ID
       echo PACKAGE_DIR=packages/sles12sp5/ >/tmp/$CI_JOB_ID/after_script.env
 
 rpmbuild CentOS-7:
   extends: .rpmbuild
   tags:
-    - devel
-    - CentOS_Linux-7
+    - docker
+  image: centos:centos7
   before_script:
-    - DIST=el7.
-    - echo PACKAGE_DIR=packages/el7/ >after_script.env
+    - |
+      yum -y update
+      yum -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
+      mkdir -p /tmp/$CI_JOB_ID
+      echo PACKAGE_DIR=packages/el7/ >/tmp/$CI_JOB_ID/after_script.env
 
 rpmbuild CentOS-8:
   extends: .rpmbuild
@@ -256,9 +269,11 @@ rpmbuild CentOS-8:
     - docker
   image: quay.io/centos/centos:stream8
   before_script:
-    - yum -y install python3 bash rpm-build git rsync
-    - DIST=el8.
-    - echo PACKAGE_DIR=packages/el8/ >after_script.env
+    - |
+      yum -y update
+      yum -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
+      mkdir -p /tmp/$CI_JOB_ID
+      echo PACKAGE_DIR=packages/el8/ >/tmp/$CI_JOB_ID/after_script.env
 
 debpkg debian_10:
   stage: rpmbuild
@@ -292,13 +307,13 @@ debpkg debian_10:
       - ./dmftar_*.deb
     expire_in: 1 week
 
-package:
-  stage: deploy
-  tags:
-    - repository
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^release-.+$/
-  script:
-    - sudo /usr/bin/rsync --verbose --recursive packages/* /data/repository/surfsara
+#package:
+#  stage: deploy
+#  tags:
+#    - repository
+#  rules:
+#    - if: $CI_COMMIT_TAG =~ /^release-.+$/
+#  script:
+#    - sudo /usr/bin/rsync --verbose --recursive packages/* /data/repository/surfsara
 
 # EOB

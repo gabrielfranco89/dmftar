@@ -36,8 +36,22 @@ then
 	exit 1
 fi
 
+#
+#	CentOS/RHEL packages are named with "el7" or "el8"
+#	SLES packages get no special identifier
+#
+DIST=""
+if [ -f /etc/os-release ]
+then
+	. /etc/os-release
+	if [[ $ID == "centos" || $ID == "rhel" || $ID_LIKE == "rhel fedora" || $ID_LIKE == "fedora" ]]
+	then
+		DIST="el${VERSION_ID}."
+	fi
+fi
+
 VERSION=$(echo $RELEASE_TAG | awk -F- '{ print $2 }')
-RELEASE=$(echo $RELEASE_TAG | awk -F- '{ if ($3) { print $3 } else { print 1 } }')
+RELEASE=$(echo $RELEASE_TAG | awk -F- -v dist="$DIST" '{ if ($3) { print dist $3 } else { print dist 1 } }')
 rpmbuild -ba dmftar.spec \
 	--define "tag_version $VERSION" \
 	--define "tag_release $RELEASE" \
