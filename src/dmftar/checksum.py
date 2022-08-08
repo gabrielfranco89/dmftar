@@ -21,6 +21,7 @@
 import os
 import hashlib
 import subprocess
+import abc
 
 try:
     import xxhash                                                       # type: ignore # mypy doesn't like this
@@ -28,21 +29,19 @@ try:
 except ImportError:
     HAVE_XXHASH_LIB = False
 
-from typing import Set, Optional, Any
+from typing import Dict, Set, Optional, Any, Callable
 
 from dmftar.stdio import warning, debug
 from dmftar import lib
 
+# dict of supported algorithms
+# maps name => checksumming calculator instance: Summer|ExternalSummer
+# this dict must be defined as empty;
+# it is programmatically filled by init_map_algorithms()
+ALGORITHMS = {}                         # type: Dict[str, SummerInterface]
 
-# map xxhash algorithms to external commands
-# this map is used when the xxhash module is not available
-# the xxh3_64 algorithm has no proper CLI interface
-# that we can easily support across many versions of xxhash
-XXHASH_CMD_MAP = {'xxh32': 'xxh32sum',
-                  'xxh64': 'xxh64sum',
-                  'xxh3_64': '',
-                  'xxh128': 'xxh128sum'}
-
+# quick access to all available algorithms
+# TODO remove this; look in map ALGORITHMS
 CACHED_ALGORITHMS = set([])             # type: Set[str]
 
 
@@ -51,12 +50,33 @@ def algorithms() -> Set[str]:
     We support hashlib and xxhash (if available)
     '''
 
+    # TODO change this; just return List sorted(ALGORITHM.keys()) ?
+
     global CACHED_ALGORITHMS
 
     if CACHED_ALGORITHMS:
         return CACHED_ALGORITHMS
 
-    available = set([])
+    if not ALGORITHMS:
+        init_map_algorithms()
+
+    CACHED_ALGORITHMS = set(ALGORITHMS.keys())
+    return CACHED_ALGORITHMS
+
+
+def init_map_algorithms() -> None:
+    '''initialize map ALGORITHMS'''
+
+    if ALGORITHMS:
+        debug('ALGORITHMS was already initialized')
+        return
+
+    init_hashlib_algorithms()
+    init_xxhash_algorithms()
+
+
+def init_hashlib_algorithms() -> None:
+    '''add hashlib algorithms to available ALGORITHMS'''
 
     # hashlib offers .algorithms_guaranteed
     # however it includes variable length digests
@@ -69,33 +89,26 @@ def algorithms() -> Set[str]:
             continue
         try:
             _ = hashlib.new(algo).hexdigest()
-            available.add(algo)
+            ALGORITHMS[algo] = Summer(algo, hashlib.new)
         except (TypeError, ValueError):
             pass
 
+
+def init_xxhash_algorithms() -> None:
+    '''add xxhash algorithms to available ALGORITHMS'''
+
     if HAVE_XXHASH_LIB:
         # xxhash support via module
-        for algo in XXHASH_CMD_MAP:
+        for algo in ('xxh32', 'xxh64', 'xxh3_64', 'xxh128'):
             if hasattr(xxhash, algo):
-                available.add(algo)
+                ALGORITHMS[algo] = Summer(algo, xxhash_new)
     else:
-        # module xxhash is not available;
-        # xxhash support via external commands
-        for algo, cmd in XXHASH_CMD_MAP.items():
-            try:
-                if cmd:
-                    _ = lib.search_path(cmd)
-                    available.add(algo)
-            except ValueError:
-                pass
-
-    CACHED_ALGORITHMS = available
-    return available
+        init_xxhash_external_algorithms()
 
 
 def xxhash_new(algo: str) -> Any:
     '''create hashing/checksumming instance
-    Returns a hashlib-like instance
+    Returns a hashlib-API capable instance
     May raise ValueError
 
     This method works only if module xxhash is available
@@ -113,18 +126,157 @@ def xxhash_new(algo: str) -> Any:
         raise ValueError(f'unavailable checksum algorithm: {algo}') from err
 
 
+def init_xxhash_external_algorithms() -> None:
+    '''add external xxhash algorithms to available ALGORITHMS'''
+
+    assert not HAVE_XXHASH_LIB
+
+    # module xxhash is not available;
+    # xxhash support via external commands
+    for algo in ('xxh32', 'xxh64', 'xxh128'):
+        cmd = algo + 'sum'
+        try:
+            # find 'xxh??sum' command on PATH
+            _ = lib.search_path(cmd)
+            ALGORITHMS[algo] = ExternalSummer(algo, cmd)
+        except ValueError:
+            pass
+
+
+class SummerInterface(abc.ABC):
+    '''defines interface for "checksumming calculator engine"s'''
+
+    def calc(self, filename: str) -> str:                               # pylint: disable=no-self-use
+        '''Calculates checksum for a file, using the algorithm
+        specified for the engine
+        Returns the hexdigest as string
+        '''
+
+        # Note that the algorithm is not part of this interface
+        # but in general the Summer will have to know an algorithm
+
+        raise RuntimeError('abstract method called')
+
+
+
+class Summer(SummerInterface):
+    '''represents a "checksumming calculator engine"
+
+    A Summer can do one thing: produce a hexdigest for a file
+
+    The Summer uses a `new_func` to create a checksumming instance
+    that uses the hashlib API; the obtained instance must implement
+    both `.update()` and `.hexdigest()`
+    '''
+
+    IOSIZE = 8 * 1024 * 1024
+
+    def __init__(self, algorithm: str, new_func: Callable) -> None:
+        '''initialize instance
+        `algorithm` is the name of the algorithm
+        `new_func` is a function that returns a hashlib-API capable instance
+        (for example: `hashlib.new`)
+        '''
+
+        self.algorithm = algorithm
+        self.new_func = new_func
+
+    def calc(self, filename: str) -> str:
+        '''Calculates checksum for a file
+        Returns the hexdigest as string
+        May raise OSError, ValueError
+        '''
+
+        debug(f'checksumming {filename}')
+        try:
+            # make checksumming object
+            summer = self.new_func(self.algorithm)
+
+        except ValueError as err:
+            raise ValueError(f'unsupported checksum algorithm: {self.algorithm}') from err
+
+        hexdigest = self.calc_file(summer, filename)
+        debug(f'{self.algorithm} {hexdigest} {filename}')
+        return hexdigest
+
+    @staticmethod
+    def calc_file(summer: Any, filename: str) -> str:
+        '''calculate checksum of filename
+        `summer` is a hashlib-API capable hashing/checksumming object
+        Returns hexdigest string
+        May raise OSError
+        '''
+
+        # open file
+        with open(filename, 'rb') as f:
+            # read file data
+            while True:
+                data = f.read(Summer.IOSIZE)
+                if not data:
+                    break
+
+                # compute checksum
+                summer.update(data)
+
+        return summer.hexdigest()
+
+
+
+class ExternalSummer(SummerInterface):
+    '''represents a "checksumming calculator engine" that invokes
+    an external command to obtain the hexdigest
+
+    The ExternalSummer uses a `cmd` found on PATH to calculate the checksum
+    '''
+
+    def __init__(self, algorithm: str, cmd: str) -> None:
+        '''initialize instance
+        `algorithm` is the name of the algorithm
+        `cmd` is an external command present in PATH
+        (for example: `xxh64sum`)
+        '''
+
+        self.algorithm = algorithm
+        self.cmd = cmd
+
+    def calc(self, filename: str) -> str:
+        '''Calculates checksum for a file
+        Returns the hexdigest as string
+        May raise OSError, ValueError
+        '''
+
+        debug(f'checksumming {filename}')
+
+        # find command on PATH
+        cmdpath = lib.search_path(self.cmd)
+        try:
+            debug(f'running {cmdpath} {filename}')
+            result = subprocess.run([cmdpath, filename], shell=False,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    universal_newlines=True, check=True)
+            debug('output == {!r}'.format(result.stdout.strip()))
+            lines = result.stdout.split('\n')
+            hexdigest, _ = lines[0].split(maxsplit=1)
+            # check that it's indeed a hex string
+            _ = int(hexdigest, 16)
+            debug(f'{self.algorithm} {hexdigest} {filename}')
+            return hexdigest
+
+        except (subprocess.CalledProcessError, IndexError, ValueError) as err:
+            raise ValueError(f'invalid output from {cmdpath}') from err
+
+
+
 class ChecksumError(Exception):
     '''represents a checksum mismatch'''
 
 
 
 class Checksum:
-    '''represents a checksum of a file
-    Supports many algorithms, like md5, sha1, sha256
-    (all the ones that Python's hashlib supports)
+    '''represents a checksum of a dmftar volume
+    It can load/save dmftar volume .chksum files
+    It supports all the available algorithms (given by: `checksum.algorithms()`)
     '''
-
-    IOSIZE = 32 * 1024 * 1024
 
     def __init__(self, filename: str, algorithm: Optional[str] = None) -> None:
         '''initialise object'''
@@ -174,76 +326,16 @@ class Checksum:
 
         debug(f'checksumming {self.filename}')
 
-        assert self.algorithm is not None
+        # get summer from map of available algorithms
         try:
-            if self.algorithm in XXHASH_CMD_MAP:
-                if HAVE_XXHASH_LIB:
-                    chksum = xxhash_new(self.algorithm)
-                else:
-                    self.sum = self.calc_xxhash_external()
-                    debug(f'{self.algorithm} {self.sum} {self.filename}')
-                    return
-            else:
-                # make hashlib checksum object
-                chksum = hashlib.new(self.algorithm)
-
-        except ValueError as err:
+            assert self.algorithm
+            summer = ALGORITHMS[self.algorithm]
+        except KeyError as err:
             raise ValueError(f'unsupported checksum algorithm: {self.algorithm}') from err
 
-        self.sum = self.calc_internal(chksum)
-        debug(f'{self.algorithm} {self.sum} {self.filename}')
-
-    def calc_internal(self, chksum_instance: Any) -> str:
-        '''calculate checksum of self.filename
-        using the supplied checksumming engine instance
-        The chksum_instance is a hashlib-compatible hashing/checksumming object
-        Returns hexdigest string
-        May raise OSError
-        '''
-
-        # open file
-        with open(self.filename, 'rb') as f:
-            # read file data
-            while True:
-                data = f.read(Checksum.IOSIZE)
-                if not data:
-                    break
-
-                # compute checksum
-                chksum_instance.update(data)
-
-        return chksum_instance.hexdigest()
-
-    def calc_xxhash_external(self) -> str:
-        '''compute xxhash checksum value using an external command
-        Returns the hexdigest string
-        May raise ValueError, OSError
-        '''
-
-        assert self.algorithm                                               # this helps mypy
-        try:
-            cmd = XXHASH_CMD_MAP[self.algorithm]
-            if not cmd:
-                raise ValueError(f'unavailable checksum algorithm: {self.algorithm}')
-
-        except KeyError as err:
-            raise ValueError(f'no such checksum algorithm: {self.algorithm}') from err
-
-        cmdpath = lib.search_path(cmd)
-        try:
-            debug(f'running {cmdpath} {self.filename}')
-            result = subprocess.run([cmdpath, self.filename], shell=False,
-                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                    universal_newlines=True, check=True)
-            debug('output == {!r}'.format(result.stdout.strip()))
-            lines = result.stdout.split('\n')
-            hexdigest, _ = lines[0].split(maxsplit=1)
-            # check that it's indeed a hex string
-            _ = int(hexdigest, 16)
-            return hexdigest
-
-        except (subprocess.CalledProcessError, IndexError, ValueError) as err:
-            raise ValueError(f'invalid output from {cmdpath}') from err
+        # calculate: this may raise OSError, ValueError
+        self.sum = summer.calc(self.filename)
+        #debug(f'{self.algorithm} {self.sum} {self.filename}')
 
     def load(self) -> None:
         '''load checksum file
