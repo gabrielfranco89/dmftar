@@ -35,7 +35,7 @@ linting:
   image: python:3.7-slim-bullseye
   script:
     - |
-      pip3 install pylint mypy flake8 vulture
+      pip3 install -r lint_requirements.txt
       ./lint.sh
 
 unittest:
