@@ -55,6 +55,7 @@ Build requirements:
 * python3-venv
 * pip3
   - flit
+  - blake3
   - xxhash
 
 Install the build requirements from the source dir:

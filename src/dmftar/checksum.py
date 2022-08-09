@@ -23,6 +23,15 @@ import hashlib
 import subprocess
 import abc
 
+if 'blake3' not in hashlib.algorithms_available:
+    try:
+        import blake3                                                   # type: ignore # mypy doesn't like this
+        HAVE_BLAKE3_LIB = True
+    except ImportError:
+        HAVE_BLAKE3_LIB = False
+else:
+    HAVE_BLAKE3_LIB = False
+
 try:
     import xxhash                                                       # type: ignore # mypy doesn't like this
     HAVE_XXHASH_LIB = True
@@ -72,6 +81,7 @@ def init_map_algorithms() -> None:
         return
 
     init_hashlib_algorithms()
+    init_blake3_algorithm()
     init_xxhash_algorithms()
 
 
@@ -94,8 +104,40 @@ def init_hashlib_algorithms() -> None:
             pass
 
 
+def init_blake3_algorithm() -> None:
+    '''add blake3 algorithm to available ALGORITHMS
+    (if it is present on the system)
+    '''
+
+    if 'blake3' in hashlib.algorithms_available:
+        debug('blake3 is in hashlib')
+        ALGORITHMS['blake3'] = Summer('blake3', hashlib.new)
+
+    elif HAVE_BLAKE3_LIB:
+        debug('blake3 is supported by module')
+        ALGORITHMS['blake3'] = Summer('blake3', blake3_new)
+    else:
+        debug('blake3 is not available')
+
+
+def blake3_new(_algo: str) -> Any:
+    '''Returns a new hashlib-API capable instance for blake3 algorithm
+
+    This method works only if module blake3 is available
+    '''
+
+    # module blake3 has no good `.new('algo')` method
+    # so we implement our own
+
+    assert HAVE_BLAKE3_LIB
+
+    return blake3.blake3()                                              # pylint: disable=not-callable
+
+
 def init_xxhash_algorithms() -> None:
-    '''add xxhash algorithms to available ALGORITHMS'''
+    '''add xxhash algorithms to available ALGORITHMS
+    (if they are present on the system)
+    '''
 
     if HAVE_XXHASH_LIB:
         # xxhash support via module
@@ -107,14 +149,13 @@ def init_xxhash_algorithms() -> None:
 
 
 def xxhash_new(algo: str) -> Any:
-    '''create hashing/checksumming instance
-    Returns a hashlib-API capable instance
+    '''Returns a new hashlib-API capable instance for xxhash algorithms
     May raise ValueError
 
     This method works only if module xxhash is available
     '''
 
-    # module xxhash has no .new() method
+    # module xxhash has no `.new('algo')` method
     # so we implement our own
 
     assert HAVE_XXHASH_LIB

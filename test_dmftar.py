@@ -100,6 +100,18 @@ class TestChecksum(unittest.TestCase):
 
         self.assertEqual('blake2b' in checksum.algorithms(), True)
 
+    def test_blake2b_correctness(self):
+        '''verify blake2b correctness'''
+
+        # it is not really our job to test this,
+        # but let's verify it for good measure
+
+        m = hashlib.new('blake2b')
+        s = 'hello, sailor\n'
+        m.update(s.encode())
+        # note: the literal hex string was obtained from `b2sum`
+        self.assertEqual(m.hexdigest(), '5c9be0e1949ec0f624a681476e4af9f05f851df7d9e20bbd7afaf96312001866ff939000e1207554e208fb5963e3712add9978b1ec8f98c86222fe753dc3c5d8')
+
     def test_md5_aa_present(self):
         '''only check that md5 is present on this system'''
 
