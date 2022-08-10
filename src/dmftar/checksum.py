@@ -96,6 +96,9 @@ def init_blake3_algorithm() -> None:
     (if it is present on the system)
     '''
 
+    # Note: these debugs typically run _before_ DEBUG has been set True
+    # and are therefore invisible unless you patch `DEBUG=True` in stdio.py
+
     if 'blake3' in hashlib.algorithms_available:
         debug('blake3 is in hashlib')
         ALGORITHMS['blake3'] = Summer('blake3', hashlib.new)
@@ -142,6 +145,9 @@ def init_xxhash_algorithms() -> None:
     '''add xxhash algorithms to available ALGORITHMS
     (if they are present on the system)
     '''
+
+    # Note: these debugs typically run _before_ DEBUG has been set True
+    # and are therefore invisible unless you patch `DEBUG=True` in stdio.py
 
     if HAVE_XXHASH_LIB:
         # xxhash support via module
