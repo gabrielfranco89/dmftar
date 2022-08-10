@@ -38,7 +38,7 @@ try:
 except ImportError:
     HAVE_XXHASH_LIB = False
 
-from typing import Dict, Set, Optional, Any, Callable
+from typing import Dict, List, Optional, Any, Callable
 
 from dmftar.stdio import warning, debug
 from dmftar import lib
@@ -49,28 +49,14 @@ from dmftar import lib
 # it is programmatically filled by init_map_algorithms()
 ALGORITHMS = {}                         # type: Dict[str, SummerInterface]
 
-# quick access to all available algorithms
-# TODO remove this; look in map ALGORITHMS
-CACHED_ALGORITHMS = set([])             # type: Set[str]
 
-
-def algorithms() -> Set[str]:
-    '''Returns set of available algorithms
-    We support hashlib and xxhash (if available)
-    '''
-
-    # TODO change this; just return List sorted(ALGORITHM.keys()) ?
-
-    global CACHED_ALGORITHMS
-
-    if CACHED_ALGORITHMS:
-        return CACHED_ALGORITHMS
+def algorithms() -> List[str]:
+    '''Returns list of available algorithms'''
 
     if not ALGORITHMS:
         init_map_algorithms()
 
-    CACHED_ALGORITHMS = set(ALGORITHMS.keys())
-    return CACHED_ALGORITHMS
+    return list(ALGORITHMS.keys())
 
 
 def init_map_algorithms() -> None:
