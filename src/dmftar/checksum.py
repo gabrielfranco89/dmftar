@@ -103,6 +103,23 @@ def init_blake3_algorithm() -> None:
         debug('blake3 is supported by module')
         ALGORITHMS['blake3'] = Summer('blake3', blake3_new)
     else:
+        init_b3sum_external_algorithm()
+
+
+def init_b3sum_external_algorithm() -> None:
+    '''add external blake3 algorithm to available ALGORITHMS'''
+
+    assert not HAVE_BLAKE3_LIB
+    assert 'blake3' not in hashlib.algorithms_available
+
+    # blake3 support via external commands
+    cmd = 'b3sum'
+    try:
+        # find 'b3sum' command on PATH
+        _ = lib.search_path(cmd)
+        ALGORITHMS['blake3'] = ExternalSummer('blake3', cmd)
+        debug(f'blake3 support via external command: {cmd}')
+    except ValueError:
         debug('blake3 is not available')
 
 
