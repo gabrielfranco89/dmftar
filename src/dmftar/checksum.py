@@ -56,6 +56,7 @@ def algorithms() -> List[str]:
     if not ALGORITHMS:
         init_map_algorithms()
 
+    debug(f'{list(ALGORITHMS.keys())}')
     return list(ALGORITHMS.keys())
 
 
@@ -146,6 +147,7 @@ def init_xxhash_algorithms() -> None:
         # xxhash support via module
         for algo in ('xxh32', 'xxh64', 'xxh3_64', 'xxh128'):
             if hasattr(xxhash, algo):
+                debug(f'{algo} is in module xxhash')
                 ALGORITHMS[algo] = Summer(algo, xxhash_new)
     else:
         init_xxhash_external_algorithms()
@@ -183,8 +185,9 @@ def init_xxhash_external_algorithms() -> None:
             # find 'xxh??sum' command on PATH
             _ = lib.search_path(cmd)
             ALGORITHMS[algo] = ExternalSummer(algo, cmd)
+            debug(f'{algo} support via external command: {cmd}')
         except ValueError:
-            pass
+            debug(f'{algo} is not available')
 
 
 class SummerInterface(abc.ABC):
