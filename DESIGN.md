@@ -363,9 +363,30 @@ Checksum:		dmftar/checksum.py
 + algorithm
 + sum				hex digest
 * __eq__()			compare two checksums
+* __ne__()			compare two checksums
 * calc()			calculate checksum
 * load()			read .chksum file
 * save()			write .chksum file
+
+
+ChecksumError(Exception):	dmftar/checksum.py
+
+
+SummerInterface(ABC):		dmftar/checksum.py
+* calc()			calculate checksum for file
+
+
+Summer(SummerInterface)		dmftar/checksum.py
++ algorithm
++ new_func			function pointer; returns new hashlib-API-like
+					instance
+* calc()			calculate checksum for file
+
+
+ExternalSummer(SummerInterface)		dmftar/checksum.py
++ algorithm
++ cmd 				external command name
+* calc()			calculate checksum for file
 
 
 DirEntry(IndexEntry):		dmftar/interactive.py
