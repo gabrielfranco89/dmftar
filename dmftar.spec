@@ -34,12 +34,12 @@ BuildRequires: %{python_pkg}, %{python_pkg}-pip, bash, tar, sed, rpm-build
 Requires: %{python_pkg}, %{python_pkg}-rpm-macros, bash, tar, openssh, openssh-clients
 # RHEL <= 7 does not have Suggests/Recommends
 %if %{?rhel} >= 8
-Suggests: %{python_pkg}-xxhash
+Suggests: %{python_pkg}-xxhash, %{python_pkg}-blake3
 %endif
 %else
 # SUSE
 Requires: %{python_pkg}, bash, tar, openssh
-Recommends: %{python_pkg}-xxhash
+Recommends: %{python_pkg}-xxhash, %{python_pkg}-blake3
 %endif
 
 %description
