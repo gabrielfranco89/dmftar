@@ -77,9 +77,9 @@ from tape, if needed.
 * `-o, --options=OPTIONS`:
   Pass extra options to `tar`. See `man tar` what options are available
 
-* `--tar=BINARY`:
-  Set path to GNU tar binary. Note that other tar implementations like
-  for instance BSD tar will not work; dmftar requires GNU tar
+* `--tar=CMD`:
+  Use `CMD` as tar command. dmftar requires GNU tar; note that other tar
+  implementations (like for instance BSD tar) will not work
 
 * `--checksum=CHECKSUM`:
   Set checksumming algorithm. Supported checksum algorithms are MD5,

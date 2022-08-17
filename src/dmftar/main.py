@@ -106,7 +106,7 @@ or:    {PROG} -i                 -f DIR/''', epilog=epilog_text, add_help=False)
         parser.add_argument('--force-local', action='store_true', help='Archive dir is local even if it has a colon')
         parser.add_argument('-L', '--tape-length', metavar='SIZE', help=f"Set volume size (default: '{default_volume_size}')")
         parser.add_argument('-o', '--options', metavar='OPTIONS', help="Pass extra options to 'tar'")
-        parser.add_argument('--tar', metavar='BINARY', help=f"Set path to GNU tar binary (default: {conf.tar_binary})")
+        parser.add_argument('--tar', metavar='CMD', help=f"Use this (GNU) tar command (default: {conf.tar_binary})")
         parser.add_argument('--checksum', metavar='CHECKSUM', help=f"Set checksum algorithm (default: {conf.algorithm})")
         parser.add_argument('--no-checksum', action='store_true', help='Skip all checksumming')
         parser.add_argument('--keep-cache', action='store_true', help='Do not delete any downloaded volumes')
@@ -389,7 +389,7 @@ def require_gnu_tar(tar_program: str) -> None:
     except subprocess.CalledProcessError as err:
         debug(f'{tar_program} exited with returncode {err.returncode}')
 
-    raise RuntimeError(f'{stdio.PROG} requires GNU tar')
+    raise RuntimeError(f"{stdio.PROG} requires GNU tar. Pass option '--tar=CMD' to change tar command")
 
 
 def scoped_main() -> None:
@@ -400,9 +400,6 @@ def scoped_main() -> None:
     args.get_options(conf)
 
     try:
-        # check that we have GNU tar
-        require_gnu_tar(conf.tar_binary)
-
         # make archive object
         arch = Archive(conf)
 
@@ -412,10 +409,13 @@ def scoped_main() -> None:
 
         # do action
         if args.tar_subcommand == '-c':
+            # check that we have GNU tar
+            require_gnu_tar(conf.tar_binary)
             arch.create(args.patterns)
         elif args.tar_subcommand == '-t':
             arch.do_list()
         elif args.tar_subcommand == '-x':
+            require_gnu_tar(conf.tar_binary)
             arch.extract(args.patterns)
         elif args.tar_subcommand == '--download':
             arch.download()
@@ -428,8 +428,11 @@ def scoped_main() -> None:
                 # messages already printed
                 raise SilentError
         elif args.tar_subcommand == '--interactive':
+            require_gnu_tar(conf.tar_binary)
             interactive.shell(arch)
         elif args.tar_subcommand == '--regen':
+            if conf.regen_index:
+                require_gnu_tar(conf.tar_binary)
             arch.regenerate()
         elif args.tar_subcommand == '--delete-archive':
             arch.delete()

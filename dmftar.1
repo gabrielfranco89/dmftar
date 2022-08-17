@@ -1,7 +1,7 @@
 .\" generated with Ronn/v0.7.3
 .\" http://github.com/rtomayko/ronn/tree/0.7.3
 .
-.TH "DMFTAR" "1" "December 2021" "SURF" ""
+.TH "DMFTAR" "1" "August 2022" "SURF" ""
 .
 .SH "NAME"
 \fBdmftar\fR \- DMF\-aware archival utility
@@ -88,8 +88,8 @@ Set volume size (default is \fB"100 GB"\fR)\. Recommended size is between \fB"10
 Pass extra options to \fBtar\fR\. See \fBman tar\fR what options are available
 .
 .TP
-\fB\-\-tar=BINARY\fR
-Set path to GNU tar binary\. Note that other tar implementations like for instance BSD tar will not work; dmftar requires GNU tar
+\fB\-\-tar=CMD\fR
+Use \fBCMD\fR as tar command\. dmftar requires GNU tar; note that other tar implementations (like for instance BSD tar) will not work
 .
 .TP
 \fB\-\-checksum=CHECKSUM\fR
