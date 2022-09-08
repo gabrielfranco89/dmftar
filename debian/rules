@@ -1,12 +1,7 @@
 #!/usr/bin/make -f
 
-#export DH_VERBOSE=1
-export PYBUILD_NAME=dmftar
-export PYBUILD_DESTDIR_python3=debian/dmftar/
-export PYBUILD_SYSTEM=distutils
-
 %:
-	dh $@ --with python3 --buildsystem=pybuild
+	dh $@
 
 override_dh_auto_install:
 	dh_auto_install

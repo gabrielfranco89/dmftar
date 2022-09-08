@@ -1,3 +1,9 @@
+dmftar (2.4-1) bullseye; urgency=medium
+
+  * support for BLAKE3 algorithm via pip module blake3
+
+ -- root <root@4a75945b7b18>  Wed, 07 Sep 2022 13:33:16 +0000
+
 dmftar (2.1-2) buster; urgency=medium
 
   * production release
