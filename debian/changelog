@@ -1,4 +1,4 @@
-dmftar (2.4-1) bullseye; urgency=medium
+dmftar (2.4.1-1) bullseye; urgency=medium
 
   * support for BLAKE3 algorithm via pip module blake3
 
