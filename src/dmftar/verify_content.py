@@ -34,8 +34,8 @@ from dmftar.index import IndexEntry, is_gnu_fileparts
 import dmftar.archive
 
 # caches for uid/gid -> owner/group
-UID_CACHE = {}  # type: Dict[int, str]
-GID_CACHE = {}  # type: Dict[int, str]
+UID_CACHE: Dict[int, str] = {}
+GID_CACHE: Dict[int, str] = {}
 
 
 def verify_content(arch: dmftar.archive.Archive) -> bool:
@@ -56,7 +56,7 @@ def verify_content(arch: dmftar.archive.Archive) -> bool:
 
     errs = 0
 
-    curr_set = set([])  # type: Set[IndexEntry]
+    curr_set: Set[IndexEntry] = set([])
     dirstack = [curr_set, ]
     dirlevel = 1
     first_volume = True

@@ -58,9 +58,6 @@ MAX_LINE = 32 * 1024
 # recognize a volume file
 REGEX_VOLUME = r'\.tar(-(\d+))?$'
 
-CMD_TABLE = {}  # type: Dict[str, ServerCommand]
-CMD_LIST = ()   # type: Tuple[str, ...]
-
 
 class ServerCommand:
     '''defines server command'''
@@ -82,6 +79,10 @@ class ServerCommand:
 
         self.func(*args)
 
+
+
+CMD_TABLE: Dict[str, ServerCommand] = {}
+CMD_LIST: Tuple[str, ...] = ()
 
 
 def init_cmd_table() -> None:

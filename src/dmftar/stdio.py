@@ -75,7 +75,7 @@ def debug(msg: str) -> None:
         classname = ''
 
     for line in msg.splitlines(keepends=False):
-        output = []                     # type: List[str]
+        output: List[str] = []
         if DEBUG_COLORS:
             output.append('\x1b[32m')
 

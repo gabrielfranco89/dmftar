@@ -1,4 +1,4 @@
-from typing import Any, Optional, Tuple
+from typing import Optional, Tuple
 
 class TarEnv:
     VARS: Tuple[str, str, str, str]

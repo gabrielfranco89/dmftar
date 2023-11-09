@@ -20,13 +20,13 @@
 
 import os
 
-from typing import Set, Optional
+from typing import Optional, Set
 
 from dmftar.stdio import error, debug
 
 # set([]) of device numbers of filesystems that are DMF capable
 # use 'dmf_capable(filename)' to determine whether DMF can be used
-DMF_CAPABLE = None                      # type: Optional[Set[int]]
+DMF_CAPABLE: Optional[Set[int]] = None
 
 
 def _init() -> None:

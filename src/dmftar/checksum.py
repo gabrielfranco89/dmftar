@@ -38,16 +38,32 @@ try:
 except ImportError:
     HAVE_XXHASH_LIB = False
 
-from typing import Dict, List, Optional, Any, Callable
+from typing import List, Dict, Optional, Any, Callable
 
 from dmftar.stdio import warning, debug
 from dmftar import lib
+
+
+class SummerInterface(abc.ABC):
+    '''defines interface for "checksumming calculator engine"s'''
+
+    def calc(self, filename: str) -> str:                               # pylint: disable=no-self-use
+        '''Calculates checksum for a file, using the algorithm
+        specified for the engine
+        Returns the hexdigest as string
+        '''
+
+        # Note that the algorithm is not part of this interface
+        # but in general the Summer will have to know an algorithm
+
+        raise RuntimeError('abstract method called')
+
 
 # dict of supported algorithms
 # maps name => checksumming calculator instance: Summer|ExternalSummer
 # this dict must be defined as empty;
 # it is programmatically filled by init_map_algorithms()
-ALGORITHMS = {}                         # type: Dict[str, SummerInterface]
+ALGORITHMS: Dict[str, SummerInterface] = {}
 
 
 def algorithms() -> List[str]:
@@ -194,22 +210,6 @@ def init_xxhash_external_algorithms() -> None:
             debug(f'{algo} support via external command: {cmd}')
         except ValueError:
             debug(f'{algo} is not available')
-
-
-class SummerInterface(abc.ABC):
-    '''defines interface for "checksumming calculator engine"s'''
-
-    def calc(self, filename: str) -> str:                               # pylint: disable=no-self-use
-        '''Calculates checksum for a file, using the algorithm
-        specified for the engine
-        Returns the hexdigest as string
-        '''
-
-        # Note that the algorithm is not part of this interface
-        # but in general the Summer will have to know an algorithm
-
-        raise RuntimeError('abstract method called')
-
 
 
 class Summer(SummerInterface):

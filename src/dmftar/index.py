@@ -46,7 +46,7 @@ MODE_MAP_OTHER = {'-': 0, 'r': 4, 'w': 2, 'x': 1,
                   't': 1 | stat.S_ISVTX, 'T': stat.S_ISVTX}
 
 # cache maps permission bits string -> mode
-MODE_CACHE = {}     # type: Dict[str, int]
+MODE_CACHE: Dict[str, int] = {}
 
 
 class IndexEntry:

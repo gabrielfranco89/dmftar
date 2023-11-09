@@ -34,7 +34,7 @@ import subprocess
 import errno
 import time
 
-from typing import List, Dict, Tuple, Iterator, Callable, Optional
+from typing import List, Dict, Tuple, Callable, Iterator, Optional
 
 from dmftar.stdio import error, debug
 from dmftar.lib import ExecError, SilentError
@@ -66,7 +66,7 @@ OUTPUT = []                                 # type: List[str]
 REDIRECTED = False
 
 # dict {path:[filenames, ..],} of files to extract
-EXTRACT = {}    # type: Dict[str, List[str]]
+EXTRACT: Dict[str, List[str]] = {}
 
 # option flags for command 'ls'
 OPT_LS_SINGLE = 1
@@ -1488,7 +1488,7 @@ def _iglob(archive: dmftar.archive.Archive, pathname: str) -> Iterator[str]:
         # which is entirely OK in this context
         dirs = [dirname, ]      # type: ignore  # type: List[str]
 
-    glob_in_dir_func = None     # type: Optional[Callable[[dmftar.archive.Archive, str, str], List[str]]]
+    glob_in_dir_func: Optional[Callable[[dmftar.archive.Archive, str, str], List[str]]] = None
     if is_pattern(filename):
         glob_in_dir_func = _glob1
     else:
