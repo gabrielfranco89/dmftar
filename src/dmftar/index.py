@@ -149,10 +149,39 @@ class IndexEntry:
         # strip trailing newline, but _not_ spaces
         line = line.rstrip('\r\n')
 
-        try:
-            mode, owner, size, date, mtime, path = line.split(None, 5)
-        except ValueError as err:
-            raise ValueError('invalid line format') from err
+        # An index line consists of the following elements:
+        # mode, owner, size, date, mtime, path
+        #
+        # The owner and path may contain spaces, this requires us to find
+        # groups based on the known elements that contain no spaces.
+        # This means that a line has the following elements:
+        # [mode, owner_0, ..., owner_n, size, date, mtime, path_0, ..., path_m]
+        #
+        # Since the owner elements and the path elements may contain all numbers.
+        # our search strategy is based on the index of the mode, and the date.
+        # The data field is always stored in YYYY-MM-DD format.
+        linesplit = line.split(" ")
+        date_index = 0
+        for date_index, field in enumerate(linesplit):
+            try:
+                time.strptime(field.strip(), '%Y-%m-%d')
+                break
+            except ValueError:
+                pass
+
+        mode_index = 0
+        size_index = date_index - 1
+        owner_end_index  = size_index
+        owner_start_index = mode_index + 1
+        mtime_index = date_index + 1
+        path_start_index = mtime_index + 1
+
+        mode = linesplit[mode_index]
+        owner = " ".join(linesplit[owner_start_index:owner_end_index])
+        size = linesplit[size_index]
+        date = linesplit[date_index]
+        mtime = linesplit[mtime_index]
+        path = " ".join(linesplit[path_start_index:])
 
         try:
             owner, group = owner.split('/', 1)
