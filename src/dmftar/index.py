@@ -171,7 +171,7 @@ class IndexEntry:
 
         mode_index = 0
         size_index = date_index - 1
-        owner_end_index  = size_index
+        owner_end_index = size_index
         owner_start_index = mode_index + 1
         mtime_index = date_index + 1
         path_start_index = mtime_index + 1
