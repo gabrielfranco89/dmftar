@@ -162,6 +162,16 @@ functest CentOS8:
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
 
+functest CentOS9:
+  extends: .functest
+  tags:
+    - docker
+  image: quay.io/centos/centos:stream9
+  before_script:
+    - dnf -y install python3 tar diffutils git
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
+    - python3 -m venv $HOME/venv-dmftar
+
 functest debian_10:
   extends: .functest
   tags:
@@ -253,6 +263,7 @@ rpmbuild SLES-12:
 
 rpmbuild CentOS-7:
   extends: .rpmbuild
+  needs: ["functest CentOS7"]
   tags:
     - docker
   image: centos:centos7
@@ -265,6 +276,7 @@ rpmbuild CentOS-7:
 
 rpmbuild CentOS-8:
   extends: .rpmbuild
+  needs: ["functest CentOS8"]
   tags:
     - docker
   image: quay.io/centos/centos:stream8
@@ -274,6 +286,19 @@ rpmbuild CentOS-8:
       dnf -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
       mkdir -p /tmp/$CI_JOB_ID
       echo PACKAGE_DIR=packages/el8/ >/tmp/$CI_JOB_ID/after_script.env
+
+rpmbuild CentOS-9:
+  extends: .rpmbuild
+  needs: ["functest CentOS9"]
+  tags:
+    - docker
+  image: quay.io/centos/centos:stream9
+  before_script:
+    - |
+      dnf -y update
+      dnf -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
+      mkdir -p /tmp/$CI_JOB_ID
+      echo PACKAGE_DIR=packages/el9/ >/tmp/$CI_JOB_ID/after_script.env
 
 debpkg debian_10:
   stage: rpmbuild
