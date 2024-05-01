@@ -19,7 +19,7 @@ stages:
 #  rules:
 #    - if: $CI_PIPELINE_SOURCE == "web"
 #  tags:
-#    - docker
+#    - saas-linux-small-amd64
 #  image: python:3.7-slim-bullseye
 #  script:
 #    - sleep 3600
@@ -31,7 +31,7 @@ linting:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $TASKNAME
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: python:3.7-slim-bullseye
   script:
     - |
@@ -45,7 +45,7 @@ unittest:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $TASKNAME
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: python:3.7-slim-bullseye
   script:
     - PYTHONPATH=$CI_PROJECT_DIR/src python3 -m unittest test_dmftar
@@ -57,7 +57,7 @@ buildtest:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $TASKNAME
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: python:3.7-slim-bullseye
   script:
     - |
@@ -132,7 +132,7 @@ functest SLES15sp3:
 functest OpenSuSE_leap:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: opensuse/leap:latest
   before_script:
     - |
@@ -144,7 +144,7 @@ functest OpenSuSE_leap:
 functest CentOS7:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: centos:centos7
   before_script:
     - yum -y install python3 tar
@@ -155,7 +155,7 @@ functest CentOS7:
 functest CentOS8:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: quay.io/centos/centos:stream8
   before_script:
     - dnf -y install python3 tar diffutils git
@@ -165,7 +165,7 @@ functest CentOS8:
 functest CentOS9:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: quay.io/centos/centos:stream9
   before_script:
     - dnf -y install python3 tar diffutils git
@@ -175,7 +175,7 @@ functest CentOS9:
 functest debian_10:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: debian:buster-slim
   before_script:
     - DEBIAN_FRONTEND=noninteractive
@@ -188,7 +188,7 @@ functest debian_10:
 functest debian_11:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: debian:bullseye-slim
   before_script:
     - DEBIAN_FRONTEND=noninteractive
@@ -201,7 +201,7 @@ functest debian_11:
 functest debian_12:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: debian:bookworm-slim
   before_script:
     - DEBIAN_FRONTEND=noninteractive
@@ -227,7 +227,7 @@ functest ubuntu_focal:
 functest ubuntu_jammy:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: ubuntu:jammy
   before_script:
     - DEBIAN_FRONTEND=noninteractive
@@ -240,7 +240,7 @@ functest ubuntu_jammy:
 functest ubuntu_noble:
   extends: .functest
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: ubuntu:noble
   before_script:
     - DEBIAN_FRONTEND=noninteractive
@@ -291,7 +291,7 @@ rpmbuild CentOS-7:
   extends: .rpmbuild
   needs: ["functest CentOS7"]
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: centos:centos7
   before_script:
     - |
@@ -304,7 +304,7 @@ rpmbuild CentOS-8:
   extends: .rpmbuild
   needs: ["functest CentOS8"]
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: quay.io/centos/centos:stream8
   before_script:
     - |
@@ -317,7 +317,7 @@ rpmbuild CentOS-9:
   extends: .rpmbuild
   needs: ["functest CentOS9"]
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: quay.io/centos/centos:stream9
   before_script:
     - |
@@ -333,7 +333,7 @@ debpkg debian_10:
     - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
     - if: $TASKNAME == "testbuild"
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: debian:buster
   before_script:
      - export DEBIAN_FRONTEND=noninteractive
@@ -358,7 +358,7 @@ debpkg debian_11:
     - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
     - if: $TASKNAME == "testbuild"
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: debian:bullseye
   before_script:
      - export DEBIAN_FRONTEND=noninteractive
@@ -383,7 +383,7 @@ debpkg debian_12:
     - if: $CI_COMMIT_TAG =~ /^(test.*|release-.+)$/
     - if: $TASKNAME == "testbuild"
   tags:
-    - docker
+    - saas-linux-small-amd64
   image: debian:bookworm
   before_script:
      - export DEBIAN_FRONTEND=noninteractive
