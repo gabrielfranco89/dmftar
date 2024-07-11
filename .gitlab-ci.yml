@@ -282,6 +282,7 @@ functest ubuntu_noble:
 
 rpmbuild SLES-12:
   extends: .rpmbuild
+  needs: ["functest SLES12"]
   tags:
     - docker
     - dps
