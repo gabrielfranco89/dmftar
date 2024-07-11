@@ -302,6 +302,9 @@ rpmbuild CentOS-7:
   image: centos:centos7
   before_script:
     - |
+      sed -i s/mirror.centos.org/vault.centos.org/g /etc/yum.repos.d/*.repo
+      sed -i s/^#.*baseurl=http/baseurl=http/g /etc/yum.repos.d/*.repo
+      sed -i s/^mirrorlist=http/#mirrorlist=http/g /etc/yum.repos.d/*.repo
       yum -y update
       yum -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
       mkdir -p /tmp/$CI_JOB_ID
@@ -315,6 +318,9 @@ rpmbuild CentOS-8:
   image: quay.io/centos/centos:stream8
   before_script:
     - |
+      sed -i s/mirror.centos.org/vault.centos.org/g /etc/yum.repos.d/*.repo
+      sed -i s/^#.*baseurl=http/baseurl=http/g /etc/yum.repos.d/*.repo
+      sed -i s/^mirrorlist=http/#mirrorlist=http/g /etc/yum.repos.d/*.repo
       dnf -y update
       dnf -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
       mkdir -p /tmp/$CI_JOB_ID
