@@ -147,6 +147,9 @@ functest CentOS7:
     - saas-linux-small-amd64
   image: centos:centos7
   before_script:
+    - sed -i s/mirror.centos.org/vault.centos.org/g /etc/yum.repos.d/*.repo
+    - sed -i s/^#.*baseurl=http/baseurl=http/g /etc/yum.repos.d/*.repo
+    - sed -i s/^mirrorlist=http/#mirrorlist=http/g /etc/yum.repos.d/*.repo
     - yum -y install python3 tar
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
@@ -158,6 +161,9 @@ functest CentOS8:
     - saas-linux-small-amd64
   image: quay.io/centos/centos:stream8
   before_script:
+    - sed -i s/mirror.centos.org/vault.centos.org/g /etc/yum.repos.d/*.repo
+    - sed -i s/^#.*baseurl=http/baseurl=http/g /etc/yum.repos.d/*.repo
+    - sed -i s/^mirrorlist=http/#mirrorlist=http/g /etc/yum.repos.d/*.repo
     - dnf -y install python3 tar diffutils git
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
     - python3 -m venv $HOME/venv-dmftar
