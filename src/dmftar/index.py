@@ -161,18 +161,13 @@ class IndexEntry:
         # our search strategy is based on the index of the mode, and the date.
         # The data field is always stored in YYYY-MM-DD format.
         linesplit = line.split(" ")
-
-        date_index = -1
-        for _index, field in enumerate(linesplit):
-            if len(field) == 10:  # Fast pre-check for YYYY-MM-DD
-                try:
-                    time.strptime(field.strip(), '%Y-%m-%d')
-                    date_index = _index
-                    break
-                except ValueError:
-                    continue
-        if date_index == -1:
-            raise ValueError(f'No valid date found in: {line}')
+        date_index = 0
+        for date_index, field in enumerate(linesplit):
+            try:
+                time.strptime(field.strip(), '%Y-%m-%d')
+                break
+            except ValueError:
+                pass
 
         mode_index = 0
         size_index = date_index - 1
