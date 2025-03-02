@@ -108,12 +108,12 @@ def dmf_capable(path: str) -> bool:
         statbuf = os.stat(path)
     except OSError as err:
         debug(f'stat({path}): {err.strerror}')
-        #debug(f'{path}: False')
+        debug(f'{path}: False')
         return False
 
     assert DMF_CAPABLE is not None          # this helps mypy
     if statbuf.st_dev in DMF_CAPABLE:
-        #debug(f'{path}: True')
+        debug(f'{path}: True')
         return True
 
     #debug(f'{path}: False')
@@ -131,6 +131,9 @@ if __name__ == '__main__':
     # pylint: disable=I0011,C0413
     import dmftar.stdio
     dmftar.stdio.DEBUG = True
+    dmf_capable('/archive/arijitl/')
+    dmf_capable('/data/archive/ARCHIVE/arijitl')
+    dmf_capable('/home/arijitl/archive')
     dmf_capable('/')
     dmf_capable('/usr/people/walter/.bashrc')
     dmf_capable('/archive/sscpjong/test1g.dat')
