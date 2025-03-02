@@ -24,8 +24,8 @@ from typing import Optional, Set
 
 from dmftar.stdio import error, debug
 
-# set([]) of device numbers of filesystems that are DMF capable
-# use 'dmf_capable(filename)' to determine whether DMF can be used
+# set([]) of device numbers of filesystems that are capable of data migration
+# use 'dmf_capable(filename)' to determine whether data migration can be used
 DMF_CAPABLE: Optional[Set[int]] = None
 
 
@@ -55,21 +55,29 @@ def _init() -> None:
                 fstype = arr[2]
                 options = arr[3].split(',')
                 debug(f'mountinfo: {device} {mountpoint} {fstype} {arr[3]}')
-                dmf_cap = False
+                migration_capable = False
+
+                # Original DMF detection - keep for backward compatibility
                 if 'dmapi' in options:
                     debug(f'{mountpoint} is mounted with dmapi')
-                    # DMF utils can be used
-                    dmf_cap = True
+                    migration_capable = True
 
-                if fstype.startswith('nfs') and ':/cxfs/archive' in device:
-                    debug(f'{mountpoint} is an NFS mounted /cxfs/archive filesystem')
-                    # dmf-utils can be used
-                    dmf_cap = True
+                # ScoutFS detection - recognize all scoutfs filesystems
+                if fstype == 'scoutfs':
+                    debug(f'{mountpoint} is a ScoutFS filesystem')
+                    migration_capable = True
 
-                if dmf_cap:
+                # Special NFS detection - both DMF and ScoutFS
+                if fstype.startswith('nfs'):
+                    # Check for both DMF and ScoutFS paths, keeping both for backward compatibility
+                    for archive_path in ['/cxfs/archive', '/scoutfs/', '/data/']:
+                        if archive_path in device:
+                            debug(f'{mountpoint} is an NFS mounted archive filesystem')
+                            migration_capable = True
+                            break
+
+                if migration_capable:
                     # get the device number by stat()ing the mountpoint
-                    # Note that we could also stat the device path
-                    # and examine st_rdev
                     try:
                         statbuf = os.stat(mountpoint)
                     except OSError as err:
@@ -90,7 +98,8 @@ def _init() -> None:
 
 
 def dmf_capable(path: str) -> bool:
-    '''Returns True if filesystem for path is DMF capable'''
+    '''Returns True if filesystem for path is capable of data migration
+    (either DMF or ScoutFS)'''
 
     if DMF_CAPABLE is None:
         _init()
@@ -109,6 +118,11 @@ def dmf_capable(path: str) -> bool:
 
     #debug(f'{path}: False')
     return False
+
+
+# Define an alias for newer code that wants to be more explicit
+# This provides a clearer name while maintaining backward compatibility
+# scoutfs_capable = dmf_capable #for later use
 
 
 # unit test
