@@ -31,7 +31,7 @@ linting:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $TASKNAME
   tags:
-    - saas-linux-small-amd64
+    - docker
   image: python:3.7-slim-bullseye
   script:
     - |
@@ -45,7 +45,7 @@ unittest:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $TASKNAME
   tags:
-    - saas-linux-small-amd64
+    - docker
   image: python:3.7-slim-bullseye
   script:
     - PYTHONPATH=$CI_PROJECT_DIR/src python3 -m unittest test_dmftar
@@ -57,7 +57,7 @@ buildtest:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $TASKNAME
   tags:
-    - saas-linux-small-amd64
+    - docker
   image: python:3.7-slim-bullseye
   script:
     - |
@@ -173,6 +173,16 @@ functest CentOS9:
   tags:
     - saas-linux-small-amd64
   image: quay.io/centos/centos:stream9
+  before_script:
+    - dnf -y install python3 tar diffutils git
+    - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
+    - python3 -m venv $HOME/venv-dmftar
+
+functest RHEL95:
+  extends: .functest
+  tags:
+    - docker
+  image: registry.redhat.io/ubi9/ubi:9.5
   before_script:
     - dnf -y install python3 tar diffutils git
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
@@ -339,6 +349,19 @@ rpmbuild CentOS-9:
       mkdir -p /tmp/$CI_JOB_ID
       echo PACKAGE_DIR=packages/el9/ >/tmp/$CI_JOB_ID/after_script.env
 
+rpmbuild RHEL-95:
+  extends: .rpmbuild
+  needs: ["functest RHEL95"]
+  tags:
+    - docker
+  image: registry.redhat.io/ubi9/ubi:9.5
+  before_script:
+    - |
+      dnf -y update
+      dnf -y install python3 python3-rpm-macros python3-pip bash rpm-build git rsync hostname
+      mkdir -p /tmp/$CI_JOB_ID
+      echo PACKAGE_DIR=packages/rhel9.5/ >/tmp/$CI_JOB_ID/after_script.env
+
 debpkg debian_10:
   stage: rpmbuild
   needs: ["functest debian_10"]
@@ -349,16 +372,15 @@ debpkg debian_10:
     - saas-linux-small-amd64
   image: debian:buster
   before_script:
-     - export DEBIAN_FRONTEND=noninteractive
-     - apt-get update
-     - apt-get -y install build-essential devscripts debhelper dh-python fakeroot python3 python3-venv git
-  script:
-      |
-      echo ---------------------------------------
-      GIT_DESCRIBE="$(git describe --tags)"
-      echo "building $GIT_DESCRIBE"
-      echo ---------------------------------------
-      ./build_deb.sh "$GIT_DESCRIBE"
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt-get update
+    - apt-get -y install build-essential devscripts debhelper dh-python fakeroot python3 python3-venv git
+  script: |
+    echo ---------------------------------------
+    GIT_DESCRIBE="$(git describe --tags)"
+    echo "building $GIT_DESCRIBE"
+    echo ---------------------------------------
+    ./build_deb.sh "$GIT_DESCRIBE"
   artifacts:
     paths:
       - ./dmftar_*.deb
@@ -374,16 +396,15 @@ debpkg debian_11:
     - saas-linux-small-amd64
   image: debian:bullseye
   before_script:
-     - export DEBIAN_FRONTEND=noninteractive
-     - apt-get update
-     - apt-get -y install build-essential devscripts debhelper dh-python fakeroot python3 python3-venv git
-  script:
-      |
-      echo ---------------------------------------
-      GIT_DESCRIBE="$(git describe --tags)"
-      echo "building $GIT_DESCRIBE"
-      echo ---------------------------------------
-      ./build_deb.sh "$GIT_DESCRIBE"
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt-get update
+    - apt-get -y install build-essential devscripts debhelper dh-python fakeroot python3 python3-venv git
+  script: |
+    echo ---------------------------------------
+    GIT_DESCRIBE="$(git describe --tags)"
+    echo "building $GIT_DESCRIBE"
+    echo ---------------------------------------
+    ./build_deb.sh "$GIT_DESCRIBE"
   artifacts:
     paths:
       - ./dmftar_*.deb
@@ -399,21 +420,19 @@ debpkg debian_12:
     - saas-linux-small-amd64
   image: debian:bookworm
   before_script:
-     - export DEBIAN_FRONTEND=noninteractive
-     - apt-get update
-     - apt-get -y install build-essential devscripts debhelper dh-python fakeroot python3 python3-dev python3-venv git
-  script:
-      |
-      echo ---------------------------------------
-      GIT_DESCRIBE="$(git describe --tags)"
-      echo "building $GIT_DESCRIBE"
-      echo ---------------------------------------
-      ./build_deb.sh "$GIT_DESCRIBE"
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt-get update
+    - apt-get -y install build-essential devscripts debhelper dh-python fakeroot python3 python3-dev python3-venv git
+  script: |
+    echo ---------------------------------------
+    GIT_DESCRIBE="$(git describe --tags)"
+    echo "building $GIT_DESCRIBE"
+    echo ---------------------------------------
+    ./build_deb.sh "$GIT_DESCRIBE"
   artifacts:
     paths:
       - ./dmftar_*.deb
     expire_in: 1 week
-
 #package:
 #  stage: deploy
 #  tags:
