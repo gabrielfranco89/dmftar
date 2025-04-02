@@ -182,7 +182,7 @@ functest RHEL95:
   extends: .functest
   tags:
     - docker
-  image: registry.redhat.io/ubi9/ubi:9.5
+  image: redhat/ubi9:latest
   before_script:
     - dnf -y install python3 tar diffutils git
     - if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
@@ -354,7 +354,7 @@ rpmbuild RHEL-95:
   needs: ["functest RHEL95"]
   tags:
     - docker
-  image: registry.redhat.io/ubi9/ubi:9.5
+  image: redhat/ubi9:latest
   before_script:
     - |
       dnf -y update
