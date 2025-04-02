@@ -98,7 +98,7 @@ functest SLES12:
   tags:
     - docker
     - dps
-  image: registry.suse.com/suse/sles12sp5
+  image: opensuse/leap:42.3
   before_script:
     - |
       zypper -n update
@@ -111,7 +111,7 @@ functest SLES15sp3:
   tags:
     - docker
     - dps
-  image: registry.suse.com/suse/sle15:15.3
+  image: opensuse/leap:15.3
   before_script:
     - |
       zypper -n update
@@ -296,7 +296,7 @@ rpmbuild SLES-12:
   tags:
     - docker
     - dps
-  image: registry.suse.com/suse/sles12sp5
+  image: opensuse/leap:15.3
   before_script:
     - |
       zypper -n update
