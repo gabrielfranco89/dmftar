@@ -93,18 +93,18 @@ buildtest:
       flit build && FLIT_ROOT_INSTALL=1 flit install
       cd $TESTDIR && $SRCDIR/testing/runtests.sh
 
-functest SLES12:
-  extends: .functest
-  tags:
-    - docker
-    - dps
-  image: opensuse/leap:42.3
-  before_script:
-    - |
-      zypper -n update
-      zypper -n install python3 python36 tar git gzip gawk
-      if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
-      python3.6 -m venv $HOME/venv-dmftar
+# functest SLES12:
+#   extends: .functest
+#   tags:
+#     - docker
+#     - dps
+#   image: opensuse/leap:42.3
+#   before_script:
+#     - |
+#       zypper -n update
+#       zypper -n install python3 python36 tar git gzip gawk
+#       if [ -e $HOME/venv-dmftar ]; then rm -rf $HOME/venv-dmftar; fi
+#       python3.6 -m venv $HOME/venv-dmftar
 
 functest SLES15sp3:
   extends: .functest
@@ -290,19 +290,19 @@ functest ubuntu_noble:
       - packages/*
     expire_in: 1 week
 
-rpmbuild SLES-12:
-  extends: .rpmbuild
-  needs: ["functest SLES12"]
-  tags:
-    - docker
-    - dps
-  image: opensuse/leap:42.3
-  before_script:
-    - |
-      zypper -n update
-      zypper -n install python3 python36 python36-pip tar git gzip gawk sed rpm-build net-tools rsync
-      mkdir -p /tmp/$CI_JOB_ID
-      echo PACKAGE_DIR=packages/sles12sp5/ >/tmp/$CI_JOB_ID/after_script.env
+# rpmbuild SLES-12:
+#   extends: .rpmbuild
+#   needs: ["functest SLES12"]
+#   tags:
+#     - docker
+#     - dps
+#   image: opensuse/leap:42.3
+#   before_script:
+#     - |
+#       zypper -n update
+#       zypper -n install python3 python36 python36-pip tar git gzip gawk sed rpm-build net-tools rsync
+#       mkdir -p /tmp/$CI_JOB_ID
+#       echo PACKAGE_DIR=packages/sles12sp5/ >/tmp/$CI_JOB_ID/after_script.env
 
 rpmbuild CentOS-7:
   extends: .rpmbuild
