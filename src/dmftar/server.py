@@ -605,23 +605,54 @@ def cmd_delete_archive(archive: str) -> None:
     arch.delete_local()
 
 
-def check_path(path: str) -> None:
-    '''check path for illegal constructs
-    May raise ValueError
-    '''
+def validate_path_permissions(path: str) -> None:
+    """Validate path permissions and access rights
+    May raise OSError
+    """
+    try:
+        real_path = os.path.realpath(path)
+        if not os.access(real_path, os.F_OK):
+            raise OSError(errno.ENOENT, 'Path does not exist', path)
+        if not os.access(real_path, os.R_OK):
+            raise OSError(errno.EACCES, 'Read permission denied', path)
+        if os.path.isdir(real_path) and not os.access(real_path, os.W_OK):
+            raise OSError(errno.EACCES, 'Write permission denied', path)
+    except OSError as err:
+        raise OSError(err.errno, f'Path access error: {err.strerror}', path) from err
 
+def sanitize_path(path: str) -> str:
+    """Sanitize and normalize path
+    May raise ValueError
+    """
     if not path:
         raise ValueError('no valid path given')
-
-    if path[0] == os.sep:
-        raise ValueError('absolute paths are not allowed')
-
-    arr = path.split(os.sep)
-    if os.pardir in arr:
-        raise ValueError(f"illegal path component '{os.pardir}'")
-
+    
+    # Handle home directory expansion
     if path[0] == '~':
-        raise ValueError("invalid character '~' in path")
+        path = os.path.expanduser(path)
+    
+    # Convert to relative path if absolute
+    if path[0] == os.sep:
+        path = os.path.relpath(path)
+    
+    # Check for parent directory traversal
+    if os.pardir in path.split(os.sep):
+        raise ValueError(f"illegal path component '{os.pardir}'")
+        
+    return path
+
+def check_path(path: str) -> None:
+    '''check path for illegal constructs and validate access
+    May raise ValueError, OSError
+    '''
+    try:
+        # Sanitize the path first
+        clean_path = sanitize_path(path)
+        # Validate permissions
+        validate_path_permissions(clean_path)
+    except (ValueError, OSError) as err:
+        debug(f'Path validation failed: {str(err)}')
+        raise
 
 
 def archive_path_for_volume(volume: str) -> str:
