@@ -120,7 +120,7 @@ def command(remote_addr: Optional[str], cmd: str) -> str:
     except subprocess.CalledProcessError as err:
         # error message will have been printed
         prog = os.path.basename(cmd_arr[0])
-        raise RemoteError(f'{prog} exited with return code {proc.returncode}') from err
+        raise RemoteError(f'{prog} exited with return code {err.returncode}') from err
 
     return output
 
@@ -157,7 +157,7 @@ def test_rsh(remote_addr: str) -> None:
 
     except subprocess.CalledProcessError as err:
         prog = os.path.basename(cmd_arr[0])
-        raise RemoteError(f'{prog} exited with return code {proc.returncode}') from err
+        raise RemoteError(f'{prog} exited with return code {err.returncode}') from err
 
 
 def copy_stage(remote_addr: str, filelist: List[str], dstdir: str) -> None:
