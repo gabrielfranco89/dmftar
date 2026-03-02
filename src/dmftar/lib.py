@@ -47,24 +47,24 @@ def read_nul_strings(f: IO) -> Generator[str, None, None]:
     May raise OSError
     '''
 
-    buf = ''
+    buf = b''
     while True:
         data = f.read(4096)
         if not data:
             break
 
-        buf += data.decode()
-        lines = buf.split('\x00')
+        buf += data
+        lines = buf.split(b'\x00')
 
         # take off last part, and keep it around
         buf = lines.pop()
 
         for line in lines:
             if line:
-                yield line
+                yield line.decode()
 
     if buf:
-        yield buf
+        yield buf.decode()
 
 
 def make_cmd_arr(cmd: str, symbols: Dict[str, Union[str, List[str]]]) -> List[str]:
